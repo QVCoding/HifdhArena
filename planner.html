@@ -47,7 +47,7 @@
         /* The three screens (Today, Full plan, ...) */
         .screens { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
         .screens button { flex: 1 1 auto; padding: 9px 10px; font-size: 14px; }
-        .screens button[aria-current="true"] { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+        .screens button[aria-current="page"] { border-color: var(--accent); color: var(--accent); font-weight: 700; }
 
         .box { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 6px; padding: 16px; margin-bottom: 16px; }
         .notice { border-color: var(--accent); }
@@ -58,12 +58,69 @@
         .small-btn { padding: 6px 12px; font-size: 13px; }
 
         /* Setup */
-        .goals { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-        .goals label, .check { display: flex; align-items: flex-start; gap: 8px; font-weight: normal; cursor: pointer; margin: 0; }
-        .goals label { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 12px; }
-        .goals label:has(input:checked) { border-color: var(--accent); }
-        .goals .muted { display: block; line-height: 1.45; }
-        .goals input, .check input { margin-top: 5px; flex: none; }
+        .setup-head { display: flex; align-items: center; justify-content: space-between; min-height: 32px; margin-bottom: 6px; }
+        .setup-head .link-btn { margin: 0; padding: 6px 0; min-height: 0; text-decoration: none; }
+        #setup, #view.narrow { max-width: 640px; margin-inline: auto; }
+        #setup-title, #more-title { font-size: 24px; line-height: 1.3; margin-bottom: 8px; }
+        #setup-title:focus-visible, #more-title:focus-visible { outline: none; }
+        #setup-sub { margin-bottom: 16px; font-size: 14px; }
+        .shut { display: none; }
+        .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+        .cards { display: grid; gap: 10px; }
+        .card, .check, .chip { display: flex; align-items: flex-start; gap: 8px; font-weight: normal; cursor: pointer; margin: 0; }
+        .card { gap: 14px; background: var(--panel-alt); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+        .card:has(input:checked) { border-color: var(--accent); }
+        .card strong { display: block; font-size: 17px; }
+        .card .muted { display: block; line-height: 1.5; font-size: 14px; }
+        .card input { margin-top: 4px; flex: none; width: 20px; height: 20px; }
+        .check input, .chip input { margin-top: 5px; flex: none; }
+        .chips { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: 12px; }
+        .chosen { margin-top: 12px; }
+        .pace-card { margin-bottom: 12px; }
+        .pace-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 8px 0 0; font-size: 16px; font-weight: normal; }
+        .pace-line input[type="number"] { width: 84px; text-align: center; }
+        .pace-line input[type="date"] { width: auto; flex: 0 1 190px; min-width: 0; }
+        .pace-line span:empty { display: none; }
+        .pace-line .field-error { order: 3; flex-basis: 100%; margin: 0; }
+        .pace-card .link-btn { margin: 0; padding: 8px 0 0; text-align: start; font-size: 14px; }
+        #kh-what { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; }
+        #kh-what .link-btn { padding: 0; }
+        .pace-way { margin-top: 12px; }
+        .pace-way label { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+        .pace-way select { flex: 1 1 auto; min-width: 0; max-width: 260px; margin: 0; }
+        #pace-more { margin-bottom: 16px; border-block-start: 1px solid var(--border); }
+        #first-restore .link-btn, #all-options .link-btn { margin: 0; padding: 8px 0; text-align: start; }
+        #first-restore { margin-top: 10px; }
+
+        /* A row of choices of which one is picked */
+        .seg { display: flex; gap: 8px; }
+        .seg label { position: relative; flex: 1 1 0; min-width: 0; margin: 0; cursor: pointer; }
+        .seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+        .seg span { display: flex; align-items: center; justify-content: center; height: 100%; min-height: 44px; padding: 6px 8px; text-align: center; font-size: 14px; background: var(--panel-alt); border: 1px solid var(--border); border-radius: 6px; }
+        .seg input:checked + span { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+        .seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+        /* Lines that open something (Settings, More, Advanced) */
+        .lines { border-block-start: 1px solid var(--border); }
+        .line { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 12px 2px; text-align: start; background: none; border: 0; border-radius: 0; border-block-end: 1px solid var(--border); font-size: 15px; }
+        .line > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+        .line .muted, .line-box > summary .muted { display: block; font-weight: normal; margin-top: 2px; }
+        .line.bad .muted { color: var(--danger); font-weight: 700; }
+        .chevron, .line-box > summary::after { content: ''; flex: none; width: 9px; height: 9px; margin-inline: 4px 6px; border: solid var(--accent); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+        [dir="rtl"] .chevron { transform: rotate(-135deg); }
+        .line-box { border-block-end: 1px solid var(--border); }
+        .line-box > summary { position: relative; padding: 12px 30px 12px 2px; font-weight: 700; font-size: 15px; cursor: pointer; list-style: none; }
+        .line-box > summary::-webkit-details-marker { display: none; }
+        .line-box > summary::after { position: absolute; inset-inline-end: 0; top: 18px; transform: rotate(135deg); }
+        .line-box[open] > summary::after { transform: rotate(-45deg); top: 24px; }
+        .line-box[open] { padding-bottom: 14px; }
+
+        /* The juz, as a grid of numbers */
+        .checkbox-list.juz-grid { grid-template-columns: repeat(10, 1fr); gap: 8px; max-height: none; overflow: visible; }
+        .juz-grid label { position: relative; justify-content: center; min-height: 44px; font-size: 16px; background: var(--panel-alt); border: 1px solid var(--border); border-radius: 6px; }
+        .juz-grid input { position: absolute; inset: 0; width: 100% !important; height: 100% !important; margin: 0; opacity: 0; cursor: pointer; }
+        .juz-grid label:has(input:checked) { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 700; }
+        .juz-grid label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
         .check { margin-bottom: 8px; }
         .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px 16px; }
         .fields input:not([type="checkbox"]), .fields select { width: 100%; }
@@ -77,22 +134,17 @@
         .week { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px 10px; padding-bottom: 14px; }
         .week label { font-size: 13px; margin: 0; }
         .week select { width: 100%; padding: 6px 4px; font-size: 13px; }
-        details.box > summary { cursor: pointer; font-weight: 700; }
-        details.box > summary > .muted { display: block; font-weight: normal; margin-top: 3px; }
         .link-btn { background: none; border: 0; padding: 12px 4px; margin: -12px 0; color: var(--accent); font: inherit; text-decoration: underline; }
-        details.box[open] > summary { margin-bottom: 14px; }
-        details.box .box { background: var(--panel); }
-        details.box .advanced .box { background: var(--panel-alt); }
-        .group-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
-        .group-head h3 { margin: 0; }
         .field-block { margin-top: 14px; }
-        .ends { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
         .off-list { list-style: none; margin: 8px 0; }
         .off-list li { display: flex; align-items: center; gap: 10px; font-size: 14px; margin-bottom: 6px; }
         .preview { list-style: none; font-size: 14px; }
         .preview li { margin-bottom: 4px; }
         .save-bar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding: 10px 14px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); background: var(--panel); border: 1px solid var(--accent); border-radius: 6px; font-size: 14px; }
         .save-bar button { flex: none; }
+        .step-foot { position: sticky; bottom: 0; z-index: 5; margin-top: 18px; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); background: var(--panel); }
+        .step-foot button { padding: 13px; font-size: 16px; }
+        .all-options { text-align: center; }
 
         /* The portion tabs (to memorise, to revise, khatmah) */
         .portions { display: flex; gap: 6px; margin-bottom: 14px; }
@@ -149,21 +201,27 @@
             body { padding: 10px 8px 20px; }
             .container { padding: 14px 12px; }
             h1 { font-size: 21px; line-height: 42px; margin-bottom: 8px; padding-inline: 48px; }
-            .has-plan .subtitle { display: none; }
+            .has-tabs .subtitle, .setting .subtitle { display: none; }
             .box { padding: 14px 12px; }
             button, .small-btn { min-height: 44px; }
-            .goals { grid-template-columns: 1fr; }
-            .fields input:not([type="checkbox"]), .fields select, #view select, .box input[type="text"], .box input[type="date"], .link-row input, textarea { font-size: 16px; min-height: 44px; }
+            .fields input:not([type="checkbox"]), .fields select, #view select, .box input[type="text"], .box input[type="date"], .link-row input, .pace-line input, .pace-way select, textarea { font-size: 16px; min-height: 44px; }
             .fields { grid-template-columns: 1fr; }
             .check { padding: 6px 0; margin-bottom: 2px; }
             input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; }
-            .goals input, .check input { margin-top: 2px; }
+            .check input, .chip input { margin-top: 2px; }
+            .checkbox-list.juz-grid { grid-template-columns: repeat(5, 1fr); gap: 8px; max-height: none; }
+            .checkbox-list.juz-grid label { min-height: 46px; }
+            .link-btn, .setup-head .link-btn { min-height: 44px; }
+            #ask-name, #plan-name { font-size: 16px; min-height: 44px; }
             .tabs { flex-wrap: nowrap; }
             .tabs .tab-btn { flex: 1; }
             .checkbox-list { grid-template-columns: 1fr 1fr; gap: 0 8px; max-height: 300px; }
             .checkbox-list label { min-height: 40px; min-width: 0; }
-            .screens { flex-wrap: nowrap; gap: 6px; margin-bottom: 14px; }
-            .screens button { flex: 1 1 0; padding: 8px 2px; font-size: 13px; }
+            /* The tabs stay at the bottom of the screen. */
+            .screens { position: fixed; inset: auto 0 0; z-index: 6; flex-wrap: nowrap; margin: 0; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: var(--panel); border-block-start: 1px solid var(--border); }
+            .screens button { flex: 1 1 0; padding: 8px 2px; }
+            .has-tabs { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+            .has-tabs .ahead-bar { bottom: calc(70px + env(safe-area-inset-bottom)); }
             .week select { font-size: 14px; min-height: 44px; }
             .task input { width: 26px; height: 26px; }
             .day-title strong { font-size: 16px; }
@@ -215,52 +273,68 @@
             en: {
                 title: 'Hifdh Planner', subtitle: 'Plan your memorisation, revision and khatmah, day by day.',
                 otherLanguage: 'العربية', loading: "Loading Qur'an data", loadError: "The Qur'an data could not be loaded. Check your connection and reload the page.",
-                today: 'Today', plan: 'Full plan', settings: 'Settings', save: 'Share &amp; backup',
+                today: 'Today', plan: 'Full plan', more: 'More', settings: 'Settings',
                 mem: 'Memorise', rec: 'Recently memorised', rev: 'Revise', kh: 'Khatmah',
                 pages: { one: '{n} page', other: '{n} pages' },
                 days: { one: '{n} day', other: '{n} days' }, minutes: { one: '{n} minute', other: '{n} minutes' }, hours: { one: '{n} hr', other: '{n} hrs' }, hoursMinutes: '{h} {m} min',
-                page: 'Page {p}', pagesList: 'Pages {p}', comma: ', ',
+                ayahs: { one: '{n} ayah', other: '{n} ayahs' }, page: 'Page {p}', pagesList: 'Pages {p}', comma: ', ',
 
-                nameTitle: 'Plan name (optional)', namePlaceholder: 'e.g. Juz 30 before Ramadan',
-                goalTitle: '1. What is your goal?',
-                goalRev: 'Reading / revision only', goalMem: 'Memorisation only', goalBoth: 'Revision + memorisation',
-                goalAll: 'Revision + memorisation + khatmah',
-                goalRevHelp: "Go over what you already know, or read the Qur'an.", goalMemHelp: 'Learn new pages, and go over the ones you learned most recently.',
-                goalBothHelp: 'Learn new pages and keep up what you already know.', goalAllHelp: "Do both, and read the rest of the Qur'an alongside.",
-                portionTitle: '2. Which portions?', portions: 'Portions', tabMem: 'To memorise', tabRev: 'To revise', tabRead: 'To read or revise', tabKh: 'Khatmah',
+                back: 'Back', nextStep: 'Next', done: 'Done', change: 'Change', none: 'None', stepOf: 'Step {n} of {all}', allOptions: 'All options',
+                stepGoal: 'What would you like to do?', stepGoalHelp: 'Tick as many as you like.',
+                goalMemHelp: 'Learn new pages', goalRevHelp: 'Keep up what you already know', goalKhHelp: "Read the rest of the Qur'an alongside", goalKhOnly: "Read the Qur'an from beginning to end",
+                needGoal: 'Tick at least one.',
+                aloneTitle: 'Memorising without revising is a bad idea.', aloneText: 'Are you sure you want to continue?', aloneYes: 'Yes, I am revising outside this app', aloneBack: 'Go back and add revision',
+                stepMem: 'What do you want to memorise?', stepMemHelp: "Choose only what you haven't memorised yet.",
+                stepRev: 'What have you already memorised?', stepRevHelp: 'This is what you will revise.', stepRevOnly: 'What would you like to revise?',
+                nothingYet: "I haven't memorised anything yet", nothingYetHelp: 'You will revise the new pages as you memorise them.', newPages: 'New pages',
+                stepKh: 'What would you like to read?', stepKhHelp: 'For your khatmah.',
+                placeTitle: 'Where are you up to?', placeStart: 'At the start', placeAt: 'On page or ayah…', placeLabel: 'Page or ayah (e.g. 153 or 8:41)',
+                placeHelpRev: 'This is what you will revise next. What comes before it counts as done until the next round.', placeHelpKh: 'This is what you will read next. What comes before it counts as already read.',
+                placeText: 'from {x}', placePageText: 'from page {x}', errPlace: 'Write a page from 1 to 604, or an ayah like 8:41.', errPlacePage: 'That page is not in what you chose.', errPlaceAyah: 'That ayah is not in what you chose.',
+                stepPace: 'Set your pace', stepPaceHelp: 'You can change this whenever you like.',
+                allIn: 'All of it in', allEvery: 'All of it every', finishIn: 'Finish in', finishBy: 'Finish by', firstRoundBy: 'Finish the first round by', aDay: '{x} a day', fitsIn: 'As much as fits in your {x} a day',
+                khWithMem: 'Finish with my memorising', khWithRev: 'Finish with my revision', khWithRest: 'Finish with the rest of my plan', khLong: 'The rest of your plan finishes sooner than {x}, so your khatmah takes {x} to keep each day light.',
+                setInstead: 'Set by {x} instead', setOther: 'Set it another way', setBy: 'Set by', wayDays: 'days', wayPages: 'pages a day', wayAyahs: 'ayahs a day', wayEnd: 'finish date', or: 'or',
+                paceMore: 'More pace options', paceMoreHelp: 'Total time a day, start date, whether the plan ends', restOf: "the rest of the Qur'an",
+                askNameTitle: 'Would you like to name this plan?', nameLabel: 'Plan name (optional)', namePlaceholder: 'e.g. Juz 30 before Ramadan', nameSave: 'Save', nameSkip: 'Skip',
+
+                setGoal: 'What I am doing', setPortions: 'Portions', setPace: 'Pace and finish', setOff: 'Days off', setSpeed: 'Speed', setShow: 'Dates and display', setName: 'Plan name',
+                lineWrong: 'Needs correcting', offCount: { one: '{n} date off', other: '{n} dates off' }, recText: 'The last {x}', hijriOn: 'Hijri dates on', hijriOff: 'Hijri dates off', advancedText: 'Order, splitting, limits', splitText: 'split by {x}',
+                paceTextTime: '{x} a day', paceTextAmount: '{x} a day', paceTextEnd: 'by {x}', paceTextEvery: 'all of it every {x}', paceTextDays: 'in {x}',
+
+                moreSettings: 'Change anything about your plan', moreLink: 'Open your plan on other devices, or share it', morePrintTitle: 'Print', morePrint: 'A list with boxes to tick', moreCalendarTitle: 'Add to my calendar', moreCalendar: 'Put the days ahead in your calendar app', moreBackup: 'Download or restore', moreReset: 'Delete the plan and start again',
+
+                portions: 'Portions',
                 khAll: 'Include everything, even what I am memorising or revising', khAllHelp: 'Normally khatmah skips those portions, because you already cover them.', khLeft: 'Left to read: {x}',
                 overlapTitle: 'These portions overlap', overlapText: '{x} ({pages}) chosen both to memorise and to revise. If you leave it, the planner treats it as already memorised, so it will only be revised.',
                 fromMem: 'Take out of memorising', fromRev: 'Take out of revising', andMore: 'and more',
-                entire: "Entire Qur'an", choose: 'Choose a portion',
-                tabSurah: 'Surah', tabJuz: 'Juz', tabPage: 'Page', tabAyah: 'Ayah',
+                entire: "Entire Qur'an",
+                tabSurah: 'Surah', tabJuz: 'Juz', tabPage: 'Page or ayah',
                 allSurahs: 'Select all surahs', allJuzs: 'Select all juz',
-                juz: 'Juz {n}', pageLabel: 'Page ranges (e.g. "1-100" or "1-100, 150-200"):', pageError: 'Invalid range. Pages go from 1 to 604.',
+                 pageLabel: 'Page ranges (e.g. "1-100" or "1-100, 150-200"):', pageError: 'Invalid range. Pages go from 1 to 604.',
                 ayahLabel: 'Ayahs (e.g. "2:1-2:141, 18:1-10") or whole surahs (e.g. "36, 67"):', ayahError: 'Invalid ayahs. Write them like 2:1-2:141.',
                 tabsHelp: 'You can combine tabs. Everything chosen in any of them is included.',
                 chosen: 'Chosen: {x}', nothing: 'Nothing chosen yet',
 
-                paceTitle: '3. How long, or how much?', paceEach: 'Finish in a set time', paceRound: 'Finish each round in a set time',
-                paceTime: 'Set minutes a day', pacePages: 'Set pages a day',
+                totalSwitch: 'Set a total time for each day', totalHelp: 'Type your minutes, and the planner fits the work into them.', totalTitle: 'Total time each day', totalOff: 'Turn this off',
                 endsTitle: 'Does this plan end?', endsYes: 'Ends when finished', endsNo: 'Keeps going',
                 endsHelpRev: 'It starts again after each round, until you stop it.', endsHelpMem: 'You memorise the new pages once, and keep revising them until you stop.',
-                endsHelpBoth: 'Revision starts again after each round, until you stop it.', endsHelpAll: 'Revision and khatmah start again each time they finish, until you stop them.',
+                endsHelpBoth: 'Revision starts again after each round, until you stop it.', endsHelpKh: 'The khatmah starts again each time it finishes, until you stop it.', endsHelpMemKh: 'The khatmah starts again each time it finishes, and you keep revising the new pages, until you stop.',
+                endsHelpAll: 'Revision and khatmah start again each time they finish, until you stop them.',
                 endsStop: 'You can change this later in Settings.',
                 roundEndHelp: 'The date is for the first round. Each round after it takes just as long.',
                 groupRepeat: 'What keeps going', repeatLabel: 'Start again after each round', repeatBoth: 'Revision and khatmah', repeatRev: 'Only revision', repeatKh: 'Only khatmah',
-                repeatRevHelp: 'The khatmah is read once.', repeatKhHelp: 'Revision stops once the last pages you memorise have been through a round of it.',
-                timeLabel: 'Minutes each day', perMem: 'Pages of memorisation each day', perRev: 'Pages of reading / revision each day', perKh: 'Pages of khatmah each day',
-                timeHelp: 'Revision and khatmah keep the lengths below. Memorising gets the time that is left. You can change the minutes per page under Reading/memorising speed.',
-                timeHelpOther: 'The planner works out how many pages fit in this time. You can change the minutes per page under Reading/memorising speed.',
-                recExtraPages: 'The last {x} you memorised are added on top.', recExtraDays: 'What you memorised in the last {x} is added on top.',
+                repeatRevHelp: 'The khatmah is read once.', repeatKhOnce: 'Revision is done once.', repeatKhHelp: 'Revision stops once the last pages you memorise have been through a round of it.',
+                timeHelp: 'Revision and khatmah keep the pace below. Memorising gets the time that is left. You can change the minutes per page under Speed.',
+                timeHelpOther: 'The planner works out how many pages fit in this time. You can change the minutes per page under Speed.',
                 startLabel: 'Start date',
-                lenMem: 'Memorisation', lenRev: 'Go through all my revision', lenKh: 'Khatmah',
-                lenDays: 'A number of days', lenEnd: 'Finish by a date', lenAmount: 'A set amount each day', lenPlan: 'Finish on the same day', lenPlanHelp: 'Finishes on the same day as your memorising and revision.', lenEvery: 'Every few days', fieldEvery: 'Every how many days',
-                fieldDays: 'Days', fieldEnd: 'Finish date', fieldPages: 'Pages each day', fieldAyahs: 'Ayahs each day',
+                lenDays: 'A number of days', lenEnd: 'Finish by a date', lenAmount: 'A set amount each day', lenPlan: 'Finish on the same day', lenEvery: 'Every few days', 
+                fieldEnd: 'Finish date', 
                 keepNew: 'Also keep revising pages after they are no longer recent', keepNewHelp: 'Without this, a memorised page is only revised for its first few days.',
 
-                more: 'More options', reset: 'Use defaults', advanced: 'Advanced',
-                groupMem: 'Memorising', groupRec: 'Recently memorised pages', groupRev: 'Revision', groupKh: 'Khatmah',
-                groupSpeed: 'Reading/memorising speed', speedMem: '{n} min per page memorising', speedRev: '{n} min per page revising', speedRec: '{n} recently memorised', speedKh: '{n} khatmah', speedHelp: 'Minutes for each page. The planner uses these to work out your daily time.', changeSpeed: 'Change speed', groupOff: 'Days off and lighter days', groupDates: 'When the plan ends', groupShow: 'What to show',
+                reset: 'Use defaults', advanced: 'Advanced',
+                groupMem: 'Memorising', groupRev: 'Revision', groupKh: 'Khatmah',
+                speedMem: '{n} min per page memorising', speedRev: '{n} min per page revising', speedRead: '{n} min per page reading', speedRec: '{n} recently memorised', speedKh: '{n} khatmah', speedHelp: 'Minutes for each page. The planner uses these to work out your daily time.', changeSpeed: 'Change speed', groupDates: 'When the plan ends', 
                 order: 'Order', orderMushaf: 'Mushaf order', orderJuz: 'Last juz first', orderSura: 'Last surah first', orderCustom: 'My own surah order',
                 customLabel: 'Surah numbers, in order (e.g. 67, 36, 78-114)', customHelp: 'Any others follow in mushaf order.',
                 measure: 'Split evenly by', measurePage: 'Pages', measureWord: 'Number of words', measureAyah: 'Number of ayahs',
@@ -287,10 +361,11 @@
                 errSuras: 'Write surah numbers from 1 to 114, like 67, 36 or 78-114.', errNoDays: 'Every day is off, so this would never be done. Leave at least one day on.',
                 errOffFrom: 'Choose the first date to take off.', errOffOrder: 'The "To" date is before the "From" date.', errOffBefore: 'These dates are before your plan starts.', offAfter: 'Added. Your plan finishes before then, so it changes nothing for now.',
                 needFix: 'Correct what is marked in red.', barNothing: 'Nothing to plan', warnHeavy: 'The busiest day is about {x}. To make it lighter, use more days or fewer pages.',
-                needMem: 'Choose what to memorise.', needRev: 'Choose what to read or revise.', needKh: 'Choose what to read for the khatmah.', needValid: 'Check the page and ayah ranges.',
+                needMem: 'Choose what to memorise.', needRev: 'Choose what to revise.', needKh: 'Choose what to read for the khatmah.', needValid: 'Check the page and ayah ranges.',
+                nothingLeft: 'You have already memorised everything you chose. Go back and choose something new, or untick Memorise.',
                 emptyPlan: 'There is nothing to plan with these settings. Check the portions, dates and days off.',
-                warnOverlap: '{x} chosen both to memorise and to revise will only be revised. See step 2 to change this.', warnShort: 'The daily total is too small on {x}. Try more time, longer rounds, or a later khatmah.',
-                warnUnfinished: '{x} will not be finished by the end date.', warnRound: 'The plan ends before the first round of revision does, leaving {x}. Use a shorter round, or choose to finish the last round in More options, under Advanced.', warnLong: 'This plan is longer than ten years, so only the first ten are shown.',
+                warnOverlap: '{x} chosen both to memorise and to revise will only be revised. You can change this under Portions.', warnShort: 'The daily total is too small on {x}. Try more time, longer rounds, or a later khatmah.',
+                warnUnfinished: '{x} will not be finished by the end date.', warnRound: 'The plan ends before the first round of revision does, leaving {x}. Use a shorter round, or choose to finish the last round in the settings, under Advanced.', warnLong: 'This plan is longer than ten years, so only the first ten are shown.',
                 keepNote: 'What you have already done is kept.',
 
                 dayNumber: 'Day {n}', about: 'About {x}', previous: 'Previous day', next: 'Next day', goToday: 'Go to today',
@@ -304,7 +379,7 @@
                 aheadOutcome: 'About {min} a day from now on. The plan finishes on {date}.', aheadPart: '{part} finishes on {date}.', aheadLeft: 'This leaves {x} of revision undone when the plan ends.', aheadFinished: 'That completes your plan.',
                 earlierRound: 'Start the next round sooner', earlierMem: 'Finish memorising earlier', earlierBoth: 'Finish memorising and this round earlier', lighterRound: 'Make the rest of this round lighter',
                 aheadForever: 'About {min} a day until then.', aheadRoundDone: 'You have finished this round. The next work is on {date}.', finishes: '{part} finishes on {date}.', roundFinishes: '{part}: this round finishes on {date}.',
-                editDay: "Change this day's plan", editWhat: 'Do less, choose different ayahs, add a note or take the day off.', editPast: 'Correct the ayahs or add a note.',
+                changeToday: 'Change today', changeDay: 'Change this day', editDay: "Change this day's plan",
                 editHelp: 'Write ayahs like 2:1-2:20, 3:5-3:9. Leave a box empty for nothing. The days ahead adjust around your change.',
                 noteSaved: 'Saved.', noteHeavy: 'Your busiest day is now about {x}. To make it lighter, move the finish date in Settings.', noteKnown: 'You have already memorised {x}.', noteOutside: '{part}: {x} is outside the portion you chose.',
                 leaveTitle: 'Leave without saving?', leaveText: 'What you changed here has not been saved.', leaveStay: 'Keep editing', leaveGo: 'Leave without saving',
@@ -321,7 +396,7 @@
                 savedHere: 'Your plan is saved in this browser automatically. Browsers can clear saved data, so keep a private link or a backup as well.',
                 askReady: 'Your plan is ready.', askSafe: 'Keep your plan safe.', askText: 'It is saved on this device only. Create a private link to keep a copy online and open it on your other devices.',
                 askCreate: 'Create my link', askNo: 'Not now', askMade: 'Your private link is ready.', askKeep: 'Save it somewhere safe. Anyone who has it can change your plan.',
-                askFind: 'You can find it again under Share &amp; backup, with a view-only link for a teacher or parent.', askDone: 'Done',
+                askFind: 'You can find it again under More, with a view-only link for a teacher or parent.', askDone: 'Done',
                 linkNotMade: 'The link could not be created. Check your connection and try again.',
                 linkTitle: 'Private link', linkIntro: 'Create a link to open and update this plan on any device, without an account.',
                 linkCreate: 'Create my private link', linkEdit: 'Your link. Anyone who has it can change the plan, so keep it private:', linkView: 'View-only link, for a teacher or parent:',
@@ -332,11 +407,11 @@
                 replace: 'This link opens a different plan from the one saved in this browser. Opening it replaces the saved one.', replaceOpen: 'Open the linked plan', backupFirst: 'Download my current plan first', stay: 'Stay with my plan',
                 viewing: 'You are viewing a shared plan. It cannot be changed from this link.', linkEnded: 'The private link was turned off on another device. Your plan is still saved here.',
                 printTitle: 'Print or save as PDF', printHelp: 'In the print window, choose "Save as PDF" to keep a file.', printAll: 'Whole plan', printRest: 'From today', rangeLabel: 'How far ahead', rangeDays: 'The next {n} days', print: 'Print',
-                icsTitle: 'Calendar', icsHelp: 'Adds the days ahead to your calendar app. It will not update if you change the plan later.', ics: 'Download calendar file',
+                icsHelp: 'Adds the days ahead to your calendar app. It will not update if you change the plan later.', ics: 'Download calendar file',
                 backupTitle: 'Backup', backup: 'Download backup', restore: 'Restore a backup', restoreBad: 'That file is not a planner backup.', restoreEmpty: 'That backup has no plan in it.', backupHelp: 'A backup is a file with your plan and everything you have ticked off.',
                 restoreTitle: 'Restore this backup?', restoreText: 'It will replace your current plan and everything you have ticked off. This cannot be undone.', restoreLinkText: 'Your private link will show the restored plan too.', restoreYes: 'Yes, restore', backupCurrent: 'Download my current plan first',
                 resetPlan: 'Reset the planner', resetTitle: 'Reset the planner?', resetPlanText: 'This deletes your plan, everything you have ticked off, and all your settings. It cannot be undone.',
-                resetDraftText: 'This clears everything you have entered on this page.', resetLinkText: 'Your private links will also stop working, and the online copy will be deleted. Other devices using the link keep the copy they already have.',
+                resetLinkText: 'Your private links will also stop working, and the online copy will be deleted. Other devices using the link keep the copy they already have.',
                 resetYes: 'Yes, reset', resetOffline: 'The online copy could not be deleted. Check your connection and try again, or reset this device only and leave the links working.', resetHere: 'Reset this device only',
                 storageError: 'This browser is not letting the page save. Download a backup so you do not lose your plan.', printDay: 'Day', printWork: 'Work', printTick: 'Done'
             }
@@ -540,6 +615,14 @@
                 return list.slice().sort((a, b) => keys.get(a) - keys.get(b) || a - b);
             }
 
+            // Where in a sorted list to start for a given ayah: at the ayah itself or, if it is
+            // not in the list, at the next one that is. Gives 0 when nothing comes after it.
+            function placeIn(q, list, track, from) {
+                const all = sortBy(q, Array.from(new Set(list.concat(from))).sort((a, b) => a - b), track);
+                const at = all.indexOf(from);
+                return at < list.length ? at : 0;
+            }
+
             // ---------- Settings ----------
             function defaults(today) {
                 const track = () => ({
@@ -551,14 +634,15 @@
                 });
                 const mem = track(), rev = track(), kh = track();
                 Object.assign(mem, { on: true });
-                Object.assign(rev, { on: true, addNew: true, keepNew: false, rounds: 1, full: false });
-                Object.assign(kh, { on: false, len: 'plan', skip: true, repeat: false });
+                // from: the ayah the first round starts at, or null for the start of the portion.
+                Object.assign(rev, { on: true, addNew: true, keepNew: false, rounds: 1, full: false, from: null });
+                Object.assign(kh, { on: false, len: 'plan', skip: true, repeat: false, rounds: 1, from: null });
                 kh.sel.all = true;
                 return {
                     name: '', start: today,
                     forever: false, repeat: 'both',                 // a plan with no end. repeat: both | rev | kh
                     endMode: 'auto', endDate: today + 29,
-                    pace: 'each', time: 60,                         // pace: each | pages | time
+                    pace: 'each', time: 60,                         // pace: each | time, or pages in older plans
                     perDay: { mem: 1, rev: 5, kh: 20 },             // used when pace is 'pages'
                     minutes: { mem: 40, rec: 2, rev: 2, kh: 2 },
                     mem: mem, rec: { n: 5, unit: 'pages', week: [1, 1, 1, 1, 1, 1, 1] }, rev: rev, kh: kh,
@@ -566,22 +650,15 @@
                     show: { names: 'both', pages: true, minutes: true, hijri: false, hijriShift: 0 }     // hijriShift: days to move the Hijri date by
                 };
             }
+            // How many times a plan that ends goes through the khatmah.
+            function khatmahs(cfg) { return cfg.kh.on && !cfg.mem.on && !cfg.rev.on && !cfg.forever ? cfg.kh.rounds : 1; }
             function newPlan(cfg) { return { v: 1, cfg: cfg, days: {}, rounds: { rev: [], kh: [] }, force: null, saved: 0, link: null }; }
 
-            // With pages set for each day, every part simply uses a set amount.
-            // A plan with no end repeats revision and khatmah.
-            function effective(cfg) {
-                if (cfg.pace !== 'pages' && !cfg.forever) return cfg;
+            // Older plans can have pages set for each day in one place (pace 'pages').
+            // That is the same as a set amount for every part.
+            function asAmounts(cfg) {
+                if (cfg.pace !== 'pages') return cfg;
                 const out = clone(cfg);
-                if (cfg.forever) {
-                    // Stopping one of the two only makes sense while the other goes on.
-                    if (!(cfg.mem.on && cfg.rev.on && cfg.kh.on)) out.repeat = 'both';
-                    out.endMode = 'auto';
-                    out.rev.keepNew = true;
-                    out.kh.repeat = out.repeat !== 'rev';
-                    if (out.kh.len === 'plan') out.kh.len = 'days';
-                }
-                if (cfg.pace !== 'pages') return out;
                 out.pace = 'each';
                 ['mem', 'rev', 'kh'].forEach(p => {
                     out[p].len = 'amount';
@@ -589,6 +666,23 @@
                     if (out[p].measure === 'ayah') out[p].measure = 'page';
                 });
                 return out;
+            }
+            // The settings as the planner uses them.
+            // A plan with no end repeats revision and khatmah.
+            function effective(cfg) {
+                const times = khatmahs(cfg);
+                if (cfg.pace !== 'pages' && !cfg.forever && times === 1) return cfg;
+                const out = clone(cfg);
+                if (times > 1) out.kh.repeat = true;
+                if (cfg.forever) {
+                    // Stopping one of the two only makes sense while the other goes on.
+                    if (!(cfg.rev.on && cfg.kh.on)) out.repeat = 'both';
+                    out.endMode = 'auto';
+                    out.rev.keepNew = true;
+                    out.kh.repeat = out.repeat !== 'rev';
+                    if (out.kh.len === 'plan') out.kh.len = 'days';
+                }
+                return asAmounts(out);
             }
 
             // ---------- Building the days ----------
@@ -731,6 +825,7 @@
                 const usesRev = cfg.rev.on || (cfg.mem.on && cfg.rev.keepNew);
                 const revSel = cfg.rev.on ? selected(q, cfg.rev.sel) : new Uint8Array(q.ayahs.length);
                 const memSel = cfg.mem.on ? selected(q, cfg.mem.sel) : new Uint8Array(q.ayahs.length);
+                const times = khatmahs(cfg);
                 const notes = { overlap: 0, short: 0, unfinished: 0, round: 0, tooLong: false };
                 if (cfg.mem.on && cfg.rev.on) {
                     // A portion chosen for both is treated as already memorised.
@@ -823,15 +918,16 @@
 
                     function startRound(p, day, recent) {
                         const track = cfg[p];
-                        let pool;
+                        let pool, again = false;
                         if (p === 'kh') {
                             // After a settings change, don't repeat what was already read.
                             const read = new Set();
                             if (rounds.kh.length === 0 && plan.khFrom !== undefined) {
                                 fixedItems('kh', plan.khFrom, Infinity).forEach(x => expand(x.item.r).forEach(i => read.add(i)));
                             }
+                            if (rounds.kh.length === 0) expand(plan.khBefore || []).forEach(i => read.add(i));
                             pool = khBase.filter(i => !read.has(i));
-                            if (!pool.length && cfg.kh.repeat) pool = khBase.slice();
+                            if (!pool.length && cfg.kh.repeat) { pool = khBase.slice(); again = true; }
                         } else {
                             const flags = Uint8Array.from(revSel);
                             if (cfg.rev.on ? cfg.rev.addNew : true) learned.forEach(x => x.list.forEach(i => { flags[i] = 1; }));
@@ -846,15 +942,38 @@
                         }
                         pool = sortBy(q, pool, track);
                         const first = rounds[p].length === 0;
+                        // Starting part-way through: what comes before that place counts as done.
+                        let before = [];
+                        if (first && plan.revBefore && p === 'rev') {
+                            // After a settings change, revision goes on from where it was.
+                            const done = new Set(expand(plan.revBefore)), rest = pool.filter(i => !done.has(i));
+                            if (rest.length) { before = pool.filter(i => done.has(i)); pool = rest; }
+                        } else if (first && cfg[p].on && track.from !== null && !(p === 'kh' && plan.khFrom !== undefined)) {
+                            const at = placeIn(q, pool, track, track.from);
+                            before = pool.slice(0, at);
+                            pool = pool.slice(at);
+                        } else if (first && p === 'kh' && plan.khBefore && !again) {
+                            const base = new Set(khBase);
+                            before = expand(plan.khBefore).filter(i => base.has(i));
+                        }
+                        // The last day of a round, at the amount a full round would have each day.
+                        const cut = (start, last) => {
+                            if (!before.length) return last;
+                            const size = q.size[track.measure], total = list => list.reduce((sum, i) => sum + size[i], 0);
+                            const full = p === 'kh' ? total(khBase) : total(before) + total(pool);
+                            let need = weightSum(cfg, track, start, last) * (1 - total(before) / full), d = start;
+                            for (; d < last; d++) { need -= weight(cfg, track, d); if (need <= 0.001) break; }
+                            return d;
+                        };
                         const flexible = cfg.pace !== 'each' && flexPart() === p;
                         let end = null;
                         if (!flexible) {
                             if (track.len === 'plan') end = khPlanEnd === null ? day + 29 : Math.max(day, khPlanEnd);
                             else if (track.len === 'days') {
-                                end = day + track.days - 1;
+                                end = cut(day, day + track.days - 1);
                                 // After a settings change, what counts is when the present khatmah began.
                                 if (p === 'kh' && first) {
-                                    const until = (plan.khBase === undefined ? cfg.start : plan.khBase) + track.days - 1;
+                                    const base = plan.khBase === undefined ? cfg.start : plan.khBase, until = cut(base, base + track.days - 1);
                                     if (until >= day) end = until;
                                 }
                             }
@@ -866,6 +985,7 @@
                             }
                         }
                         const round = { s: day, e: end, p: toRanges(pool) };
+                        if (before.length) { round.b = toRanges(before); round.keep = true; }
                         // After a settings change this is only what was left. f is when the khatmah began.
                         if (p === 'kh' && first && plan.khFrom !== undefined) { round.f = plan.khFrom; round.keep = true; }
                         rounds[p].push(round);
@@ -892,7 +1012,7 @@
                                 if (!wait) { if (s.round.e === null) s.round.e = day - 1; streams[p] = null; finished[p]++; }
                             }
                         });
-                        const khDone = !khOn || khBase.length === 0 || nothingToRead || (finished.kh > 0 && !streams.kh);
+                        const khDone = !khOn || khBase.length === 0 || nothingToRead || (finished.kh >= times && !streams.kh);
                         if (cfg.forever) {
                             if (!memDone) openEnd = Math.max(openEnd, day + AHEAD);
                             else if (day > openEnd && day > lastKept) break;
@@ -1048,8 +1168,11 @@
 
             // New settings on an existing plan: finished work stays, and
             // the days ahead are worked out again.
-            function changeSettings(q, plan, cfg, today) {
-                const same = p => JSON.stringify(plan.cfg[p]) === JSON.stringify(cfg[p]) && plan.cfg.start === cfg.start;
+            // moved: the parts for which a new place to start from was given, as { rev, kh }.
+            function changeSettings(q, plan, cfg, today, moved) {
+                moved = moved || {};
+                const plain = track => JSON.stringify(Object.assign({}, track, { from: null }));     // the place is handled below
+                const same = p => plain(plan.cfg[p]) === plain(cfg[p]) && plan.cfg.start === cfg.start;
                 const whole = plan.cfg.pace === cfg.pace && JSON.stringify(plan.cfg.mem) === JSON.stringify(cfg.mem);
                 const next = clone(plan);
                 const started = hasProgress(plan);
@@ -1061,24 +1184,38 @@
                     // After the end of a plan, revision and khatmah start afresh.
                     const over = isOver(plan, today);
                     // How the last round is treated does not change the round itself.
-                    const track = c => JSON.stringify(Object.assign({}, c.rev, c.mem.on && (plan.cfg.forever || cfg.forever) ? { full: 0, keepNew: 0 } : {}));
-                    if (over || !same('rev') && track(plan.cfg) !== track(cfg) || plan.cfg.start !== cfg.start || !whole) next.rounds.rev = [];
+                    const track = c => JSON.stringify(Object.assign({}, c.rev, { from: null }, c.mem.on && (plan.cfg.forever || cfg.forever) ? { full: 0, keepNew: 0 } : {}));
+                    if (over || moved.rev || !same('rev') && track(plan.cfg) !== track(cfg) || plan.cfg.start !== cfg.start || !whole) {
+                        next.rounds.rev = [];
+                        // Revision goes on from where it was, unless it is of something else now.
+                        if (!moved.rev) {
+                            next.cfg.rev.from = null;
+                            const about = c => JSON.stringify([c.rev.on, c.rev.sel, c.rev.order, c.rev.custom]);
+                            if (!over && plan.cfg.rev.on && about(plan.cfg) === about(cfg)) next.revBefore = doneInRound(plan, 'rev', today);
+                        }
+                    }
                     // A plan that no longer goes on forever ends with the round it is in.
                     else if (plan.cfg.forever && !cfg.forever) next.rounds.rev = plan.rounds.rev.filter(r => r.s <= today).slice(-1);
                     const round = plan.rounds.kh.filter(r => r.s <= Math.max(today, plan.cfg.start)).pop();
                     next.rounds.kh = [];
                     const finished = effective(cfg).kh.repeat && round && round.e !== null && round.e < today;
-                    if (round && !over && !finished) next.khFrom = round.f === undefined ? round.s : round.f;
+                    if (round && !over && !finished && !moved.kh) {
+                        next.khFrom = round.f === undefined ? round.s : round.f;
+                        if (round.b) next.khBefore = round.b;
+                    }
+                    if (!moved.kh) next.cfg.kh.from = null;
                     next.khBase = next.khFrom === undefined ? today : next.khFrom;
-                    if (plan.cfg.forever || cfg.forever) {
+                    if (!moved.kh && (plan.cfg.forever || cfg.forever || khatmahs(cfg) > 1)) {
                         // The present khatmah carries on if nothing about it changed.
-                        const about = c => { const k = clone(effective(c)); delete k.kh.repeat; return JSON.stringify([k.kh, k.perDay, k.minutes, k.time, c.mem.on && k.mem.sel, c.rev.on && k.rev.sel]); };
-                        if (round && round.p.length && whole && plan.cfg.start === cfg.start && about(plan.cfg) === about(cfg)) next.rounds.kh = [clone(round)];
+                        const about = c => { const k = clone(effective(c)); delete k.kh.repeat; delete k.kh.from; return JSON.stringify([k.kh, k.perDay, k.minutes, k.time, c.mem.on && k.mem.sel, c.rev.on && k.rev.sel]); };
+                        if (round && round.p.length && whole && plan.cfg.start === cfg.start && about(plan.cfg) === about(cfg)) next.rounds.kh = khatmahs(cfg) > 1 ? clone(plan.rounds.kh.filter(r => r.s <= round.s)) : [clone(round)];
                     }
                 }
                 rebuild(q, next, from);
                 delete next.khFrom;
                 delete next.khBase;
+                delete next.khBefore;
+                delete next.revBefore;
                 return next;
             }
             function keepEdits(days) {
@@ -1110,6 +1247,25 @@
                 return weights ? sum / weights : 0;
             }
 
+            // What counts as done in the present round, as ranges.
+            function doneInRound(plan, p, day) {
+                const list = plan.rounds[p], round = list.filter(r => r.s <= Math.max(day, plan.cfg.start)).pop();
+                if (!round) return [];
+                const next = list[list.indexOf(round) + 1], done = new Set(expand(round.b || []));
+                Object.keys(plan.days).map(Number).filter(d => d >= (round.f === undefined ? round.s : round.f) && !(next && d >= next.s)).forEach(d => {
+                    const item = plan.days[d][p];
+                    if (item && item.st === DONE) expand(item.r).forEach(i => done.add(i));
+                });
+                return toRanges(Array.from(done).sort((a, b) => a - b));
+            }
+            // The ayah that revision or khatmah is up to: the first one of the present
+            // round that has not been done. null at the start of a round.
+            function placeNow(plan, p, day) {
+                const round = plan.rounds[p].filter(r => r.s <= Math.max(day, plan.cfg.start)).pop(), done = new Set(expand(doneInRound(plan, p, day)));
+                const next = done.size && round ? expand(round.p).find(i => !done.has(i)) : undefined;
+                return next === undefined ? null : next;
+            }
+
             // The round a part is in on a day: { n, size, done, end }, or null.
             // end is worked out from the daily amount if it is not planned yet.
             function roundNow(q, plan, p, day) {
@@ -1130,7 +1286,8 @@
                 const rest = size(all) - size(planned);
                 if (round.e === null && after === Infinity && rest > EPS && planned.size) end = last + Math.ceil(rest / (size(planned) / (last - days[0] + 1)));
                 done.forEach(i => skipped.delete(i));
-                return { n: n, s: round.s, size: size(all) - size(skipped), done: size(done), end: end };
+                const before = size(expand(round.b || []));
+                return { n: n, s: round.s, size: size(all) + before - size(skipped), done: size(done) + before, end: end };
             }
 
             // Whether missed work can still be caught up on: always in a plan with
@@ -1448,10 +1605,12 @@
                     // Each ayah is memorised once, however often it was entered.
                     const add = list => p === 'mem' ? sizeOf(q, toRanges(Array.from(new Set(list.flatMap(d => expand(plan.days[d][p].r)))))) : list.reduce((sum, d) => sum + sizeOf(q, plan.days[d][p].r), 0);
                     const total = add(with_), done = add(with_.filter(d => plan.days[d][p].st === DONE));
-                    parts[p] = { total: total, done: done, perDay: total / with_.length, last: with_[with_.length - 1], times: 1 };
+                    parts[p] = { total: total, done: done, perDay: total / with_.length, last: with_[with_.length - 1], times: 1, before: 0 };
                     // How many times the plan goes through this part.
                     const rounds = (plan.rounds[p] || []).map(r => sizeOf(q, r.p)).filter(size => size > 0);
                     if (rounds.length) parts[p].times = total * rounds.length / rounds.reduce((a, b) => a + b, 0);
+                    // Pages before the place a round started from, which count as done.
+                    (plan.rounds[p] || []).forEach(r => { parts[p].before += sizeOf(q, r.b || []); });
                 });
                 const loads = days.map(d => dayMinutes(q, plan, d));
                 return {
@@ -1473,8 +1632,10 @@
                 ['mem', 'kh'].forEach(p => {
                     if (p === 'kh' && (effective(plan.cfg).kh.repeat || plan.rounds.kh.length > 1)) return;
                     const seen = new Set();
+                    // A khatmah started again from another place may read something a second time.
+                    const round = p === 'kh' && plan.rounds.kh[0], start = round ? round.f === undefined ? round.s : round.f : -Infinity;
                     days.forEach(d => {
-                        const item = plan.days[d][p];
+                        const item = d >= start && plan.days[d][p];
                         if (!item || item.st === MOVED) return;
                         const list = expand(item.r), rest = item.lock ? list : list.filter(i => !seen.has(i));
                         if (rest.length < list.length) {
@@ -1520,8 +1681,8 @@
                 const cfg = base;
                 cfg.mem = track('mem'); cfg.rev = track('rev'); cfg.kh = track('kh');
                 const bool = (v, other) => typeof v === 'boolean' ? v : other;
-                if (c.rev) { cfg.rev.addNew = bool(c.rev.addNew, true); cfg.rev.keepNew = bool(c.rev.keepNew, false); cfg.rev.full = bool(c.rev.full, false); cfg.rev.rounds = whole(c.rev.rounds, 1, 1000, 1); }
-                if (c.kh) { cfg.kh.skip = bool(c.kh.skip, true); cfg.kh.repeat = bool(c.kh.repeat, false); }
+                if (c.rev) { cfg.rev.addNew = bool(c.rev.addNew, true); cfg.rev.keepNew = bool(c.rev.keepNew, false); cfg.rev.full = bool(c.rev.full, false); cfg.rev.rounds = whole(c.rev.rounds, 1, 1000, 1); cfg.rev.from = whole(c.rev.from, 0, 6235, null); }
+                if (c.kh) { cfg.kh.skip = bool(c.kh.skip, true); cfg.kh.repeat = bool(c.kh.repeat, false); cfg.kh.rounds = whole(c.kh.rounds, 1, 1000, 1); cfg.kh.from = whole(c.kh.from, 0, 6235, null); }
                 if (c.rec) cfg.rec = { n: whole(c.rec.n, 0, 604, 5), unit: oneOf(c.rec.unit, ['pages', 'days'], 'pages'), week: week(c.rec.week, cfg.rec.week) };
                 // Khatmah means the entire Quran unless a portion was chosen.
                 const ks = cfg.kh.sel;
@@ -1564,6 +1725,8 @@
                         const amount = number(r.a, 0.0001, 7000, null);
                         if (amount !== null) round.a = amount;
                         if (r.keep === true) round.keep = true;
+                        const before = ranges(r.b, 6235);
+                        if (before.length) round.b = before;
                         if (day(r.f, null) !== null) round.f = day(r.f);
                         plan.rounds[p].push(round);
                     });
@@ -1591,7 +1754,7 @@
             return {
                 PARTS, TODO, DONE, SKIPPED, MOVED, MAX_SHIFT,
                 toDay, weekday, dayToISO, isoToDay, clone, buildQuran, expand, toRanges, sizeOf, parseAyahs, parsePages, parseSuras, formatAyahs,
-                selected, flagged, without, defaults, effective, extend, roundNow, canSpread, newPlan, build, rebuild, changeSettings, hasProgress, isOver, missed, catchUp, ahead, upToDate, upcoming, doMore, paces, editDay, refreshRecent, useExtra, dayMinutes, summary, sanitise, isOff
+                selected, flagged, without, defaults, effective, asAmounts, extend, roundNow, placeNow, sortBy, canSpread, newPlan, build, rebuild, changeSettings, hasProgress, isOver, missed, catchUp, ahead, upToDate, upcoming, doMore, paces, editDay, refreshRecent, useExtra, dayMinutes, summary, sanitise, isOff
             };
         })();
 
@@ -1664,6 +1827,8 @@
                 return from === to ? from : from + '–' + to;
             });
         }
+        // Keeps numbers that follow an Arabic name in plain text on their own side of it.
+        const afterName = name => name + (LANG === 'ar' ? '' : '\u200E');
         function namesText(ranges) {
             return ranges.map(r => {
                 const a = quran.ayahs[r[0]], b = quran.ayahs[r[1]];
@@ -1958,8 +2123,8 @@
 
             function html() {
                 if (!plan || readOnly || screen === 'settings') return null;
-                // Share & backup shows the link itself.
-                if (screen === 'save') { if (state !== 'working') state = ''; return null; }
+                // More shows the link itself.
+                if (screen === 'more') { if (state !== 'working') state = ''; return null; }
                 if (state === 'made' && plan.link) {
                     return '<p><strong>' + T.askMade + '</strong> ' + T.askKeep + '</p><div class="link-row"><input type="text" id="link-new" readonly aria-label="' + T.linkTitle + '" value="' + escapeHTML(linkAddress('plan', plan.link.id)) + '">' +
                         button('copy', T.copy, 'btn-primary', ' data-from="link-new"') + '</div><p class="muted">' + T.askFind + '</p>' + button('link-done', T.askDone);
@@ -1994,24 +2159,53 @@
         // =============================================================
         // Setup
         // =============================================================
+        // The same form is used in two ways: as steps, with one question each, to make
+        // a plan, and as a list of settings that open one at a time. Each part of the
+        // form is a section, and `at` says which one is open.
 
-        const PORTION_LABEL = { mem: 'tabMem', rev: 'tabRev', kh: 'tabKh' };
-        let portion = 'mem';        // which portion tab is open
+        let at = { list: false, name: 'goal' };     // list: the settings rather than the steps
+        let portion = 'mem';        // which portion is open
+        let run = 0, depth = 0;     // this opening of the form, and how many of its screens are in the browser's history
 
+        // The settings, in the order they are listed.
+        const SECTIONS = ['goal', 'portions', 'pace', 'off', 'rec', 'speed', 'show', 'advanced', 'name'];
+        const SECTION_TITLE = { goal: 'setGoal', portions: 'setPortions', pace: 'setPace', off: 'setOff', rec: 'rec', speed: 'setSpeed', show: 'setShow', advanced: 'advanced', name: 'setName' };
+
+        // Nothing memorised yet: revision is of the new pages only.
+        function beginner() { return draft.mem.on && !draft.rev.on && draft.rev.keepNew; }
+        function ticked(p) { return p === 'rev' ? draft.rev.on || beginner() : draft[p].on; }
+        function only(p) { return TRACKS.every(x => ticked(x) === (x === p)); }
+
+        // The settings a new plan starts with.
+        function newDraft() {
+            const cfg = Engine.defaults(today());
+            Object.assign(cfg.mem, { len: 'amount', amount: 0.5 });
+            cfg.show.names = 'names';
+            return cfg;
+        }
+
+        // A row of choices of which one is picked.
+        function segHTML(name, labelledBy, options) {
+            return '<div class="seg" role="radiogroup" aria-labelledby="' + labelledBy + '">' + options.map(x => '<label><input type="radio" name="' + name + '" value="' + x[0] + '"><span>' + x[1] + '</span></label>').join('') + '</div>';
+        }
         function pickerHTML(p) {
-            const id = p + '-pick';
-            const tabs = [['surah', T.tabSurah], ['juz', T.tabJuz], ['page', T.tabPage], ['ayah', T.tabAyah]];
+            const tabs = [['juz', T.tabJuz], ['surah', T.tabSurah], ['page', T.tabPage]];
             return '<div role="tabpanel" id="' + p + '-portion" aria-labelledby="' + p + '-portion-tab" data-if="' + p + '-open">' +
-                '<label class="check"><input type="radio" name="' + id + '" data-bind="' + p + '.sel.all" data-type="yes"> ' + T.entire + '</label>' +
-                '<label class="check"><input type="radio" name="' + id + '" data-bind="' + p + '.sel.all" data-type="no"> ' + T.choose + '</label>' +
+                '<div class="chips"><label class="chip"><input type="checkbox" data-bind="' + p + '.sel.all" data-type="check"> <span>' + T.entire + '</span></label>' +
+                (p === 'rev' ? '<label class="chip" data-if="mem"><input type="checkbox" id="rev-none"> <span>' + T.nothingYet + '</span></label>' : '') + '</div>' +
+                (p === 'rev' ? '<p class="field-help" data-if="beginner">' + T.nothingYetHelp + '</p>' : '') +
                 '<div data-if="' + p + '-choose"><div class="tabs">' +
                 tabs.map((x, n) => '<button type="button" class="tab-btn' + (n ? '' : ' active') + '" data-picker="' + p + '" data-tab="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
-                '<div class="tab-panel active" data-panel="' + p + '-surah"><div class="select-all-row"><input type="checkbox" id="' + p + '-surah-all"><label for="' + p + '-surah-all">' + T.allSurahs + '</label></div><div class="checkbox-list" id="' + p + '-surah-list"></div></div>' +
-                '<div class="tab-panel" data-panel="' + p + '-juz"><div class="select-all-row"><input type="checkbox" id="' + p + '-juz-all"><label for="' + p + '-juz-all">' + T.allJuzs + '</label></div><div class="checkbox-list" id="' + p + '-juz-list"></div></div>' +
-                '<div class="tab-panel" data-panel="' + p + '-page"><label for="' + p + '-pages">' + T.pageLabel + '</label><input type="text" class="wide" dir="ltr" id="' + p + '-pages" data-bind="' + p + '.sel.pages"><div class="field-error" id="' + p + '-pages-error">' + T.pageError + '</div></div>' +
-                '<div class="tab-panel" data-panel="' + p + '-ayah"><label for="' + p + '-ayahs">' + T.ayahLabel + '</label><input type="text" class="wide" dir="ltr" id="' + p + '-ayahs" data-bind="' + p + '.sel.ayahs"><div class="field-error" id="' + p + '-ayahs-error">' + T.ayahError + '</div></div>' +
-                '<p class="field-help">' + T.tabsHelp + '</p></div><p class="spaced"><strong id="' + p + '-chosen"></strong></p>' +
-                (p === 'kh' ? '<div class="spaced">' + checkInput('kh.skip', T.khAll, '', T.khAllHelp).replace('data-type="check"', 'data-type="uncheck"') + '</div>' : '') + '</div>';
+                '<div class="tab-panel active" data-panel="' + p + '-juz"><div class="select-all-row"><input type="checkbox" id="' + p + '-juz-all"><label for="' + p + '-juz-all">' + T.allJuzs + '</label></div><div class="checkbox-list juz-grid" id="' + p + '-juz-list"></div></div>' +
+                '<div class="tab-panel" data-panel="' + p + '-surah"><div class="select-all-row"><input type="checkbox" id="' + p + '-surah-all"><label for="' + p + '-surah-all">' + T.allSurahs + '</label></div><div class="checkbox-list" id="' + p + '-surah-list"></div></div>' +
+                '<div class="tab-panel" data-panel="' + p + '-page"><label for="' + p + '-pages">' + T.pageLabel + '</label><input type="text" class="wide" dir="ltr" id="' + p + '-pages" data-bind="' + p + '.sel.pages"><div class="field-error" id="' + p + '-pages-error">' + T.pageError + '</div>' +
+                '<label class="spaced" for="' + p + '-ayahs">' + T.ayahLabel + '</label><input type="text" class="wide" dir="ltr" id="' + p + '-ayahs" data-bind="' + p + '.sel.ayahs"><div class="field-error" id="' + p + '-ayahs-error">' + T.ayahError + '</div></div>' +
+                '<p class="field-help">' + T.tabsHelp + '</p></div><p class="chosen"><strong id="' + p + '-chosen"></strong></p><p class="warn" id="' + p + '-need" role="alert"></p>' +
+                (p === 'rev' ? '<div id="overlap" class="box alert" role="alert" hidden></div>' : '') +
+                (p === 'kh' ? '<div class="spaced" data-if="kh-skip">' + checkInput('kh.skip', T.khAll, '', T.khAllHelp).replace('data-type="check"', 'data-type="uncheck"') + '</div>' : '') +
+                (p === 'mem' ? '' : '<div class="field-block" data-if="' + p + '-place"><h3 id="' + p + '-place-title">' + T.placeTitle + '</h3>' + segHTML(p + '-place', p + '-place-title', [['start', T.placeStart], ['at', T.placeAt]]) +
+                    '<div class="spaced" data-if="' + p + '-at"><label for="' + p + '-at">' + T.placeLabel + '</label><input type="text" class="wide" dir="ltr" id="' + p + '-at" autocomplete="off">' +
+                    '<p class="field-help">' + (p === 'rev' ? T.placeHelpRev : T.placeHelpKh) + '</p></div></div>') + '</div>';
         }
         function field(label, control, condition) {
             return '<div' + (condition ? ' data-if="' + condition + '"' : '') + '><label>' + label + control + '</label></div>';
@@ -2026,12 +2220,20 @@
         function checkInput(bind, label, condition, help) {
             return '<div' + (condition ? ' data-if="' + condition + '"' : '') + '><label class="check"><input type="checkbox" data-bind="' + bind + '" data-type="check"> <span>' + label + (help ? '<br><span class="muted">' + help + '</span>' : '') + '</span></label></div>';
         }
-        function lengthHTML(p, title) {
-            const options = [['days', p === 'rev' ? T.lenEvery : T.lenDays], ['end', T.lenEnd], ['amount', T.lenAmount]];
+        // The card for how fast to go through one part: a sentence with a box to
+        // fill in, such as "All of it every [30] days", and other ways to set it.
+        function paceHTML(p) {
+            const line = (name, control, after) => '<label class="pace-line" data-if="' + p + '-' + name + '"><span id="' + p + '-' + name + '-text"></span>' + control + (after ? '<span id="' + p + '-' + name + '-unit"></span>' : '') + '</label>';
+            const options = [['amount', T.lenAmount], ['days', p === 'rev' ? T.lenEvery : T.lenDays], ['end', T.lenEnd]];
             if (p === 'kh') options.unshift(['plan', T.lenPlan]);
-            return '<div class="fields field-block" data-if="' + p + '-length">' + field(title, selectInput(p + '.len', options)) +
-                field('<span id="' + p + '-days-label">' + (p === 'rev' ? T.fieldEvery : T.fieldDays) + '</span>', numberInput(p + '.days', 1, 3650, 1), p + '-days') + field(T.fieldEnd, dateInput(p + '.end'), p + '-end') +
-                field('<span data-unit="' + p + '"></span>', numberInput(p + '.amount', 0.01, 7000), p + '-amount') + '</div>';
+            return '<div class="box pace-card" role="group" aria-labelledby="' + p + '-pace-title" data-if="' + p + '-pace"><h3 id="' + p + '-pace-title">' + T[p] + '</h3>' +
+                (p === 'kh' ? '<p class="muted" id="kh-what"><span id="kh-what-text"></span> ' + button('change-khatmah', T.change, 'link-btn') + '</p>' : '') +
+                line('amount', numberInput(p + '.amount', 0.01, 7000), true) + line('days', numberInput(p + '.days', 1, 3650, 1), true) + line('end', dateInput(p + '.end')) +
+                (p === 'kh' ? '<p class="pace-line" id="kh-plan-text" data-if="kh-plan"></p>' : '') +
+                '<p class="pace-line" id="' + p + '-free" data-if="' + p + '-free"></p>' +
+                (p === 'rev' ? '<p class="field-help" data-if="new-only">' + T.nothingYetHelp + '</p>' : '') + (p === 'kh' ? '<p class="field-help" data-if="kh-long">' + t('khLong', { x: count('days', LONG_ENOUGH) }) + '</p>' : '') +
+                '<div data-if="' + p + '-other">' + button('other-way', '', 'link-btn', ' data-part="' + p + '"') + '</div>' +
+                '<div class="pace-way" data-if="' + p + '-way">' + field(T.setBy, selectInput(p + '.len', options)) + '</div></div>';
         }
         function weekHTML(p) {
             const sizes = [['0', T.w0], ['0.5', T.w05], ['1', T.w1], ['1.5', T.w15], ['2', T.w2]];
@@ -2044,87 +2246,98 @@
             }
             return html + '</div><div class="field-error" id="' + p + '-week-error">' + T.errNoDays + '</div></details>';
         }
-        // "Every day", or "Off: Fri, Sat; Half: Sun"
+        // "Off: Fri, Sat · Half: Sun", or nothing if every day is normal
         function weekText(p) {
             const names = { 0: T.w0, 0.5: T.w05, 1.5: T.w15, 2: T.w2 }, days = {};
             draft[p].week.forEach((size, d) => { if (names[size]) (days[size] = days[size] || []).push(formatDate(3 + d, { weekday: 'short' })); });
-            return Object.keys(days).sort((a, b) => a - b).map(size => t('weekPart', { size: names[size], days: days[size].join(T.comma) })).join(' · ') || T.everyDay;
+            return Object.keys(days).sort((a, b) => a - b).map(size => t('weekPart', { size: names[size], days: days[size].join(T.comma) })).join(' · ');
         }
         function limitInput(bind) {
             return '<input type="number" inputmode="decimal" data-bind="' + bind + '" data-type="limit" min="0" max="7000" step="any" placeholder="' + T.noLimit + '">';
         }
-        function groupHTML(name, title, condition, body) {
-            return '<div class="box"' + (condition ? ' data-if="' + condition + '"' : '') + '><div class="group-head"><h3>' + title + '</h3>' + button('reset-group', T.reset, 'small-btn', ' data-group="' + name + '"') + '</div>' + body + '</div>';
+        function resetButton(name) { return '<div class="spaced">' + button('reset-group', T.reset, 'small-btn', ' data-group="' + name + '"') + '</div>'; }
+        // One of the lines under Advanced. Its present setting shows while it is closed.
+        function advancedHTML(name, title, condition, body) {
+            return '<details class="line-box" data-if="' + condition + '"><summary>' + title + '<span class="muted" id="' + name + '-now"></span></summary>' + body + resetButton(name) + '</details>';
         }
+        const ORDERS = [['mushaf', 'orderMushaf'], ['juz', 'orderJuz'], ['sura', 'orderSura'], ['custom', 'orderCustom']];
+        const MEASURES = [['page', 'measurePage'], ['word', 'measureWord'], ['ayah', 'measureAyah']];
+        const REPEATS = [['both', 'repeatBoth'], ['rev', 'repeatRev'], ['kh', 'repeatKh']];
+        const NAMES = [['both', 'namesBoth'], ['numbers', 'namesNumbers'], ['names', 'namesNames']];
+        const worded = list => list.map(x => [x[0], T[x[1]]]);
+        const wordFor = (list, value) => T[list.find(x => x[0] === value)[1]];
         function trackHTML(p) {
             return '<div class="fields">' +
-                field(T.order, selectInput(p + '.order', [['mushaf', T.orderMushaf], ['juz', T.orderJuz], ['sura', T.orderSura], ['custom', T.orderCustom]])) +
+                field(T.order, selectInput(p + '.order', worded(ORDERS))) +
                 field(T.customLabel, '<input type="text" dir="ltr" data-bind="' + p + '.custom"><span class="muted">' + T.customHelp + '</span>', p + '-custom') +
-                field(T.measure, selectInput(p + '.measure', [['page', T.measurePage], ['word', T.measureWord], ['ayah', T.measureAyah]])) +
+                field(T.measure, selectInput(p + '.measure', worded(MEASURES))) +
                 field(T.snap, selectInput(p + '.snap', [['ayah', T.snapAyah], ['page', T.snapPage], ['sura', T.snapSura]])) +
                 field(T.min, limitInput(p + '.min')) + field(T.max, limitInput(p + '.max')) +
                 '</div><p class="field-help">' + T.limitHelp + '</p>';
         }
-
-        const GOALS = { rev: [false, true, false], mem: [true, false, false], both: [true, true, false], all: [true, true, true] };
+        function sectionHTML(name, body) { return '<section class="shut" data-sec="' + name + '">' + body + '</section>'; }
+        function lineHTML(action, data, title, value, bad) {
+            return '<button type="button" class="line' + (bad ? ' bad' : '') + '" data-action="' + action + '"' + data + '><span><strong>' + title + '</strong>' + (value ? '<span class="muted">' + value + '</span>' : '') + '</span><span class="chevron" aria-hidden="true"></span></button>';
+        }
 
         function buildSetup(metadata) {
-            const goals = [['rev', T.goalRev, T.goalRevHelp], ['mem', T.goalMem, T.goalMemHelp], ['both', T.goalBoth, T.goalBothHelp], ['all', T.goalAll, T.goalAllHelp]];
-            const paces = [['each', T.paceEach], ['pages', T.pacePages], ['time', T.paceTime]];
+            const card = (name, type, value, title, help) => '<label class="card"><input type="' + type + '" name="' + name + '" value="' + value + '"><span><strong>' + title + '</strong><span class="muted">' + help + '</span></span></label>';
             byId('setup').innerHTML =
-                '<div class="box"><label for="plan-name">' + T.nameTitle + '</label><input type="text" class="wide" id="plan-name" maxlength="80" placeholder="' + T.namePlaceholder + '" data-bind="name"></div>' +
-                '<div class="box"><h2>' + T.goalTitle + '</h2><div class="goals">' +
-                goals.map(g => '<label><input type="radio" name="goal" value="' + g[0] + '"> <span>' + g[1] + '<span class="muted">' + g[2] + '</span></span></label>').join('') + '</div></div>' +
+                '<div class="setup-head">' + button('setup-back', '<span aria-hidden="true">' + (LANG === 'ar' ? '&#8594;' : '&#8592;') + '</span> ' + T.back, 'link-btn') + '<span class="muted" id="setup-step"></span></div>' +
+                '<h2 id="setup-title" tabindex="-1"></h2><p class="muted" id="setup-sub"></p>' +
 
-                '<div class="box"><h2>' + T.portionTitle + '</h2>' + 
-                '<div class="portions" role="tablist" aria-label="' + T.portions + '" data-if="many">' + TRACKS.map(p => '<button type="button" role="tab" id="' + p + '-portion-tab" aria-controls="' + p + '-portion" data-action="portion" data-portion="' + p + '" data-if="' + p + '">' + T[PORTION_LABEL[p]] + '<span class="muted" id="' + p + '-count"></span></button>').join('') + '</div>' +
-                '<div id="overlap" class="box alert" role="alert" hidden></div>' + TRACKS.map(pickerHTML).join('') + '</div>' +
+                sectionHTML('menu', '<div id="setting-list" class="lines"></div>') +
+                sectionHTML('goal', '<div class="cards" role="group" aria-labelledby="setup-title">' + card('tick', 'checkbox', 'mem', T.mem, T.goalMemHelp) + card('tick', 'checkbox', 'rev', T.rev, T.goalRevHelp) + card('tick', 'checkbox', 'kh', T.kh, '<span id="goal-kh"></span>') + '</div>' +
+                    '<p class="warn" id="goal-need" role="alert"></p><p id="first-restore">' + button('restore', T.restore, 'link-btn') + '</p>') +
 
-                '<div class="box"><h2>' + T.paceTitle + '</h2><div class="ends" role="radiogroup" aria-labelledby="ends-title"><h3 id="ends-title">' + T.endsTitle + '</h3>' +
-                '<label class="check"><input type="radio" name="forever" value="no"> ' + T.endsYes + '</label>' +
-                '<label class="check"><input type="radio" name="forever" value="yes"> <span>' + T.endsNo + '<br><span class="muted" id="ends-help"></span></span></label></div>' +
-                paces.map(x => '<label class="check"><input type="radio" name="pace" value="' + x[0] + '"> <span id="pace-' + x[0] + '">' + x[1] + '</span></label>').join('') +
-                '<div class="fields field-block">' + field(T.timeLabel, numberInput('time', 1, 1440), 'time') + field(T.perMem, numberInput('perDay.mem', 0.01, 604), 'per-mem') +
-                field(T.perRev, numberInput('perDay.rev', 0.01, 604), 'per-rev') + field(T.perKh, numberInput('perDay.kh', 0.01, 604), 'per-kh') + '</div>' +
-                '<p class="field-help" data-if="time-mem">' + T.timeHelp + '</p><p class="field-help" data-if="time-other">' + T.timeHelpOther + '</p><p class="field-help" id="rec-extra" data-if="rec-extra"></p>' +
-                lengthHTML('mem', T.lenMem) + lengthHTML('rev', T.lenRev) + '<div class="fields field-block" data-if="rev-only">' + field(T.rounds, numberInput('rev.rounds', 1, 1000, 1)) + '</div>' + lengthHTML('kh', T.lenKh) + '<p class="field-help" data-if="kh-plan">' + T.lenPlanHelp + '</p><p class="field-help" data-if="round-end">' + T.roundEndHelp + '</p>' +
-                '<div class="fields field-block">' + field(T.startLabel, dateInput('start')) + '</div>' +
-                '<div class="field-block">' + checkInput('rev.keepNew', T.keepNew, 'mem-only', T.keepNewHelp) + '</div></div>' +
+                sectionHTML('portions', '<div class="portions" role="tablist" aria-label="' + T.portions + '" data-if="many">' + TRACKS.map(p => '<button type="button" role="tab" id="' + p + '-portion-tab" aria-controls="' + p + '-portion" data-action="portion" data-portion="' + p + '" data-if="' + p + '-tab">' + T[p] + '<span class="muted" id="' + p + '-count"></span></button>').join('') + '</div>' +
+                    TRACKS.map(pickerHTML).join('')) +
 
-                '<div class="box"><h2>' + T.hijriTitle + '</h2>' + checkInput('show.hijri', T.showHijri) +
-                '<div class="fields" data-if="hijri">' + field(T.hijriShift, numberInput('show.hijriShift', 0, Engine.MAX_SHIFT, 1).replace('data-type="number"', 'data-type="shift"').replace('decimal', 'numeric')) +
-                    field(T.hijriWay, '<select id="hijri-way"><option value="later">' + T.hijriLater + '</option><option value="earlier">' + T.hijriEarlier + '</option></select>') + '</div>' +
-                '<p class="field-help" data-if="hijri" id="hijri-today"></p></div>' +
+                sectionHTML('pace', '<div class="box pace-card" id="total-card" data-if="time"><h3>' + T.totalTitle + '</h3><label class="pace-line">' + numberInput('time', 1, 1440) + '<span id="total-unit"></span></label>' +
+                    '<p class="field-help" data-if="time-mem">' + T.timeHelp + '</p><p class="field-help" data-if="time-other">' + T.timeHelpOther + '</p>' + button('total-off', T.totalOff, 'link-btn') + '</div>' +
+                    TRACKS.map(paceHTML).join('') + '<p class="field-help" data-if="round-end">' + T.roundEndHelp + '</p>') +
+                sectionHTML('preview', '<div class="box spaced"><h3>' + T.previewTitle + '</h3><ul id="preview" class="preview"></ul></div>') +
+                sectionHTML('pace', '<details class="line-box" id="pace-more"><summary>' + T.paceMore + '<span class="muted">' + T.paceMoreHelp + '</span></summary>' +
+                    '<h3 id="ends-title">' + T.endsTitle + '</h3>' + segHTML('forever', 'ends-title', [['no', T.endsYes], ['yes', T.endsNo]]) + '<p class="field-help" id="ends-help"></p>' +
+                    '<div class="fields field-block" data-if="rev-only">' + field(T.rounds, numberInput('rev.rounds', 1, 1000, 1)) + '</div><div class="fields field-block" data-if="kh-only">' + field(T.rounds, numberInput('kh.rounds', 1, 1000, 1)) + '</div>' +
+                    '<div class="field-block"><label class="check"><input type="checkbox" id="total-time" role="switch"> <span>' + T.totalSwitch + '<br><span class="muted">' + T.totalHelp + '</span></span></label></div>' +
+                    '<div class="fields field-block">' + field(T.startLabel, dateInput('start')) + '</div>' +
+                    '<div class="field-block">' + checkInput('rev.keepNew', T.keepNew, 'mem-only', T.keepNewHelp) + '</div></details>') +
 
-                '<details class="box" id="speed-box"><summary>' + T.groupSpeed + '<span class="muted" id="speed-text"></span></summary><p class="field-help">' + T.speedHelp + '</p><div class="spaced">' +
-                    '<div class="fields">' + field(T.mem, numberInput('minutes.mem', 0.1, 1440), 'mem') + field(T.rec, numberInput('minutes.rec', 0.1, 1440), 'mem') +
-                    field(T.rev, numberInput('minutes.rev', 0.1, 1440), 'rev-any') + field(T.kh, numberInput('minutes.kh', 0.1, 1440), 'kh') + '</div>' + '</div><div class="spaced">' + button('reset-group', T.reset, 'small-btn', ' data-group="minutes"') + '</div></details>' +
-
-                '<details class="box" id="more-box"><summary>' + T.more + '</summary>' +
-                groupHTML('off', T.groupOff, '', '<p class="muted">' + T.offHelp + '</p>' + ['mem', 'rec', 'rev', 'kh'].map(weekHTML).join('') +
+                sectionHTML('off', '<p class="muted">' + T.offHelp + '</p>' + PARTS.map(weekHTML).join('') +
                     '<div class="field-block"><h3>' + T.offTitle + '</h3><div class="fields">' + field(T.offFrom, '<input type="date" class="wide" id="off-from">') + field(T.offTo, '<input type="date" class="wide" id="off-to">') +
                     field(T.offPart, '<select id="off-part"><option value="">' + T.offAll + '</option>' + PARTS.map(p => '<option value="' + p + '">' + T[p] + '</option>').join('') + '</select>') +
-                    '</div><div class="field-error" id="off-error" role="alert"></div><div class="spaced">' + button('add-off', T.add, 'small-btn') + '</div><ul class="off-list" id="off-list"></ul></div>') +
-                groupHTML('rec', T.groupRec, 'mem', '<div class="fields">' + field(T.recUnit, selectInput('rec.unit', [['pages', T.unitPages], ['days', T.unitDays]])) + field('<span id="rec-count"></span>', numberInput('rec.n', 0, 604, 1)) +
-                    '</div><p class="field-help"><span id="rec-help"></span> <span id="rec-pace"></span></p>') +
-                '<details class="box advanced"><summary>' + T.advanced + '</summary>' +
-                groupHTML('mem', T.groupMem, 'mem', trackHTML('mem')) +
-                groupHTML('rev', T.groupRev, 'rev-any', checkInput('rev.addNew', T.addNew, 'both') + checkInput('rev.full', T.fullRound, 'rev-more') + '<div class="field-block">' + trackHTML('rev') + '</div>') +
-                groupHTML('kh', T.groupKh, 'kh', checkInput('kh.repeat', T.khRepeat, 'ends') + '<div class="field-block">' + trackHTML('kh') + '</div>') +
-                groupHTML('repeat', T.groupRepeat, 'forever-all', '<div class="fields">' + field(T.repeatLabel, selectInput('repeat', [['both', T.repeatBoth], ['rev', T.repeatRev], ['kh', T.repeatKh]])) + '</div><p class="field-help" id="repeat-help"></p>') +
-                groupHTML('dates', T.groupDates, 'ends', '<div class="fields">' + field(T.endMode, selectInput('endMode', [['auto', T.endAuto], ['date', T.endDate]])) + field(T.fieldEnd, dateInput('endDate'), 'end-date') + '</div>') +
-                groupHTML('show', T.groupShow, '', '<div class="fields">' + field(T.showNames, selectInput('show.names', [['both', T.namesBoth], ['numbers', T.namesNumbers], ['names', T.namesNames]])) + '</div><div class="field-block">' +
-                    checkInput('show.pages', T.showPages) + checkInput('show.minutes', T.showMinutes) + '</div>') +
-                '</details></details>' +
-                '<div class="box"><h2>' + T.previewTitle + '</h2><ul id="preview" class="preview"></ul></div>' +
-                '<div class="button-group">' + button('cancel-setup', T.cancel) + button('backup', T.backup) + button('restore', T.restore) + button('ask-reset', T.resetPlan, 'btn-danger') + '</div>' +
-                '<div class="save-bar"><span id="bar-text" aria-live="polite"></span>' + button('save-setup', '', 'btn-primary') + '</div>';
+                    '</div><div class="field-error" id="off-error" role="alert"></div><div class="spaced">' + button('add-off', T.add, 'small-btn') + '</div><ul class="off-list" id="off-list"></ul></div>' + resetButton('off')) +
+
+                sectionHTML('rec', '<div class="fields">' + field(T.recUnit, selectInput('rec.unit', [['pages', T.unitPages], ['days', T.unitDays]])) + field('<span id="rec-count"></span>', numberInput('rec.n', 0, 604, 1)) +
+                    '</div><p class="field-help"><span id="rec-help"></span> <span id="rec-pace"></span></p>' + resetButton('rec')) +
+
+                sectionHTML('speed', '<p class="muted">' + T.speedHelp + '</p><div class="fields spaced">' + field(T.mem, numberInput('minutes.mem', 0.1, 1440), 'mem') + field(T.rec, numberInput('minutes.rec', 0.1, 1440), 'mem') +
+                    field(T.rev, numberInput('minutes.rev', 0.1, 1440), 'rev-any') + field(T.kh, numberInput('minutes.kh', 0.1, 1440), 'kh') + '</div>' + resetButton('minutes')) +
+
+                sectionHTML('show', '<div class="fields">' + field(T.showNames, selectInput('show.names', worded(NAMES))) + '</div><div class="field-block">' +
+                    checkInput('show.pages', T.showPages) + checkInput('show.minutes', T.showMinutes) + '</div>' + resetButton('show') +
+                    '<h3 class="field-block">' + T.hijriTitle + '</h3>' + checkInput('show.hijri', T.showHijri) +
+                    '<div class="fields" data-if="hijri">' + field(T.hijriShift, numberInput('show.hijriShift', 0, Engine.MAX_SHIFT, 1).replace('data-type="number"', 'data-type="shift"').replace('decimal', 'numeric')) +
+                        field(T.hijriWay, '<select id="hijri-way"><option value="later">' + T.hijriLater + '</option><option value="earlier">' + T.hijriEarlier + '</option></select>') + '</div>' +
+                    '<p class="field-help" data-if="hijri" id="hijri-today"></p>') +
+
+                sectionHTML('advanced', '<div class="lines">' + advancedHTML('mem', T.groupMem, 'mem', trackHTML('mem')) +
+                    advancedHTML('rev', T.groupRev, 'rev-any', checkInput('rev.addNew', T.addNew, 'both') + checkInput('rev.full', T.fullRound, 'rev-more') + '<div class="field-block">' + trackHTML('rev') + '</div>') +
+                    advancedHTML('kh', T.groupKh, 'kh', checkInput('kh.repeat', T.khRepeat, 'ends') + '<div class="field-block">' + trackHTML('kh') + '</div>') +
+                    advancedHTML('repeat', T.groupRepeat, 'repeats', '<div class="fields">' + field(T.repeatLabel, selectInput('repeat', worded(REPEATS))) + '</div><p class="field-help" id="repeat-help"></p>') +
+                    advancedHTML('dates', T.groupDates, 'ends', '<div class="fields">' + field(T.endMode, selectInput('endMode', [['auto', T.endAuto], ['date', T.endDate]])) + field(T.fieldEnd, dateInput('endDate'), 'end-date') + '</div>') + '</div>') +
+
+                sectionHTML('name', '<label for="plan-name">' + T.nameLabel + '</label><input type="text" class="wide" id="plan-name" data-bind="name" maxlength="80" placeholder="' + T.namePlaceholder + '">') +
+
+                '<div class="save-bar" id="save-bar"><span id="bar-text" aria-live="polite"></span>' + button('save-setup', '', 'btn-primary') + '</div>' +
+                '<div id="step-foot" class="step-foot">' + button('next', '', 'btn-primary wide') + '</div><p id="all-options" class="all-options">' + button('all-options', T.allOptions, 'link-btn') + '</p>';
 
             TRACKS.forEach(p => {
                 QuranPicker.populateSurahAndJuzLists(metadata, {
                     surahListId: p + '-surah-list', juzListId: p + '-juz-list', surahClass: p + '-surah-cb', juzClass: p + '-juz-cb',
                     surahLabelHTML: sura => '<span>' + sura.index + '. <span class="arabic-name">' + sura.name + '</span></span>',
-                    juzLabelHTML: n => '<span>' + t('juz', { n: n }) + '</span>'
+                    juzLabelHTML: n => '<span><span class="unseen">' + T.tabJuz + ' </span>' + n + '</span>'
                 });
                 QuranPicker.wireSelectAll(p + '-surah-all', p + '-surah-cb');
                 QuranPicker.wireSelectAll(p + '-juz-all', p + '-juz-cb');
@@ -2134,11 +2347,165 @@
             setup.addEventListener('change', readSetup);
             setup.addEventListener('click', e => {
                 const tab = e.target.closest('.tab-btn');
-                if (!tab) return;
-                const p = tab.dataset.picker;
-                setup.querySelectorAll('.tab-btn[data-picker="' + p + '"]').forEach(b => b.classList.toggle('active', b === tab));
-                setup.querySelectorAll('[data-panel^="' + p + '-"]').forEach(x => x.classList.toggle('active', x.dataset.panel === p + '-' + tab.dataset.tab));
+                if (tab) openTab(tab.dataset.picker, tab.dataset.tab);
             });
+        }
+        function openTab(p, name) {
+            byId('setup').querySelectorAll('.tab-btn[data-picker="' + p + '"]').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+            byId('setup').querySelectorAll('[data-panel^="' + p + '-"]').forEach(x => x.classList.toggle('active', x.dataset.panel === p + '-' + name));
+        }
+
+        // ---------- Moving around the form ----------
+        // The steps that apply to what is ticked.
+        function steps() {
+            const list = ['goal'];
+            if (draft.mem.on) list.push('mem');
+            if (ticked('rev')) list.push('rev');
+            if (only('kh')) list.push('kh');
+            return list.concat('pace');
+        }
+        // Which sections are on the screen.
+        function openSections() {
+            if (at.list) return at.name === 'menu' ? ['menu', 'preview'] : [at.name];
+            if (at.name === 'goal') return ['goal'];
+            if (at.name !== 'pace') return ['portions'];
+            return ['pace', 'preview'];
+        }
+        function titleOf() {
+            if (at.list) return [at.name === 'menu' ? T.settings : T[SECTION_TITLE[at.name]], ''];
+            if (at.name === 'goal') return [T.stepGoal, T.stepGoalHelp];
+            if (at.name === 'mem') return [T.stepMem, T.stepMemHelp];
+            if (at.name === 'rev') return draft.mem.on ? [T.stepRev, T.stepRevHelp] : [T.stepRevOnly, T.stepRevHelp];
+            if (at.name === 'kh') return [T.stepKh, only('kh') ? '' : T.stepKhHelp];
+            return [T.stepPace, T.stepPaceHelp];
+        }
+        // Opens a step or a setting. how: 'push' adds it to the browser's history.
+        function openAt(to, how) {
+            at = to;
+            if (!at.list && TRACKS.includes(at.name)) portion = at.name;
+            if (at.name === 'pace') {
+                settleKhatmah();
+                if (at.list) byId('pace-more').open = true;
+            }
+            if (how === 'push') depth++;
+            const state = { screen: 'settings', setup: { run: run, depth: depth, at: at } };
+            if (how === 'push') history.pushState(state, ''); else history.replaceState(state, '');
+            fillSetup();
+            window.scrollTo(0, 0);
+            if (how) byId('setup-title').focus({ preventScroll: true });
+        }
+        // Leaves the form's own screens in the browser's history, then goes on.
+        let afterHistory = null;
+        function closeSetup(next) {
+            if (!depth) { next(); return; }
+            afterHistory = next;
+            history.go(-depth);
+            depth = 0;
+        }
+
+        // ---------- How long the khatmah takes ----------
+        const LONG_ENOUGH = 30;     // the fewest days for a khatmah, unless the person chooses
+        let khAuto = false;         // whether the length of the khatmah is still up to the planner
+        const otherWay = {};        // the parts whose other ways to set the pace are showing
+
+        function mainPart() { return draft.mem.on ? 'mem' : draft.rev.on ? 'rev' : 'kh'; }
+        // The khatmah finishes with the rest of the plan, if that gives it long enough.
+        // Returns whether that changed anything.
+        function settleKhatmah() {
+            if (!khAuto || !draft.kh.on || draft.pace !== 'each' || problem()) return false;
+            const kh = draft.kh, was = kh.len + kh.days;
+            Object.assign(kh, { len: 'days', days: LONG_ENOUGH });
+            if (!only('kh') && !draft.forever) {
+                const rest = Engine.clone(draft);
+                rest.kh.on = false;
+                const sum = Engine.summary(quran, planFrom(rest));
+                if (sum.count && sum.last - Math.max(draft.start, plan ? today() : 0) + 1 >= LONG_ENOUGH) kh.len = 'plan';
+            }
+            return kh.len + kh.days !== was;
+        }
+        // What the khatmah finishes with, when it finishes with the rest of the plan.
+        function showKhatmahEnd(sum) {
+            const mem = draft.mem.on && (!sum || sum.parts.mem && sum.parts.mem.last >= sum.last);
+            byId('kh-plan-text').textContent = mem ? T.khWithMem : draft.mem.on ? T.khWithRest : T.khWithRev;
+        }
+        // The word after a number, such as "days" or "pages a day".
+        function unitOf(key, n) { return count(key, n).replace(/^\S+\s/, ''); }
+        // The sentence on each card, and the other ways to set it.
+        function showPace(p, ways) {
+            const track = draft[p], unit = track.measure === 'ayah' ? 'ayahs' : 'pages', again = p === 'rev' || p === 'kh' && draft.forever;
+            const put = (name, text) => { byId(p + '-' + name).textContent = text; };
+            put('days-text', again ? T.allEvery : p === 'kh' ? T.finishIn : T.allIn);
+            put('days-unit', unitOf('days', track.days));
+            put('end-text', draft.forever && p !== 'mem' ? T.firstRoundBy : T.finishBy);
+            put('amount-unit', t('aDay', { x: unitOf(unit, track.amount) }));
+            put('free', t('fitsIn', { x: duration(draft.time) }));
+            const names = { days: T.wayDays, amount: unit === 'ayahs' ? T.wayAyahs : T.wayPages, end: T.wayEnd };
+            const others = ['days', 'amount', 'end'].filter(way => way !== track.len).map(way => names[way]);
+            const last = others.pop();
+            // "On the same day" does not fit in the list of ways, so the link is then more general.
+            byId('setup').querySelector('[data-action="other-way"][data-part="' + p + '"]').textContent = ways ? t('setInstead', { x: others.join(T.comma) + ' ' + T.or + ' ' + last }) : T.setOther;
+        }
+
+                // After the end of a plan: whether the same things were chosen again, so that nothing is left to do.
+        function nothingLeft(sum) { return !at.list && !!plan && sum.last < today(); }
+        function roundOf(next, p) { return Engine.roundNow(quran, next, p, Math.max(today(), next.rounds[p].length ? next.rounds[p][0].s : 0)); }
+
+        // ---------- Where the person is up to ----------
+        // For revision and khatmah: mode is 'start' or 'at', and text is a page or an ayah.
+        // In a plan that is under way it shows the present place, and nothing changes
+        // unless the person changes it.
+        const places = {};
+        function startPlace(p, over) {
+            const going = !!plan && !over && Engine.hasProgress(plan) && plan.cfg[p].on;
+            const from = over ? null : going ? Engine.placeNow(plan, p, today()) : draft[p].from;
+            if (over) draft[p].from = null;
+            const text = from === null || from === placeList(p)[0] ? '' : placeText(p, from);
+            places[p] = { going: going, touched: false, was: text, mode: text ? 'at' : 'start', text: text };
+        }
+        // Everything there is to go through, in order.
+        function placeList(p) {
+            const flags = Engine.selected(quran, draft[p].sel);
+            if (p === 'rev' && plan && draft.rev.addNew) Object.keys(plan.days).forEach(d => {
+                const mem = plan.days[d].mem;
+                if (mem && mem.st === Engine.DONE) Engine.expand(mem.r).forEach(i => { flags[i] = 1; });
+            });
+            return Engine.sortBy(quran, Engine.flagged(flags), draft[p]);
+        }
+        function placeText(p, i) {
+            const page = quran.ayahs[i].page;
+            return placeList(p).find(x => quran.ayahs[x].page === page) === i ? String(page) : ayahName(i);
+        }
+        // The ayah that was typed, null for the start, or { error }.
+        function placeTyped(p) {
+            const place = places[p], text = place.text.trim();
+            if (place.mode === 'start') return null;
+            const page = text.match(/^(?:p(?:age)?\.?\s*)?(\d{1,3})$/i), ayah = text.match(/^\d{1,3}\s*:\s*\d{1,3}$/) ? Engine.parseAyahs(quran, text.replace(/\s/g, '')) : null;
+            if (page ? Number(page[1]) < 1 || Number(page[1]) > 604 : !ayah) return { error: T.errPlace };
+            const found = placeList(p).find(i => page ? quran.ayahs[i].page === Number(page[1]) : i === ayah[0][0]);
+            return found === undefined ? { error: page ? T.errPlacePage : T.errPlaceAyah } : found;
+        }
+        function placeApplies(p) { return draft[p].on && (!places[p].going || places[p].touched); }
+        // Whether the portion or its order is not what the plan has now.
+        function portionChanged(p) { return ['sel', 'order', 'custom'].some(k => JSON.stringify(plan.cfg[p][k]) !== JSON.stringify(draft[p][k])); }
+        function moved(p) {
+            const place = places[p];
+            return place.going && place.touched && draft[p].on && ((place.mode === 'at' ? place.text.trim() : '') !== place.was || portionChanged(p));
+        }
+        function settlePlace(p) {
+            const place = places[p];
+            // Revising something else starts from its beginning.
+            if (place.going && !place.touched && p === 'rev') {
+                const text = portionChanged(p) ? '' : place.was;
+                place.mode = text ? 'at' : 'start';
+                place.text = text;
+            }
+            const from = place.going && !moved(p) ? plan.cfg[p].from : draft[p].on ? placeTyped(p) : null;
+            if (from === null || typeof from === 'number') draft[p].from = from;
+        }
+        function placeProblem(p) {
+            if (!placeApplies(p) || !Engine.selected(quran, draft[p].sel).some(Boolean)) return '';
+            const from = placeTyped(p);
+            return from && from.error || '';
         }
 
         // ---------- Checking what was typed ----------
@@ -2149,7 +2516,7 @@
         let planEnd = null;         // the last day in the preview
 
         function boxFor(bind) { return byId('setup').querySelector('[data-bind="' + bind + '"]'); }
-        // Whether a box applies now. It may still be inside a closed section.
+        // Whether a box applies now. Its section may still be closed.
         function applies(el) { return !el.closest('[hidden]'); }
         function showMessage(el, text) {
             let box = el.nextElementSibling;
@@ -2195,6 +2562,11 @@
                 if (text) { list.push(el); el.setAttribute('aria-invalid', 'true'); } else el.removeAttribute('aria-invalid');
                 showMessage(el, el === typing ? '' : text);
             });
+            ['rev', 'kh'].forEach(p => {
+                const el = byId(p + '-at'), text = applies(el) ? placeProblem(p) : '';
+                if (text) { list.push(el); el.setAttribute('aria-invalid', 'true'); } else el.removeAttribute('aria-invalid');
+                showMessage(el, el === typing ? '' : text);
+            });
             // A part with every weekday off would never be done.
             TRACKS.forEach(p => {
                 const box = byId(p + '-week-error'), off = applies(box.parentNode) && draft[p].week.every(size => size === 0);
@@ -2214,22 +2586,18 @@
         function fillSetup() {
             const setup = byId('setup');
             setup.querySelectorAll('[data-bind]').forEach(el => {
-                if (typed[el.dataset.bind]) return;     // still to be corrected
+                if (typed[el.dataset.bind] || el === typing) return;     // still to be corrected, or being typed
                 const value = getPath(draft, el.dataset.bind);
                 if (el.dataset.type === 'check') el.checked = value;
                 else if (el.dataset.type === 'uncheck') el.checked = !value;
-                else if (el.dataset.type === 'yes') el.checked = value;
-                else if (el.dataset.type === 'no') el.checked = !value;
                 else if (el.dataset.type === 'date') el.value = Engine.dayToISO(value);
                 else if (el.dataset.type === 'limit') el.value = value || '';
                 else if (el.dataset.type === 'shift') { el.value = Math.abs(value); if (value) byId('hijri-way').value = value < 0 ? 'earlier' : 'later'; }
                 else el.value = value;
             });
-            const flags = TRACKS.map(p => draft[p].on).join();
-            const goal = Object.keys(GOALS).find(g => GOALS[g].join() === flags);
-            setup.querySelectorAll('input[name="goal"]').forEach(el => { el.checked = el.value === goal; });
+            setup.querySelectorAll('input[name="tick"]').forEach(el => { el.checked = ticked(el.value); });
             setup.querySelectorAll('input[name="forever"]').forEach(el => { el.checked = (el.value === 'yes') === draft.forever; });
-            setup.querySelectorAll('input[name="pace"]').forEach(el => { el.checked = el.value === draft.pace; });
+            byId('total-time').checked = draft.pace === 'time';
             TRACKS.forEach(p => [['surah', 'suras'], ['juz', 'juzs']].forEach(x => {
                 const boxes = Array.from(document.querySelectorAll('.' + p + '-' + x[0] + '-cb'));
                 boxes.forEach(cb => { cb.checked = draft[p].sel[x[1]].includes(Number(cb.value)); });
@@ -2240,33 +2608,70 @@
 
         // Whether the plan has no end. A khatmah cannot finish with the rest of
         // the plan then, so it gets a length of its own.
-        let endChosen = false;      // whether the person chose, rather than the goal
+        let endChosen = false;      // whether the person chose, rather than what is ticked
         let khWithPlan = false;     // whether to put "finish on the same day" back
         function setForever(on) {
             draft.forever = on;
             // A plan that was going on forever still finishes the round it is in.
             if (plan && plan.cfg.forever && !on && draft.mem.on) { draft.rev.full = true; if (!draft.rev.on) draft.rev.keepNew = true; }
-            if (on && draft.kh.len === 'plan') { draft.kh.len = 'days'; khWithPlan = true; }
-            else if (!on && khWithPlan) { if (draft.pace !== 'time') draft.kh.len = 'plan'; khWithPlan = false; }
+            settleSameDay();
         }
+        // A plan with no end, or with a total time, has no last day for the khatmah to share.
+        function settleSameDay() {
+            const possible = !draft.forever && draft.pace !== 'time';
+            if (!possible && draft.kh.len === 'plan') { draft.kh.len = 'days'; khWithPlan = true; }
+            else if (possible && khWithPlan) { draft.kh.len = 'plan'; khWithPlan = false; }
+        }
+        // One total for the day, shared by every part. The box for it is above the
+        // cards it changes, so the page goes there.
+        function setTotalTime(on) {
+            draft.pace = on ? 'time' : 'each';
+            settleSameDay();
+            delete typed.time;
+            fillSetup();
+            if (!on) return;
+            window.scrollTo(0, 0);
+            boxFor('time').focus({ preventScroll: true });
+            boxFor('time').select();
+        }
+
+        // Plans with new pages to memorise end when finished, and the others keep going,
+        // unless the person has chosen. Someone with nothing memorised yet would
+        // otherwise never get to revise the last pages.
+        function usualEnd() { if (!endChosen) setForever(!draft.mem.on || beginner()); }
 
         // Reads the form into the draft settings.
         function readSetup(e) {
             const el = e.target;
             typing = e.type === 'input' ? el : null;
-            if (el.name === 'goal') {
-                TRACKS.forEach((p, n) => { draft[p].on = GOALS[el.value][n]; });
-                if (!endChosen) setForever(el.value === 'rev');
+            if (el.name === 'tick') {
+                const none = beginner(), p = el.value;
+                if (p !== 'rev') draft[p].on = el.checked;
+                else if (el.checked) draft.rev.on = true;
+                else draft.rev.on = draft.rev.keepNew = false;
+                // Without memorising there would be nothing to revise.
+                if (none && !draft.mem.on) { draft.rev.on = true; draft.rev.keepNew = false; }
+                outside = false;
+                usualEnd();
                 fillSetup();
                 return;
             }
-            if (el.name === 'forever') { endChosen = true; setForever(el.value === 'yes'); fillSetup(); return; }
-            if (el.name === 'pace') {
-                draft.pace = el.value;
-                if (draft.pace === 'time') byId('speed-box').open = true;
-                // With a time budget, "the rest of the plan" has no end of its own.
-                if (draft.pace === 'time' && draft.kh.len === 'plan') { draft.kh.len = 'days'; fillSetup(); return; }
+            if (el.id === 'rev-none') {
+                draft.rev.on = !el.checked;
+                draft.rev.keepNew = el.checked;
+                usualEnd();
+                fillSetup();
+                return;
             }
+            const place = (el.name || el.id).match(/^(rev|kh)-(place|at)$/);
+            if (place) {
+                places[place[1]].touched = true;
+                places[place[1]][place[2] === 'at' ? 'text' : 'mode'] = el.value;
+                updateSetup();
+                return;
+            }
+            if (el.name === 'forever') { endChosen = true; setForever(el.value === 'yes'); fillSetup(); return; }
+            if (el.id === 'total-time') { if (e.type === 'change') setTotalTime(el.checked); return; }
             // The days to move the Hijri date by are kept as one number, below 0 for earlier.
             const shifted = days => (byId('hijri-way').value === 'earlier' ? -days : days) || 0;
             if (el.id === 'hijri-way') draft.show.hijriShift = shifted(Math.abs(draft.show.hijriShift));
@@ -2275,7 +2680,6 @@
                 let value = el.value;
                 if (type === 'check') value = el.checked;
                 if (type === 'uncheck') value = !el.checked;
-                if (type === 'yes' || type === 'no') { if (!el.checked) return; value = type === 'yes'; }
                 if (type === 'date') value = Engine.isoToDay(el.value);
                 if (type === 'number' || type === 'limit') value = Number(el.value);
                 if (type === 'shift') value = shifted(Number(el.value));
@@ -2283,6 +2687,10 @@
                 const problem = typedProblem(el);
                 if (problem) typed[el.dataset.bind] = problem;
                 else { delete typed[el.dataset.bind]; setPath(draft, el.dataset.bind, value); }
+                if (/^kh\.(len|days|end|amount)$/.test(el.dataset.bind)) khAuto = khWithPlan = false;
+                // Choosing the entire Qur'an to revise takes the place of "nothing yet".
+                if (el.dataset.bind === 'rev.sel.all' && value && beginner()) { draft.rev.on = true; draft.rev.keepNew = false; usualEnd(); fillSetup(); return; }
+                if (el.dataset.bind === 'rev.keepNew') { fillSetup(); return; }
             }
             const list = el.id.match(/^(mem|rev|kh)-/) || (el.className.match && el.className.match(/^(mem|rev|kh)-/));
             if (list && el.type === 'checkbox') setTimeout(() => {      // after "select all" has run
@@ -2294,6 +2702,16 @@
             else updateSetup();
         }
 
+        // The first thing that stops the plan from being made, as { text, section, part, box }.
+        function problem() {
+            if (!TRACKS.some(ticked)) return { text: 'needGoal', section: 'goal' };
+            const part = TRACKS.filter(p => draft[p].on).find(selectionProblem);
+            if (part) return { text: selectionProblem(part), section: 'portions', part: part };
+            const box = checkForm()[0];
+            if (!box) return null;
+            const place = box.id.match(/^(rev|kh)-at$/);
+            return { text: 'needFix', section: place ? 'portions' : box.closest('[data-sec]').dataset.sec, part: place ? place[1] : null, box: box };
+        }
         function selectionProblem(p) {
             const sel = draft[p].sel;
             if (sel.all) return null;
@@ -2305,45 +2723,50 @@
         let previewTimer = null;
         function updateSetup() {
             const on = p => draft[p].on, pace = draft.pace;
+            ['rev', 'kh'].forEach(settlePlace);
             // With a daily total, one part takes whatever is left over.
             const free = pace === 'time' ? (on('mem') ? 'mem' : on('kh') ? 'kh' : 'rev') : null;
             const revAny = on('rev') || (on('mem') && (draft.rev.keepNew || draft.forever)), forever = draft.forever;
-            const active = TRACKS.filter(on);
-            if (!on(portion)) portion = active[0];
+            const active = TRACKS.filter(ticked);
+            if (active.length && !ticked(portion)) portion = active[0];
             const show = {
-                many: active.length > 1, mem: on('mem'), rev: on('rev'), kh: on('kh'), both: on('mem') && on('rev'),
-                'per-mem': pace === 'pages' && on('mem'), 'per-rev': pace === 'pages' && revAny, 'per-kh': pace === 'pages' && on('kh'), 'rec-extra': pace === 'pages' && on('mem') && draft.rec.n > 0,
-                'mem-only': !forever && on('mem') && !on('rev'), 'rev-only': !forever && on('rev') && !on('mem') && !on('kh'), 'rev-more': !forever && (on('rev') || draft.rev.keepNew) && (on('mem') || on('kh')), 'rev-any': revAny,
-                time: pace === 'time',
-                'time-mem': pace === 'time' && on('mem'), 'time-other': pace === 'time' && !on('mem'), ends: !forever, 'forever-all': forever && TRACKS.every(on), 'end-date': draft.endMode === 'date', hijri: draft.show.hijri, 'kh-plan': on('kh') && pace === 'each' && draft.kh.len === 'plan'
+                many: at.list && active.length > 1, 'mem-tab': on('mem'), 'rev-tab': ticked('rev'), 'kh-tab': on('kh'), beginner: beginner(), 'kh-skip': on('mem') || on('rev'), mem: on('mem'), rev: on('rev'), kh: on('kh'), both: on('mem') && on('rev'),
+                'mem-only': !forever && on('mem') && !on('rev'), 'rev-only': !forever && only('rev'), 'kh-only': !forever && only('kh'), 'rev-more': !forever && (on('rev') || draft.rev.keepNew) && (on('mem') || on('kh')), 'rev-any': revAny,
+                time: pace === 'time', 'new-only': !on('rev'), 'kh-long': on('kh') && khAuto && !forever && !only('kh') && pace === 'each' && draft.kh.len === 'days',
+                'time-mem': pace === 'time' && on('mem'), 'time-other': pace === 'time' && !on('mem'), ends: !forever, repeats: forever && on('rev') && on('kh'), 'end-date': draft.endMode === 'date', hijri: draft.show.hijri, 'kh-plan': on('kh') && pace === 'each' && draft.kh.len === 'plan'
             };
             TRACKS.forEach(p => {
-                show[p + '-open'] = p === portion;
-                show[p + '-choose'] = !draft[p].sel.all;
-                show[p + '-length'] = (p === 'rev' ? revAny : on(p)) && free !== p && pace !== 'pages';
-                ['days', 'end', 'amount'].forEach(len => { show[p + '-' + len] = draft[p].len === len; });
+                show[p + '-open'] = p === portion && active.length > 0;
+                show[p + '-choose'] = !draft[p].sel.all && !(p === 'rev' && beginner());
+                show[p + '-place'] = p !== 'mem' && on(p);
+                show[p + '-at'] = p !== 'mem' && places[p].mode === 'at';
+                const own = free !== p, same = p === 'kh' && pace === 'each' && !forever && !only('kh');
+                show[p + '-pace'] = p === 'rev' ? revAny : on(p);
+                ['days', 'end', 'amount'].forEach(len => { show[p + '-' + len] = own && draft[p].len === len; });
+                show[p + '-free'] = free === p;
+                show[p + '-way'] = own && (at.list || !!otherWay[p]);
+                show[p + '-other'] = own && !show[p + '-way'];
+                showPace(p, !same || draft.kh.len === 'plan');
                 show[p + '-custom'] = draft[p].order === 'custom';
             });
-            show['round-end'] = forever && ['rev', 'kh'].some(p => show[p + '-length'] && draft[p].len === 'end');
+            show['round-end'] = forever && ['rev', 'kh'].some(p => show[p + '-pace'] && show[p + '-end']);
             byId('setup').querySelectorAll('[data-if]').forEach(el => { el.hidden = !show[el.dataset.if]; });
-            byId('setup').querySelectorAll('[data-unit]').forEach(el => { el.textContent = draft[el.dataset.unit].measure === 'ayah' ? T.fieldAyahs : T.fieldPages; });
             const planOption = byId('setup').querySelector('[data-bind="kh.len"] option[value="plan"]');
             planOption.disabled = pace === 'time' || forever;
             byId('setup').querySelector('[data-bind="kh.len"] option[value="days"]').textContent = forever ? T.lenEvery : T.lenDays;
-            byId('pace-each').textContent = forever ? T.paceRound : T.paceEach;
-            byId('kh-days-label').textContent = forever ? T.fieldEvery : T.fieldDays;
-            byId('ends-help').textContent = (on('kh') ? T.endsHelpAll : on('rev') ? (on('mem') ? T.endsHelpBoth : T.endsHelpRev) : T.endsHelpMem) + (forever ? ' ' + T.endsStop : '');
-            byId('repeat-help').textContent = draft.repeat === 'rev' ? T.repeatRevHelp : draft.repeat === 'kh' ? T.repeatKhHelp : '';
-            byId('rec-extra').textContent = draft.rec.unit === 'days' ? t('recExtraDays', { x: count('days', draft.rec.n) }) : t('recExtraPages', { x: count('pages', draft.rec.n) });
-            byId('speed-text').textContent = speedText(revAny);
+            showKhatmahEnd();
+            byId('kh-what').hidden = at.list || only('kh');
+            byId('kh-what-text').textContent = portionText('kh').replace(/^./, x => x.toUpperCase());
+            byId('ends-help').textContent = !forever ? '' : (on('kh') ? (on('rev') ? T.endsHelpAll : on('mem') ? T.endsHelpMemKh : T.endsHelpKh) : on('rev') ? (on('mem') ? T.endsHelpBoth : T.endsHelpRev) : T.endsHelpMem) + ' ' + T.endsStop;
+            byId('repeat-help').textContent = draft.repeat === 'rev' ? T.repeatRevHelp : draft.repeat === 'kh' ? (on('mem') ? T.repeatKhHelp : T.repeatKhOnce) : '';
+            byId('total-unit').textContent = t('aDay', { x: unitOf('minutes', draft.time) });
             const hijri = hijriDate(today(), draft.show.hijriShift);
             byId('hijri-today').textContent = hijri ? t('hijriToday', { date: hijri }) : T.hijriUnavailable;
             const byDays = draft.rec.unit === 'days', recent = count(byDays ? 'days' : 'pages', draft.rec.n);
             byId('rec-count').textContent = byDays ? T.recCountDays : T.recCountPages;
             byId('rec-help').textContent = draft.rec.n > 0 ? t(byDays ? 'recHelpDays' : 'recHelpPages', { x: recent }) : T.recHelpOff;
-            PARTS.forEach(p => { byId(p + '-week').textContent = weekText(p); });
+            PARTS.forEach(p => { byId(p + '-week').textContent = weekText(p) || T.everyDay; });
             byId('off-part').querySelectorAll('option[value]').forEach(o => { o.hidden = o.disabled = !(o.value === '' || show[o.value === 'rec' ? 'mem' : o.value === 'rev' ? 'rev-any' : o.value]); });
-            byId('rev-portion-tab').firstChild.textContent = on('mem') ? T.tabRev : T.tabRead;
             TRACKS.forEach(p => {
                 const tab = byId(p + '-portion-tab');
                 tab.setAttribute('aria-selected', String(p === portion));
@@ -2353,24 +2776,97 @@
                 byId(p + '-ayahs-error').style.display = Engine.parseAyahs(quran, sel.ayahs) === undefined && typing !== byId(p + '-ayahs') ? 'block' : 'none';
                 const ranges = Engine.toRanges(Engine.flagged(Engine.selected(quran, sel)));
                 const size = ranges.length ? count('pages', round(Engine.sizeOf(quran, ranges))) : '';
-                byId(p + '-chosen').textContent = size ? t('chosen', { x: size }) : T.nothing;
-                byId(p + '-count').textContent = size || T.nothing;
+                const none = p === 'rev' && beginner(), text = ranges.length && !sel.all && !none ? portionText(p) : '';
+                byId(p + '-chosen').textContent = none ? '' : size ? t('chosen', { x: text && text !== size ? text + ' · ' + size : size }) : T.nothing;
+                byId(p + '-count').textContent = none ? T.newPages : size || T.nothing;
+                byId(p + '-need').textContent = nagging === p && on(p) && selectionProblem(p) ? T[selectionProblem(p)] : '';
             });
+            byId('rev-none').checked = beginner();
+            ['rev', 'kh'].forEach(p => {
+                byId('setup').querySelectorAll('[name="' + p + '-place"]').forEach(el => { el.checked = el.value === places[p].mode; });
+                if (byId(p + '-at') !== typing) byId(p + '-at').value = places[p].text;
+            });
+            byId('goal-kh').textContent = on('mem') || ticked('rev') ? T.goalKhHelp : T.goalKhOnly;
+            byId('goal-need').textContent = nagging === 'goal' && !active.length ? T.needGoal : '';
             if (on('kh')) {
                 const skip = draft.kh.skip ? ['mem', 'rev'].filter(on).map(p => Engine.selected(quran, draft[p].sel)) : [];
                 const rest = Engine.toRanges(Engine.flagged(Engine.selected(quran, draft.kh.sel)).filter(i => !skip.some(x => x[i])));
-                byId('kh-chosen').textContent = t('khLeft', { x: count('pages', round(Engine.sizeOf(quran, rest))) });
+                if (skip.length) byId('kh-chosen').textContent = t('khLeft', { x: count('pages', round(Engine.sizeOf(quran, rest))) });
                 byId('kh-count').textContent = count('pages', round(Engine.sizeOf(quran, rest)));
             }
-            showOverlap(on('mem') && on('rev'));
+            showOverlap(on('mem') && on('rev') && (at.list || at.name === 'rev'));
             byId('off-list').innerHTML = draft.offDates.map((r, n) => '<li>' + t('offLine', { dates: plainDate(r[0]) + (r[1] > r[0] ? ' – ' + plainDate(r[1]) : ''), part: r[2] ? T[r[2]] : T.offAll }) + button('remove-off', T.remove, 'small-btn', ' data-n="' + n + '"') + '</li>').join('');
-            const save = byId('setup').querySelector('[data-action="save-setup"]');
-            save.textContent = plan ? T.update : T.make;
-            byId('setup').querySelector('[data-action="cancel-setup"]').hidden = !plan;
-            byId('setup').querySelector('[data-action="backup"]').hidden = !plan;
-            checkForm();
+            showSections(revAny);
+        }
+
+        // Shows the open section, and the line for each setting with its present value.
+        function showSections(revAny) {
+            const open = openSections(), step = steps().indexOf(at.name), side = !at.list && step < 0, wrong = new Set();
+            const last = !at.list && at.name === 'pace', make = plan && !Engine.isOver(plan, today()) ? T.update : T.make;
+            byId('setup').querySelectorAll('[data-sec]').forEach(el => { el.classList.toggle('shut', !open.includes(el.dataset.sec)); });
+            const box = checkForm(), title = titleOf();
+            box.forEach(el => wrong.add(el.closest('[data-sec]').dataset.sec));
+            if (TRACKS.some(p => draft[p].on && selectionProblem(p))) wrong.add('portions');
+            if (!TRACKS.some(ticked)) wrong.add('goal');
+            document.body.classList.toggle('setting', at.list || at.name !== 'goal');
+            byId('setup-title').textContent = title[0];
+            byId('setup-sub').textContent = title[1];
+            byId('setup-sub').hidden = !title[1];
+            byId('setup-step').textContent = at.list || side ? '' : t('stepOf', { n: step + 1, all: steps().length });
+            byId('setup').querySelector('[data-action="setup-back"]').hidden = !plan && !at.list && at.name === 'goal';
+            byId('first-restore').hidden = !!plan || at.list;
+            byId('all-options').hidden = at.list || side;
+            byId('step-foot').hidden = at.list;
+            byId('save-bar').hidden = !at.list;
+            byId('setup').querySelector('[data-action="next"]').textContent = side ? T.done : last ? make : T.nextStep;
+            byId('setup').querySelector('[data-action="save-setup"]').textContent = make;
+            byId('mem-now').textContent = trackText('mem');
+            byId('rev-now').textContent = trackText('rev');
+            byId('kh-now').textContent = trackText('kh');
+            byId('repeat-now').textContent = wordFor(REPEATS, draft.repeat);
+            byId('dates-now').textContent = draft.endMode === 'date' ? plainDate(draft.endDate) : T.endAuto;
+            if (at.list && at.name === 'menu') byId('setting-list').innerHTML = SECTIONS.filter(name => name !== 'rec' || draft.mem.on).map(name =>
+                lineHTML('open-setting', ' data-name="' + name + '"', T[SECTION_TITLE[name]], wrong.has(name) ? T.lineWrong : escapeHTML(settingText(name, revAny)), wrong.has(name))).join('');
             clearTimeout(previewTimer);
-            previewTimer = setTimeout(updatePreview, 200);
+            if (at.list || last) previewTimer = setTimeout(updatePreview, 200);
+        }
+
+        // What each setting is now, in a few words.
+        function settingText(name, revAny) {
+            const parts = TRACKS.filter(ticked);
+            if (name === 'goal') return parts.map(p => T[p]).join(T.comma);
+            if (name === 'portions') return parts.map(p => T[p] + ': ' + portionText(p) + (p !== 'mem' && draft[p].on && places[p].mode === 'at' ? T.comma + t(/^\d+$/.test(places[p].text) ? 'placePageText' : 'placeText', { x: places[p].text }) : '')).join(' · ');
+            if (name === 'pace') return paceText() + T.comma + (draft.forever ? T.endsNo : T.endsYes).toLowerCase();
+            if (name === 'off') {
+                const weeks = PARTS.filter(p => (p === 'rec' ? draft.mem.on : p === 'rev' ? revAny : draft[p].on) && weekText(p)).map(p => T[p] + ' (' + weekText(p) + ')');
+                return weeks.concat(draft.offDates.length ? count('offCount', draft.offDates.length) : []).join(T.comma) || T.none;
+            }
+            if (name === 'rec') return draft.rec.n > 0 ? t('recText', { x: count(draft.rec.unit, draft.rec.n) }) : T.w0;
+            if (name === 'speed') return speedText(revAny);
+            if (name === 'show') return wordFor(NAMES, draft.show.names) + T.comma + (draft.show.hijri ? T.hijriOn : T.hijriOff);
+            if (name === 'advanced') return T.advancedText;
+            return draft.name.trim() || T.none;
+        }
+        function trackText(p) { return wordFor(ORDERS, draft[p].order) + T.comma + t('splitText', { x: wordFor(MEASURES, draft[p].measure).toLowerCase() }); }
+        function paceText() {
+            const main = mainPart(), track = draft[main];
+            if (draft.pace === 'time') return t('paceTextTime', { x: duration(draft.time) });
+            if (track.len === 'amount') return T[main] + ' ' + t('paceTextAmount', { x: count(track.measure === 'ayah' ? 'ayahs' : 'pages', track.amount) });
+            return T[main] + ' ' + (track.len === 'end' ? t('paceTextEnd', { x: plainDate(track.end) }) : track.len === 'plan' ? T.lenPlan.toLowerCase() : t(main === 'rev' || draft.forever && main === 'kh' ? 'paceTextEvery' : 'paceTextDays', { x: count('days', track.days) }));
+        }
+        // What was chosen, such as "Juz 1, 5–10".
+        function portionText(p) {
+            const sel = draft[p].sel;
+            if (p === 'rev' && beginner()) return T.newPages;
+            if (sel.all) return p === 'kh' && draft.kh.skip && (draft.mem.on || draft.rev.on) ? T.restOf : T.entire;
+            const list = numbers => Engine.toRanges(numbers.slice().sort((a, b) => a - b)).map(r => r[0] === r[1] ? r[0] : r[0] + '–' + r[1]).join(T.comma);
+            const parts = [];
+            if (sel.juzs.length) parts.push(T.tabJuz + ' ' + list(sel.juzs));
+            if (sel.suras.length) parts.push(T.tabSurah + ' ' + (sel.suras.length === 1 ? afterName(quran.suras[sel.suras[0] - 1].name) : list(sel.suras)));
+            if (sel.pages.trim()) parts.push(t('pagesList', { p: sel.pages.trim() }));
+            if (sel.ayahs.trim()) parts.push(sel.ayahs.trim());
+            const text = parts.join(T.comma);
+            return !text ? T.nothing : text.length <= 60 ? text : count('pages', round(Engine.sizeOf(quran, Engine.toRanges(Engine.flagged(Engine.selected(quran, sel))))));
         }
 
         // The speeds in use, shown while their box is closed. Reading speeds
@@ -2379,7 +2875,7 @@
             const m = draft.minutes, list = [];
             const reading = revAny ? m.rev : draft.mem.on ? m.rec : m.kh;
             if (draft.mem.on) list.push(t('speedMem', { n: m.mem }));
-            list.push(t('speedRev', { n: reading }));
+            list.push(t(draft.mem.on || revAny ? 'speedRev' : 'speedRead', { n: reading }));
             if (draft.mem.on && draft.rec.n > 0 && m.rec !== reading) list.push(t('speedRec', { n: m.rec }));
             if (draft.kh.on && m.kh !== reading) list.push(t('speedKh', { n: m.kh }));
             return list.join(T.comma);
@@ -2400,30 +2896,37 @@
                 '<div class="button-group">' + button('fix-overlap', T.fromMem, 'small-btn', ' data-part="mem"') + button('fix-overlap', T.fromRev, 'small-btn', ' data-part="rev"') + '</div>';
         }
 
-        function makePlan() {
-            if (plan) return Engine.changeSettings(quran, plan, draft, today());
-            const next = Engine.newPlan(Engine.clone(draft));
-            Engine.rebuild(quran, next, draft.start);
+        function makePlan() { return planFrom(draft); }
+        function planFrom(cfg) {
+            const now = plan && Object.assign({}, plan, { cfg: Engine.asAmounts(plan.cfg) });
+            if (plan && !Engine.isOver(plan, today()) && !moved('rev') && !moved('kh')) {
+                // The name and what is shown don't change the days.
+                const rest = c => JSON.stringify(Object.assign({}, c, { name: '', show: null }));
+                if (rest(now.cfg) === rest(cfg)) return Object.assign(Engine.clone(plan), { cfg: Engine.clone(cfg) });
+            }
+            if (plan) return Engine.changeSettings(quran, now, cfg, today(), { rev: moved('rev'), kh: moved('kh') });
+            const next = Engine.newPlan(Engine.clone(cfg));
+            Engine.rebuild(quran, next, cfg.start);
             return next;
         }
         function updatePreview() {
-            const lines = [];
-            const wrong = TRACKS.filter(p => draft[p].on).find(selectionProblem);
-            const problem = wrong ? selectionProblem(wrong) : checkForm().length ? 'needFix' : null;
+            const lines = [], revAny = draft.rev.on || draft.mem.on && (draft.rev.keepNew || draft.forever);
+            if (settleKhatmah()) { fillSetup(); clearTimeout(previewTimer); }
+            const wrong = problem();
             planEnd = null;
-            let good = !problem, bar = T.barEmpty, pace = '';
-            if (problem) lines.push([T[problem], true]);
+            let good = !wrong, bar = T.barEmpty, pace = '';
+            if (wrong) lines.push([T[wrong.text], true]);
             else {
                 const next = makePlan();
                 // Building again from the same point gives the warnings.
                 const notes = Engine.build(quran, next, plan && Engine.hasProgress(plan) ? Math.max(today(), draft.start) : draft.start).notes;
                 const sum = Engine.summary(quran, next);
-                if (!sum.count) { lines.push([T.emptyPlan, true]); bar = T.barNothing; good = false; }
+                if (!sum.count || nothingLeft(sum)) { lines.push([sum.count ? T.nothingLeft : T.emptyPlan, true]); bar = T.barNothing; good = false; }
                 else {
                     if (next.cfg.forever) bar = previewForever(next, sum, lines);
                     else {
                         lines.push([t('previewDates', { days: count('days', sum.last - sum.first + 1), date: plainDate(sum.last) })]);
-                        lines.push([t('previewLoad', { avg: duration(sum.average), max: duration(sum.heaviest) }) + ' ' + button('change-speed', T.changeSpeed, 'link-btn')]);
+                        lines.push([t('previewLoad', { avg: duration(sum.average), max: duration(sum.heaviest) })]);
                         lines.push([t('previewPages', { x: count('pages', round(sum.pages)) })]);
                         bar = t('barText', { avg: duration(sum.average), date: formatDate(sum.last, { day: 'numeric', month: 'short', year: 'numeric' }) });
                         PARTS.forEach(p => {
@@ -2432,6 +2935,8 @@
                             if (x) lines.push([t(p === 'rec' ? 'previewRec' : repeats(x) ? 'previewTimes' : 'previewPart', { part: T[p], total: count('pages', round(x.total)), each: count('pages', round(x.perDay)), n: Math.round(x.times) })]);
                         });
                     }
+                    lines.push([speedText(revAny) + ' ' + button('change-speed', T.changeSpeed, 'link-btn')]);
+                    showKhatmahEnd(next.cfg.forever ? null : sum);
                     if (sum.parts.rec) pace = t('recPace', { x: count('pages', round(sum.parts.rec.perDay)) });
                     if (!next.cfg.forever) planEnd = sum.last;
                     if (busiest(next) > HEAVY) lines.push([t('warnHeavy', { x: duration(busiest(next)) }), true]);
@@ -2445,30 +2950,29 @@
             }
             byId('preview').innerHTML = lines.map(x => '<li' + (x[1] ? ' class="warn"' : '') + '>' + x[0] + '</li>').join('');
             byId('rec-pace').textContent = pace;
-            byId('bar-text').textContent = problem ? T[problem] : bar;
+            byId('bar-text').textContent = wrong ? T[wrong.text] : bar;
             return good;
         }
 
         // The figures of a plan with no end. Returns the text for the bar.
         function previewForever(next, sum, lines) {
-            const all = planDays(next), average = days => days.reduce((total, d) => total + Engine.dayMinutes(quran, next, d), 0) / days.length;
+            const all = planDays(next), average = days => days.reduce((total, d) => total + Engine.dayMinutes(quran, next, d), 0) / Math.max(1, days.length);
             const learning = sum.parts.mem ? sum.parts.mem.last : null;
             const first = learning === null ? all : all.filter(d => d <= learning), after = learning === null ? [] : all.filter(d => d > learning);
-            const change = ' ' + button('change-speed', T.changeSpeed, 'link-btn');
             lines.push([T.previewForever]);
             const load = { avg: duration(average(first)), max: duration(Math.max(...first.map(d => Engine.dayMinutes(quran, next, d)))) };
-            if (learning === null) lines.push([t('previewLoad', load) + change]);
+            if (learning === null) lines.push([t('previewLoad', load)]);
             else {
-                lines.push([t('previewUntil', Object.assign({ date: plainDate(learning) }, load)) + change]);
+                lines.push([t('previewUntil', Object.assign({ date: plainDate(learning) }, load))]);
                 if (after.length) lines.push([t('previewAfter', { avg: duration(average(after)) })]);
             }
             PARTS.forEach(p => {
                 const x = sum.parts[p];
                 if (!x) return;
-                const each = count('pages', round(x.perDay)), now = (p === 'rev' || p === 'kh') && Engine.roundNow(quran, next, p, Math.max(today(), next.rounds[p].length ? next.rounds[p][0].s : 0));
+                const each = count('pages', round(x.perDay)), now = (p === 'rev' || p === 'kh') && roundOf(next, p);
                 // While only new pages are revised, the first rounds are very short.
                 if (p === 'mem') lines.push([t('previewPart', { part: T[p], total: count('pages', round(x.total)), each: each })]);
-                else if (now && now.size && (p === 'kh' || next.cfg.rev.on)) lines.push([t(p === 'kh' && next.cfg.repeat === 'rev' ? 'previewOnce' : 'previewRound', { part: T[p], total: count('pages', round(now.size)), each: each, date: plainDate(now.end) })]);
+                else if (now && now.size && (p === 'kh' || next.cfg.rev.on)) lines.push([t(once(next, p) ? 'previewOnce' : 'previewRound', { part: T[p], total: count('pages', round(now.size)), each: each, date: plainDate(now.end) })]);
                 else lines.push([t('previewRec', { part: T[p], each: each })]);
             });
             return t('barForever', { avg: load.avg });
@@ -2482,12 +2986,18 @@
             if (now > HEAVY && now > before + 1) editNote += (editNote ? ' ' : T.noteSaved + ' ') + t('noteHeavy', { x: duration(now) });
         }
 
+        // Whether a plan with no end goes through a part only once.
+        function once(from, p) {
+            const cfg = Engine.effective(from.cfg);
+            // With pages being memorised, revision goes on until the last of them have joined it.
+            return p === 'kh' ? cfg.repeat === 'rev' : p === 'rev' && cfg.repeat === 'kh' && !cfg.mem.on;
+        }
         // Whether the plan goes through a part more than once.
         function repeats(part) { return Math.round(part.times) > 1; }
 
         function resetGroup(name, box) {
-            const fresh = Engine.defaults(today());
-            box.querySelectorAll('[data-bind]').forEach(el => { delete typed[el.dataset.bind]; });
+            const fresh = newDraft();
+            box.querySelectorAll('[data-bind]').forEach(el => { if (name !== 'show' || el.dataset.bind !== 'show.hijriShift') delete typed[el.dataset.bind]; });
             if (name === 'off') { PARTS.forEach(p => { draft[p].week = fresh[p].week; }); draft.offDates = []; }
             else if (name === 'dates') ['endMode', 'endDate'].forEach(k => { draft[k] = fresh[k]; });
             else if (name === 'repeat') draft.repeat = fresh.repeat;
@@ -2496,7 +3006,7 @@
             else if (name === 'minutes') draft.minutes = fresh.minutes;
             else {
                 // Keep the choices made in the main steps, and the days off.
-                ['on', 'sel', 'len', 'days', 'end', 'amount', 'keepNew', 'skip', 'rounds', 'week'].forEach(k => { if (k in draft[name]) fresh[name][k] = draft[name][k]; });
+                ['on', 'sel', 'len', 'days', 'end', 'amount', 'keepNew', 'skip', 'rounds', 'week', 'from'].forEach(k => { if (k in draft[name]) fresh[name][k] = draft[name][k]; });
                 draft[name] = fresh[name];
             }
             fillSetup();
@@ -2522,19 +3032,21 @@
             // the plan, so it is not sent to other devices, which do the same.
             if (plan && Engine.extend(quran, plan, today()) && !readOnly) storeLocally();
             const setupOpen = screen === 'settings' || !plan;
-            byId('screens').hidden = !plan;
-            const names = readOnly ? ['today', 'plan'] : ['today', 'plan', 'settings', 'save'];
-            byId('screens').innerHTML = names.map(s => '<button type="button" data-action="screen" data-screen="' + s + '" aria-current="' + (s === screen) + '">' + T[s] + '</button>').join('');
+            const names = readOnly ? ['today', 'plan'] : ['today', 'plan', 'more'];
+            byId('screens').hidden = setupOpen;
+            byId('screens').innerHTML = names.map(s => '<button type="button" data-action="screen" data-screen="' + s + '"' + (s === screen ? ' aria-current="page"' : '') + '>' + T[s] + '</button>').join('');
+            document.body.classList.toggle('has-tabs', !setupOpen);
             document.body.classList.toggle('has-plan', !!plan);
             byId('setup').hidden = !setupOpen;
             byId('view').hidden = setupOpen;
+            byId('view').classList.toggle('narrow', screen === 'more');
             setNotice('missed', plan && !readOnly && !setupOpen ? missedHTML() : null);
             setNotice('viewing', readOnly && plan ? '<p style="margin:0">' + (plan.cfg.name ? '<strong>' + escapeHTML(plan.cfg.name) + '</strong><br>' : '') + T.viewing + '</p>' : null);
             LinkBox.show();
             showAheadBar();
             if (setupOpen) return;
             const values = formValues();
-            byId('view').innerHTML = screen === 'plan' ? planHTML() : screen === 'save' ? saveHTML() : dayHTML();
+            byId('view').innerHTML = screen === 'plan' ? planHTML() : screen === 'more' ? moreScreenHTML() : dayHTML();
             // Ticking a part, or a change in another tab, leaves an open form as it was.
             Object.keys(values).forEach(id => {
                 if (!byId(id)) return;
@@ -2542,22 +3054,33 @@
                 if (values[id] === 'other') byId(id + '-other').hidden = false;
             });
         }
-        function openSetup() {
-            draft = plan ? Engine.clone(plan.cfg) : Engine.defaults(today());
+        // Opens the form: the settings of the plan, or the steps to make a new one.
+        function openSetup(asSteps) {
+            const over = !!plan && Engine.isOver(plan, today());
+            draft = plan ? Engine.clone(Engine.asAmounts(plan.cfg)) : newDraft();
             endChosen = !!plan;
-            khWithPlan = false;
-            if (plan && Engine.isOver(plan, today())) draft.start = today();
-            // Plans made with an older version may have another mix of parts.
-            if (!Object.keys(GOALS).some(g => GOALS[g].join() === TRACKS.map(p => draft[p].on).join())) TRACKS.forEach(p => { draft[p].on = true; });
+            khWithPlan = outside = false;
+            nagging = '';
+            if (over) draft.start = today();
             screen = 'settings';
             Object.keys(typed).forEach(bind => { delete typed[bind]; });
             typing = null;
+            ['rev', 'kh'].forEach(p => startPlace(p, over));
+            if (over) {
+                // Parts that the plan before did not have start with the usual pace.
+                const fresh = newDraft();
+                TRACKS.filter(p => !draft[p].on && !(p === 'rev' && draft.mem.on)).forEach(p => ['len', 'days', 'amount', 'measure'].forEach(k => { draft[p][k] = fresh[p][k]; }));
+            }
+            khAuto = !plan || over && (!draft.kh.on || draft.kh.len === 'plan' || draft.kh.len === 'days' && draft.kh.days === LONG_ENOUGH);
+            TRACKS.forEach(p => { otherWay[p] = false; });
             byId('off-from').value = byId('off-to').value = '';
             offMessage('');
+            byId('setup').querySelectorAll('details').forEach(x => { x.open = false; });
+            run = Date.now();
+            depth = 0;
             refresh();
-            fillSetup();
+            openAt(plan && !asSteps ? { list: true, name: 'menu' } : { list: false, name: 'goal' });
             setupStart = JSON.stringify(draft);
-            if (draft.pace === 'time') byId('speed-box').open = true;
         }
 
         function missedHTML() {
@@ -2586,7 +3109,7 @@
             return now ? now.end : today();
         }
         function finishText(next, parts) {
-            return parts.filter(p => p !== 'rev' || next.cfg.rev.on || parts.length === 1).map(p => t(p === 'mem' || p === 'kh' && next.cfg.repeat === 'rev' && next.cfg.rev.on ? 'finishes' : 'roundFinishes', { part: T[PART_NAME[p]], date: plainDate(finishDay(next, p)) })).join(' ');
+            return parts.filter(p => p !== 'rev' || next.cfg.rev.on || parts.length === 1).map(p => t(p === 'mem' || once(next, p) ? 'finishes' : 'roundFinishes', { part: T[PART_NAME[p]], date: plainDate(finishDay(next, p)) })).join(' ');
         }
 
         function dayHTML() {
@@ -2601,7 +3124,7 @@
 
             if (!items.length) {
                 html += '<div class="box">' + (day < plan.cfg.start ? t('beforeStart', { date: plainDate(plan.cfg.start) }) : day > last ? T.planOver : T.nothingToday) +
-                    (day > last && !readOnly ? '<div class="spaced">' + button('screen', T.planOverButton, 'btn-primary', ' data-screen="settings"') + '</div>' : '') + '</div>';
+                    (day > last && !readOnly ? '<div class="spaced">' + button('next-plan', T.planOverButton, 'btn-primary') + '</div>' : '') + '</div>';
             }
             items.forEach(x => {
                 const st = x.item.st;
@@ -2617,25 +3140,30 @@
                 // One main button at a time: finish the day, then do more.
                 if (items.some(x => x.item.st !== Engine.DONE)) html += '<div class="button-group">' + button('all-done', T.allDone, 'btn-success') + '</div>';
                 else if (!editing && !adding && canDoMore(day)) html += '<div class="button-group">' + button('do-more', T.doMore, 'btn-primary') + '</div>';
-                if (!editing && !adding && (day <= last || plan.cfg.forever)) html += '<div class="edit-link">' + button('edit-day', T.editDay, 'link-btn') + '<div class="muted">' + (day < today() ? T.editPast : T.editWhat) + '</div></div>';
+                if (!editing && !adding && (day <= last || plan.cfg.forever)) html += '<div class="edit-link">' + button('edit-day', day === today() ? T.changeToday : T.changeDay, 'link-btn') + '</div>';
                 if (editing) html += editHTML(day);
                 if (adding) html += moreHTML();
             }
             if (day !== today()) html += '<div class="spaced">' + button('day', T.goToday, 'small-btn', ' data-day="' + today() + '"') + '</div>';
 
+            return html;
+        }
+
+        // How far along each part is.
+        function progressHTML() {
             const parts = Engine.summary(quran, plan).parts;
-            html += '<div class="box" style="margin-top:20px"><h3>' + T.progress + '</h3>' + TRACKS.filter(p => parts[p]).map(p => {
+            const line = (text, percent) => '<div class="muted">' + text + '</div><div class="bar"><span style="width:' + percent + '%"></span></div>';
+            return '<div class="box"><h3>' + T.progress + '</h3>' + TRACKS.filter(p => parts[p]).map(p => {
                 if (plan.cfg.forever && p !== 'mem') {
                     // With no end, what counts is the present round.
                     const now = Engine.roundNow(quran, plan, p, Math.max(today(), plan.cfg.start));
                     if (!now || !now.size) return '';
-                    const percent = Math.floor(now.done / now.size * 100 + 0.001), once = p === 'kh' && plan.cfg.repeat === 'rev';
-                    return '<div class="muted">' + t(once ? 'progressPart' : 'progressRound', { part: T[p], n: now.n, percent: percent, done: round(now.done), total: count('pages', round(now.size)) }) + '</div><div class="bar"><span style="width:' + percent + '%"></span></div>';
+                    const percent = Math.floor(now.done / now.size * 100 + 0.001);
+                    return line(t(once(plan, p) ? 'progressPart' : 'progressRound', { part: T[p], n: now.n, percent: percent, done: round(now.done), total: count('pages', round(now.size)) }), percent);
                 }
-                const share = parts[p].total ? parts[p].done / parts[p].total * 100 : 0;
-                return '<div class="muted">' + t(repeats(parts[p]) ? 'progressTimes' : 'progressPart', { part: T[p], n: Math.round(parts[p].times), done: round(parts[p].done), total: count('pages', round(parts[p].total)) }) + '</div><div class="bar"><span style="width:' + share.toFixed(1) + '%"></span></div>';
+                const done = parts[p].done + parts[p].before, total = parts[p].total + parts[p].before;
+                return line(t(repeats(parts[p]) ? 'progressTimes' : 'progressPart', { part: T[p], n: Math.round(parts[p].times), done: round(done), total: count('pages', round(total)) }), (total ? done / total * 100 : 0).toFixed(1));
             }).join('') + '</div>';
-            return html;
         }
 
         // A note after an edit with ayahs that were not expected. It is still saved.
@@ -2753,7 +3281,7 @@
             if (!all.length) return '<div class="box">' + T.nothingToday + '</div>';
             const first = all[0], last = all[all.length - 1];
             if (listFrom === null) { listFrom = Math.max(first, Math.min(today(), last)); listTo = listFrom + 29; }
-            let html = listFrom > first ? button('earlier', T.earlier, 'small-btn') : '';
+            let html = progressHTML() + (listFrom > first ? button('earlier', T.earlier, 'small-btn') : '');
             for (let d = Math.max(first, listFrom); d <= Math.min(last, listTo); d++) {
                 const items = itemsOf(d);
                 const done = items.filter(x => x.item.st === Engine.DONE).length;
@@ -2787,18 +3315,26 @@
         // The last day to include, from the choice above.
         function rangeEnd(id) { return byId(id) ? Math.max(today(), plan.cfg.start) + Number(byId(id).value) - 1 : Infinity; }
 
-        function saveHTML() {
-            const link = plan.link, forever = plan.cfg.forever;
-            let html = '<p class="muted" style="margin-bottom:16px">' + T.savedHere + '</p><div class="box"><h2>' + T.linkTitle + '</h2>';
+        // The More tab: a list, and a screen for each line of it.
+        const MORE = ['link', 'print', 'calendar', 'backup'];
+        let moreOpen = '';          // which one is open, or '' for the list
+        function moreScreenHTML() {
+            if (!moreOpen) {
+                const line = (name, title, help) => lineHTML('more', ' data-name="' + name + '"', title, help);
+                return '<h2 id="more-title">' + T.more + '</h2><div class="lines">' + lineHTML('screen', ' data-screen="settings"', T.settings, T.moreSettings) + line('link', T.linkTitle, T.moreLink) + line('print', T.morePrintTitle, T.morePrint) +
+                    line('calendar', T.moreCalendarTitle, T.moreCalendar) + line('backup', T.backupTitle, T.moreBackup) + lineHTML('ask-reset', '', T.resetPlan, T.moreReset) + '</div><p class="muted spaced">' + T.savedHere + '</p>';
+            }
+            const forever = plan.cfg.forever, link = plan.link;
+            const head = title => '<div class="setup-head">' + button('more', '<span aria-hidden="true">' + (LANG === 'ar' ? '&#8594;' : '&#8592;') + '</span> ' + T.back, 'link-btn', ' data-name=""') + '</div><h2 id="more-title" tabindex="-1">' + title + '</h2>';
+            if (moreOpen === 'print') return head(T.printTitle) + '<p class="muted">' + T.printHelp + '</p>' + (forever ? rangeHTML('print-range') : '') + '<div class="button-group spaced">' + (forever ? button('print', T.print, '', ' data-from="today"') : button('print', T.printAll, '', ' data-from="all"') + button('print', T.printRest, '', ' data-from="today"')) + '</div>';
+            if (moreOpen === 'calendar') return head(T.moreCalendarTitle) + '<p class="muted">' + T.icsHelp + '</p>' + (forever ? rangeHTML('ics-range') : '') + '<div class="spaced">' + button('ics', T.ics) + '</div>';
+            if (moreOpen === 'backup') return head(T.backupTitle) + '<p class="muted">' + T.backupHelp + '</p><div class="button-group spaced">' + button('backup', T.backup) + button('restore', T.restore) + '</div>';
+            let html = head(T.linkTitle);
             if (link) {
                 const row = (id, label, address) => '<label for="' + id + '">' + label + '</label><div class="link-row"><input type="text" id="' + id + '" readonly value="' + escapeHTML(address) + '">' + button('copy', T.copy, 'small-btn', ' data-from="' + id + '"') + '</div>';
                 html += row('link-edit', T.linkEdit, linkAddress('plan', link.id)) + row('link-view', T.linkView, linkAddress('view', link.view)) + button('link-off', T.linkOff, 'small-btn');
             } else html += '<p style="margin-bottom:12px">' + T.linkIntro + '</p>' + button('link-create', T.linkCreate, 'btn-primary');
-            html += '<p class="muted spaced" id="link-status" role="status">' + (Cloud.getStatus() ? T[Cloud.getStatus()] : '') + '</p></div>' +
-                '<div class="box"><h2>' + T.printTitle + '</h2><p class="muted">' + T.printHelp + '</p>' + (forever ? rangeHTML('print-range') : '') + '<div class="button-group spaced">' + (forever ? button('print', T.print, '', ' data-from="today"') : button('print', T.printAll, '', ' data-from="all"') + button('print', T.printRest, '', ' data-from="today"')) + '</div></div>' +
-                '<div class="box"><h2>' + T.icsTitle + '</h2><p class="muted">' + T.icsHelp + '</p>' + (forever ? rangeHTML('ics-range') : '') + '<div class="spaced">' + button('ics', T.ics) + '</div></div>' +
-                '<div class="box"><h2>' + T.backupTitle + '</h2><p class="muted">' + T.backupHelp + '</p><div class="button-group spaced">' + button('backup', T.backup) + button('restore', T.restore) + '</div></div>';
-            return html;
+            return html + '<p class="muted spaced" id="link-status" role="status">' + (Cloud.getStatus() ? T[Cloud.getStatus()] : '') + '</p>';
         }
 
         // ---------- Print, calendar, backup ----------
@@ -2820,7 +3356,7 @@
             const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
             const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Hifdh Arena//Planner//EN', 'CALSCALE:GREGORIAN'];
             planDays().filter(d => d >= today() && d <= rangeEnd('ics-range')).forEach(d => {
-                const work = itemsOf(d).map(x => T[x.p] + ': ' + (plan.cfg.show.names === 'names' ? namesText(x.item.r) : numbersText(x.item.r)).join(T.comma) + ' (' + plainPages(x.item.r) + ')').join('\n');
+                const work = itemsOf(d).map(x => T[x.p] + ': ' + (plan.cfg.show.names === 'names' ? namesText(x.item.r).map(afterName) : numbersText(x.item.r)).join(T.comma) + ' (' + plainPages(x.item.r) + ')').join('\n');
                 lines.push('BEGIN:VEVENT', 'UID:' + d + '-' + plan.cfg.start + '@hifdharena.com', 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + compact(d), 'DTEND;VALUE=DATE:' + compact(d + 1),
                     'SUMMARY:' + escape(plan.cfg.name || T.title), 'DESCRIPTION:' + escape(work), 'TRANSP:TRANSPARENT', 'END:VEVENT');
             });
@@ -2863,15 +3399,15 @@
         // =============================================================
         // Actions
         // =============================================================
-        function goTo(name) {
+        function goTo(name, sub) {
             screen = name;
+            moreOpen = name === 'more' && sub || '';
             editing = adding = false;
             viewDay = today();
             if (plan && viewDay < plan.cfg.start) viewDay = plan.cfg.start;
             listFrom = null;
             clearRestoreError();
-            if (name === 'settings') openSetup(); else refresh();
-            remember();
+            if (name === 'settings') openSetup(sub === 'steps'); else { refresh(); remember(); }
         }
 
         function clearRestoreError() { if ([T.restoreBad, T.restoreEmpty].includes(byId('error-message').textContent)) showError(''); }
@@ -2893,16 +3429,62 @@
             if (was === Engine.MOVED && on) Engine.rebuild(quran, plan, rebuildFrom());
         }
 
-        // Opens the tab or box that still needs attention.
+        // Opens the step or setting that still needs attention.
+        let nagging = '';           // the part to show a message for when nothing is chosen
         function showProblem() {
-            const wrong = TRACKS.filter(p => draft[p].on).find(selectionProblem);
-            const box = checkForm()[0];
-            if (!wrong && box) {
-                for (let x = box.closest('details'); x; x = x.parentNode.closest('details')) x.open = true;
-                box.scrollIntoView({ block: 'center' });
-                box.focus({ preventScroll: true });
-            }
-            if (wrong) { portion = wrong; updateSetup(); byId(wrong + '-portion').parentNode.scrollIntoView({ block: 'start' }); }
+            const wrong = problem();
+            // Nothing is typed wrongly, but there is nothing to plan: the summary says why.
+            if (!wrong) { byId('preview').scrollIntoView({ block: 'center' }); return; }
+            const own = !at.list && wrong.section === 'pace', name = at.list ? wrong.section : own ? 'pace' : wrong.part || wrong.section;
+            const shown = at.list ? at.name === name : openSections().includes(wrong.section) && (wrong.section !== 'portions' || portion === wrong.part);
+            nagging = wrong.part || wrong.section;
+            if (wrong.part) portion = wrong.part;
+            // Some settings have no step, so their own screen opens.
+            if (!shown) openAt(at.list || !own && !['goal', 'portions'].includes(name) && !TRACKS.includes(name) ? { list: true, name: name } : { list: false, name: name }, 'push');
+            else updateSetup();
+            if (wrong.text === 'needValid') openTab(wrong.part, 'page');
+            const box = wrong.box || wrong.part && byId(wrong.part + '-need');
+            if (!box) return;
+            for (let x = box.closest('details'); x; x = x.parentNode.closest('details')) x.open = true;
+            box.scrollIntoView({ block: 'center' });
+            if (wrong.box) box.focus({ preventScroll: true });
+        }
+
+        // A step whose portion or place cannot be used yet.
+        function showStepProblem(p) {
+            updateSetup();
+            if (selectionProblem(p) === 'needValid') openTab(p, 'page');
+            const box = selectionProblem(p) ? byId(p + '-need') : byId(p + '-at');
+            box.scrollIntoView({ block: 'center' });
+            if (!selectionProblem(p)) box.focus({ preventScroll: true });
+        }
+
+        // ---------- Making the plan ----------
+        let outside = false;        // whether the person said that they revise outside the app
+        let afterWarning = null;
+        // Memorising without revising gets a warning, unless the plan was like that already.
+        function warnNoRevision(next) {
+            const alone = cfg => cfg.mem.on && !cfg.rev.on && !cfg.rev.keepNew;
+            if (outside || !alone(draft) || plan && alone(plan.cfg)) { next(); return; }
+            afterWarning = next;
+            askFirst('<h2 id="confirm-title">' + T.aloneTitle + '</h2><p>' + T.aloneText + '</p><div class="stack">' + button('add-revision', T.aloneBack, 'btn-primary', ' data-first') + button('memorise-only', T.aloneYes) + '</div>', true);
+        }
+        function savePlan() {
+            clearTimeout(previewTimer);
+            if (!updatePreview()) { showProblem(); return; }
+            warnNoRevision(() => { if (!plan ? !draft.name.trim() : Engine.isOver(plan, today())) askName(); else finishSetup(); });
+        }
+        function askName() {
+            askFirst('<h2 id="confirm-title">' + T.askNameTitle + '</h2><input type="text" class="wide" id="ask-name" data-first maxlength="80" aria-labelledby="confirm-title" placeholder="' + T.namePlaceholder + '" value="' + escapeHTML(draft.name) + '">' +
+                '<div class="stack spaced">' + button('name-save', T.nameSave, 'btn-primary') + button('name-skip', T.nameSkip) + '</div>', true);
+        }
+        function finishSetup() {
+            if (byId('confirm-dialog').open) byId('confirm-dialog').close();
+            const next = makePlan();
+            if (!plan) LinkBox.planMade();
+            plan = next;
+            changed();
+            closeSetup(() => { goTo('today'); window.scrollTo(0, 0); });
         }
 
         // The popup shown before anything is lost. It opens with Cancel selected.
@@ -2911,11 +3493,11 @@
             dialog.innerHTML = html;
             dialog.classList.toggle('calm', !!calm);
             if (!dialog.open) dialog.showModal();
-            dialog.querySelector('[data-action="close-dialog"]').focus();
+            dialog.querySelector('[data-first], [data-action="close-dialog"]').focus();
         }
         // The warning before a reset. offline: the online copy could not be deleted.
         function askReset(offline) {
-            askFirst('<h2 id="confirm-title">' + T.resetTitle + '</h2><p>' + (offline ? T.resetOffline : plan ? T.resetPlanText : T.resetDraftText) + '</p>' +
+            askFirst('<h2 id="confirm-title">' + T.resetTitle + '</h2><p>' + (offline ? T.resetOffline : T.resetPlanText) + '</p>' +
                 (plan && plan.link && !offline ? '<p>' + T.resetLinkText + '</p>' : '') +
                 '<div class="stack">' + (plan ? button('backup', T.backup) : '') + button('close-dialog', T.cancel) + (offline ? button('reset-here', T.resetHere, 'btn-danger') : '') + button('do-reset', T.resetYes, 'btn-danger') + '</div>');
         }
@@ -2927,8 +3509,7 @@
             if (location.hash) history.replaceState(null, '', location.pathname);
             Cloud.status('');
             ['conflict', 'replace', 'link'].forEach(key => setNotice(key, null));
-            byId('setup').querySelectorAll('details').forEach(x => { x.open = false; });
-            byId('setup').querySelectorAll('.tab-btn[data-tab="surah"]').forEach(tab => tab.click());
+            TRACKS.forEach(p => openTab(p, 'juz'));
             openSetup();
             window.scrollTo(0, 0);
         }
@@ -2943,7 +3524,7 @@
         // ---------- Leaving a form ----------
         // Whether something typed or chosen would be lost.
         function unsaved() {
-            if (screen === 'settings' || !plan) return !!draft && !readOnly && (JSON.stringify(draft) !== setupStart || Object.keys(typed).length > 0 || byId('off-from').value !== '');
+            if (screen === 'settings' || !plan) return !!draft && !readOnly && (JSON.stringify(draft) !== setupStart || moved('rev') || moved('kh') || Object.keys(typed).length > 0 || byId('off-from').value !== '');
             return Object.keys(formValues()).length > 0;
         }
         // The changed boxes of the day's form, by id.
@@ -2959,17 +3540,17 @@
             leave = next;
             askFirst('<h2 id="confirm-title">' + T.leaveTitle + '</h2><p>' + T.leaveText + '</p><div class="stack">' + button('close-dialog', T.leaveStay) + button('leave', T.leaveGo, 'btn-danger') + '</div>');
         }
-        const LEAVING = ['screen', 'day', 'open-day', 'catch-up', 'use-theirs', 'open-linked'];
+        const LEAVING = ['screen', 'more', 'day', 'open-day', 'catch-up', 'use-theirs', 'open-linked'];
 
         // ---------- The browser's Back button ----------
         // Each screen, and each day opened from the full plan, is a step to go back to.
-        function remember() { if (plan) history.replaceState({ screen: screen, day: viewDay, from: listFrom, to: listTo, scroll: window.scrollY }, ''); }
+        function remember() { if (plan) history.replaceState({ screen: screen, more: moreOpen, day: viewDay, from: listFrom, to: listTo, scroll: window.scrollY }, ''); }
         function step() { remember(); history.pushState(null, ''); }
         function goBack(state) {
             const to = state || { screen: 'today' };
-            if (!plan || !['today', 'plan', 'settings', 'save'].includes(to.screen) || readOnly && !['today', 'plan'].includes(to.screen)) return;
+            if (!plan || !['today', 'plan', 'settings', 'more'].includes(to.screen) || readOnly && !['today', 'plan'].includes(to.screen)) return;
             if (byId('confirm-dialog').open) byId('confirm-dialog').close();
-            goTo(to.screen);
+            goTo(to.screen, MORE.includes(to.more) ? to.more : '');
             if (to.screen === 'settings') return;
             if (Number.isInteger(to.day)) viewDay = to.day;
             if (Number.isInteger(to.from)) { listFrom = to.from; listTo = to.to; }
@@ -2979,7 +3560,9 @@
         }
 
         const ACTIONS = {
-            screen: el => { if (el.dataset.screen !== screen) step(); goTo(el.dataset.screen); },
+            screen: el => { if (el.dataset.screen !== screen || moreOpen) step(); goTo(el.dataset.screen); window.scrollTo(0, 0); },
+            more: el => { step(); goTo('more', el.dataset.name); window.scrollTo(0, 0); if (moreOpen) byId('more-title').focus({ preventScroll: true }); },
+            'next-plan': () => { step(); goTo('settings', 'steps'); },
             day: el => { viewDay = Number(el.dataset.day); editing = adding = false; clearRestoreError(); refresh(); remember(); },
             'open-day': el => { step(); screen = 'today'; viewDay = Number(el.dataset.day); editing = adding = false; refresh(); window.scrollTo(0, 0); remember(); },
             leave: () => {
@@ -2989,6 +3572,7 @@
                 editing = adding = false;
                 Object.keys(typed).forEach(bind => { delete typed[bind]; });
                 byId('off-from').value = '';
+                ['rev', 'kh'].forEach(p => { if (places[p]) places[p].touched = false; });
                 setupStart = JSON.stringify(draft);
                 if (next) next();
             },
@@ -3085,12 +3669,47 @@
                 draft[p].sel = Engine.without(quran, draft[p].sel, overlapFlags());
                 portion = p;
                 fillSetup();
-                byId(p + '-portion-tab').focus();
+                byId('setup-title').focus();
             },
-            'save-setup': () => { clearTimeout(previewTimer); if (!updatePreview()) { showProblem(); return; } if (!plan) LinkBox.planMade(); plan = makePlan(); changed(); goTo('today'); window.scrollTo(0, 0); },
-            'cancel-setup': () => goTo('today'),
-            'change-speed': () => { const box = byId('speed-box'); box.open = true; box.scrollIntoView({ block: 'start' }); box.querySelector('summary').focus({ preventScroll: true }); },
-            'reset-group': el => resetGroup(el.dataset.group, el.closest('.box')),
+            next: () => {
+                nagging = at.name;
+                if (at.name === 'goal') {
+                    if (TRACKS.some(ticked)) warnNoRevision(() => openAt({ list: false, name: steps()[1] }, 'push')); else updateSetup();
+                } else if (at.name === 'pace') savePlan();
+                else {
+                    const wrong = draft[at.name].on && (selectionProblem(at.name) || at.name !== 'mem' && placeProblem(at.name));
+                    const n = steps().indexOf(at.name);
+                    if (wrong) showStepProblem(at.name);
+                    else if (n < 0) ACTIONS['setup-back']();
+                    else openAt({ list: false, name: steps()[n + 1] }, 'push');
+                }
+            },
+            'setup-back': () => {
+                if (depth) { history.back(); return; }
+                const leaveSetup = () => goTo(at.list ? 'more' : 'today');
+                if (unsaved()) askLeave(leaveSetup); else leaveSetup();
+            },
+            'all-options': () => openAt({ list: true, name: 'menu' }, 'push'),
+            'open-setting': el => openAt({ list: true, name: el.dataset.name }, 'push'),
+            'change-khatmah': () => openAt({ list: false, name: 'kh' }, 'push'),
+            'total-off': () => { setTotalTime(false); byId('setup-title').focus({ preventScroll: true }); },
+            'other-way': el => {
+                const p = el.dataset.part;
+                otherWay[p] = true;
+                updateSetup();
+                boxFor(p + '.len').focus();
+            },
+            'save-setup': savePlan,
+            'memorise-only': () => { outside = true; byId('confirm-dialog').close(); afterWarning(); },
+            'add-revision': () => {
+                byId('confirm-dialog').close();
+                if (at.name !== 'goal') openAt({ list: at.list, name: 'goal' }, 'push');
+                byId('setup').querySelector('[name="tick"][value="rev"]').focus();
+            },
+            'name-save': () => { draft.name = byId('ask-name').value.trim(); finishSetup(); },
+            'name-skip': finishSetup,
+            'change-speed': () => openAt({ list: true, name: 'speed' }, 'push'),
+            'reset-group': el => resetGroup(el.dataset.group, el.closest('details, [data-sec]')),
             'add-off': () => {
                 const from = Engine.isoToDay(byId('off-from').value), to = Engine.isoToDay(byId('off-to').value);
                 const last = to === null ? from : to, part = byId('off-part').value;
@@ -3143,6 +3762,8 @@
             const act = () => { editNote = ''; ACTIONS[el.dataset.action](el); };
             if (LEAVING.includes(el.dataset.action) && unsaved()) askLeave(act); else act();
         });
+        // Enter in the box for the plan's name saves it.
+        document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'ask-name') { e.preventDefault(); ACTIONS['name-save'](); } });
         // The arrow keys move between the portion tabs.
         document.addEventListener('keydown', e => {
             const tab = e.target.closest && e.target.closest('[data-action="portion"]');
@@ -3213,8 +3834,17 @@
             setLink();
             window.addEventListener('hashchange', () => location.reload());
             window.addEventListener('popstate', e => {
-                if (!quran || !plan) return;
-                if (unsaved()) { history.pushState({ screen: screen, day: viewDay }, ''); askLeave(() => history.back()); }
+                if (!quran) return;
+                if (afterHistory) { const next = afterHistory; afterHistory = null; next(); return; }
+                const form = e.state && e.state.setup;
+                // Within the form, going back keeps every answer.
+                if (form && !byId('setup').hidden) {
+                    if (byId('confirm-dialog').open) byId('confirm-dialog').close();
+                    if (form.run === run) { depth = form.depth; openAt(form.at, 'back'); } else if (!plan) openAt({ list: false, name: 'goal' }, 'back');
+                    if (form.run === run || !plan) return;
+                }
+                if (!plan) return;
+                if (unsaved()) { history.pushState(byId('setup').hidden ? { screen: screen, more: moreOpen, day: viewDay } : { screen: 'settings', setup: { run: run, depth: 0, at: at } }, ''); depth = 0; askLeave(() => history.back()); }
                 else goBack(e.state);
             });
             window.addEventListener('beforeunload', e => { if (quran && unsaved()) e.preventDefault(); });
@@ -3230,7 +3860,7 @@
             document.addEventListener('visibilitychange', () => {
                 if (document.hidden) { Cloud.flush(); return; }
                 if (!quran || !plan) return;
-                if (shownOn !== today()) { shownOn = today(); if (screen !== 'settings' && !editing) goTo(screen); }
+                if (shownOn !== today()) { shownOn = today(); if (screen !== 'settings' && !editing) goTo(screen, moreOpen); }
                 Cloud.pull();
             });
             window.addEventListener('pagehide', () => Cloud.flush());
