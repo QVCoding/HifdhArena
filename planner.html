@@ -76,6 +76,17 @@
         .check input, .chip input { margin-top: 5px; flex: none; }
         .chips { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: 12px; }
         .chosen { margin-top: 12px; }
+        .order-own input { width: 100%; }
+        /* Room is kept for the message, so that the Next button does not move while it is being tapped. */
+        .order-own .field-error { display: block !important; min-height: 40px; }
+        .order-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; max-height: 320px; overflow-y: auto; margin: 10px 0 14px; padding: 4px; }
+        .order-item { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 10px; text-align: start; font-size: 14px; background: var(--panel-alt); }
+        .order-item .arabic-name { font-family: var(--quran-font); font-size: 17px; }
+        .order-n { flex: none; min-width: 26px; height: 26px; padding: 0 5px; border: 1px solid var(--text-muted); border-radius: 13px; line-height: 24px; text-align: center; font-size: 13px; font-weight: 700; }
+        .order-item[aria-pressed="false"]:hover { border-color: var(--border); }
+        .order-more .link-btn { margin: 0; padding: 8px 0; }
+        .order-item[aria-pressed="true"] { border-color: var(--accent); }
+        .order-item[aria-pressed="true"] .order-n { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
         .pace-card { margin-bottom: 12px; }
         .pace-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 8px 0 0; font-size: 16px; font-weight: normal; }
         .pace-line input[type="number"] { width: 84px; text-align: center; }
@@ -166,11 +177,18 @@
         .choices .muted { margin-top: 5px; }
         .ahead-bar { position: sticky; bottom: 12px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-top: 16px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--accent); border-radius: 8px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4); font-size: 15px; }
         .warn { color: var(--danger); }
+        .warn .link-btn { margin: 0; padding: 0 4px; min-height: 0; }
+        [data-if="kh-none"] { margin-top: 8px; }
+        [data-if="kh-none"] .warn { margin-bottom: 8px; font-size: 14px; }
 
         /* A day */
         .day-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
         .day-title { text-align: center; }
-        .day-title strong { display: block; font-size: 18px; }
+        .day-title h2 { margin: 0; font-family: inherit; font-size: 18px; color: inherit; letter-spacing: normal; }
+        h2:focus-visible, #edit-title:focus-visible { outline: none; }
+        .finished { border-color: var(--success); }
+        .finished p + p { margin-top: 8px; }
+        .ends { font-size: 13px; font-weight: 700; color: var(--success); }
         .task { display: flex; gap: 12px; align-items: flex-start; background: var(--panel-alt); border: 1px solid var(--border); border-radius: 6px; padding: 14px 16px; margin-bottom: 10px; cursor: pointer; font-weight: normal; }
         .task input { width: 22px; height: 22px; margin-top: 2px; flex: none; }
         .task.done { border-color: var(--success); }
@@ -193,6 +211,7 @@
         .link-row { display: flex; gap: 8px; margin: 6px 0 12px; }
         .link-row input { flex: 1; min-width: 0; direction: ltr; }
 
+        .plan-tools { display: flex; justify-content: flex-end; margin-bottom: 12px; }
         #print-area { display: none; }
 
         /* Phones. Controls are at least 44px tall, and text boxes use 16px
@@ -217,6 +236,9 @@
             .tabs .tab-btn { flex: 1; }
             .checkbox-list { grid-template-columns: 1fr 1fr; gap: 0 8px; max-height: 300px; }
             .checkbox-list label { min-height: 40px; min-width: 0; }
+            .order-list { grid-template-columns: 1fr 1fr; }
+            .order-item { min-width: 0; padding: 6px 8px; gap: 8px; }
+            .order-own input { font-size: 16px; min-height: 44px; }
             /* The tabs stay at the bottom of the screen. */
             .screens { position: fixed; inset: auto 0 0; z-index: 6; flex-wrap: nowrap; margin: 0; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: var(--panel); border-block-start: 1px solid var(--border); }
             .screens button { flex: 1 1 0; padding: 8px 2px; }
@@ -224,7 +246,7 @@
             .has-tabs .ahead-bar { bottom: calc(70px + env(safe-area-inset-bottom)); }
             .week select { font-size: 14px; min-height: 44px; }
             .task input { width: 26px; height: 26px; }
-            .day-title strong { font-size: 16px; }
+            .day-title h2 { font-size: 16px; }
             .row { grid-template-columns: 1fr auto; }
             .row .what { grid-column: 1 / -1; grid-row: 2; }
             #view .button-group button, #setup .button-group button, .notice .button-group button { flex: 1 1 auto; }
@@ -236,16 +258,18 @@
             body > #print-area { display: block !important; }
             #print-area h1 { color: #000; }
             #print-area table { width: 100%; border-collapse: collapse; font-size: 11px; }
-            #print-area th, #print-area td { border: 1px solid #999; padding: 5px; text-align: start; vertical-align: top; }
+            #print-area th, #print-area td { border: 1px solid #999; padding: 2px 5px; text-align: start; vertical-align: top; }
+            #print-area td:first-child { white-space: nowrap; }
+            #print-area td:last-child { text-align: center; vertical-align: middle; font-size: 14px; }
             #print-area tr { break-inside: avoid; }
             #print-area thead { display: table-header-group; }
             #print-area .muted { color: #444; font-size: 10px; }
-            #print-area .names { font-size: 13px; }
+            #print-area .names { font-size: 13px; line-height: 1.35; }
         }
     </style>
 </head>
 <body>
-    <div class="container">
+    <main class="container">
         <h1 data-t="title"></h1>
         <p class="subtitle" data-t="subtitle"></p>
         <p class="language"><a id="language-link"></a></p>
@@ -257,7 +281,7 @@
         <div id="setup" hidden></div>
         <div id="ahead-bar" class="ahead-bar" role="status" hidden></div>
         <input type="file" id="restore-file" accept=".json,application/json" hidden>
-    </div>
+    </main>
     <dialog id="confirm-dialog" aria-labelledby="confirm-title"></dialog>
     <div id="print-area"></div>
 
@@ -299,7 +323,7 @@
                 askNameTitle: 'Would you like to name this plan?', nameLabel: 'Plan name (optional)', namePlaceholder: 'e.g. Juz 30 before Ramadan', nameSave: 'Save', nameSkip: 'Skip',
 
                 setGoal: 'What I am doing', setPortions: 'Portions', setPace: 'Pace and finish', setOff: 'Days off', setSpeed: 'Speed', setShow: 'Dates and display', setName: 'Plan name',
-                lineWrong: 'Needs correcting', offCount: { one: '{n} date off', other: '{n} dates off' }, recText: 'The last {x}', hijriOn: 'Hijri dates on', hijriOff: 'Hijri dates off', advancedText: 'Order, splitting, limits', splitText: 'split by {x}',
+                lineWrong: 'Needs correcting', offCount: { one: '{n} date off', other: '{n} dates off' }, recText: 'The last {x}', hijriOn: 'Hijri dates on', hijriOff: 'Hijri dates off', advancedText: 'Order, splitting, limits', advancedTextMem: 'Splitting, limits', splitText: 'split by {x}',
                 paceTextTime: '{x} a day', paceTextAmount: '{x} a day', paceTextEnd: 'by {x}', paceTextEvery: 'all of it every {x}', paceTextDays: 'in {x}',
 
                 moreSettings: 'Change anything about your plan', moreLink: 'Open your plan on other devices, or share it', morePrintTitle: 'Print', morePrint: 'A list with boxes to tick', moreCalendarTitle: 'Add to my calendar', moreCalendar: 'Put the days ahead in your calendar app', moreBackup: 'Download or restore', moreReset: 'Delete the plan and start again',
@@ -325,8 +349,8 @@
                 roundEndHelp: 'The date is for the first round. Each round after it takes just as long.',
                 groupRepeat: 'What keeps going', repeatLabel: 'Start again after each round', repeatBoth: 'Revision and khatmah', repeatRev: 'Only revision', repeatKh: 'Only khatmah',
                 repeatRevHelp: 'The khatmah is read once.', repeatKhOnce: 'Revision is done once.', repeatKhHelp: 'Revision stops once the last pages you memorise have been through a round of it.',
-                timeHelp: 'Revision and khatmah keep the pace below. Memorising gets the time that is left. You can change the minutes per page under Speed.',
-                timeHelpOther: 'The planner works out how many pages fit in this time. You can change the minutes per page under Speed.',
+                timeKeeps: { rev: 'Revision keeps the pace below.', kh: 'The khatmah keeps the pace below.', both: 'Revision and khatmah keep the pace below.' }, timeRest: { mem: 'Memorising gets the time that is left.', kh: 'The khatmah gets the time that is left.' },
+                timeFits: 'The planner works out how many pages fit in this time.', timeSpeed: 'You can change the minutes per page under Speed.',
                 startLabel: 'Start date',
                 lenDays: 'A number of days', lenEnd: 'Finish by a date', lenAmount: 'A set amount each day', lenPlan: 'Finish on the same day', lenEvery: 'Every few days', 
                 fieldEnd: 'Finish date', 
@@ -337,6 +361,8 @@
                 speedMem: '{n} min per page memorising', speedRev: '{n} min per page revising', speedRead: '{n} min per page reading', speedRec: '{n} recently memorised', speedKh: '{n} khatmah', speedHelp: 'Minutes for each page. The planner uses these to work out your daily time.', changeSpeed: 'Change speed', groupDates: 'When the plan ends', 
                 order: 'Order', orderMushaf: 'Mushaf order', orderJuz: 'Last juz first', orderSura: 'Last surah first', orderCustom: 'My own surah order',
                 customLabel: 'Surah numbers, in order (e.g. 67, 36, 78-114)', customHelp: 'Any others follow in mushaf order.',
+                whichOrder: 'Which order?', orderFront: 'From the front', orderBack: 'From the back, surah by surah', orderOwn: 'My own order', orderTowards: '{order}: {a} towards {b}', orderHelp: 'Each surah is still memorised from its first ayah to its last.', orderMore: 'Other orders',
+                orderTap: 'Tap the surahs in the order you want. Tap one again to remove its number. Any without a number follow in mushaf order.', orderType: 'Or type the surah numbers, in order (e.g. 67, 36, 78-114)',
                 measure: 'Split evenly by', measurePage: 'Pages', measureWord: 'Number of words', measureAyah: 'Number of ayahs',
                 snap: 'End each day at', snapAyah: 'The nearest ayah', snapPage: 'The end of a page', snapSura: 'The end of a surah, if close',
                 min: 'At least, each day', max: 'At most, each day', noLimit: 'No limit', limitHelp: 'Limits are in pages, or ayahs if splitting by ayahs. A limit can move the finish date.',
@@ -359,13 +385,16 @@
                 errNumber: 'Enter a number from {min} to {max}.', errWhole: 'Enter a whole number.', errLimit: 'Enter a number from {min} to {max}, or leave this empty.', errDate: 'Choose a date.',
                 errPast: 'Choose a date within the last year.', errFar: 'Choose a date within ten years.', errBeforeStart: 'This is before the start date.', errMinMax: 'This is more than "At most, each day".',
                 errSuras: 'Write surah numbers from 1 to 114, like 67, 36 or 78-114.', errNoDays: 'Every day is off, so this would never be done. Leave at least one day on.',
-                errOffFrom: 'Choose the first date to take off.', errOffOrder: 'The "To" date is before the "From" date.', errOffBefore: 'These dates are before your plan starts.', offAfter: 'Added. Your plan finishes before then, so it changes nothing for now.',
+                errOffFrom: 'Choose the first date to take off.', errOffOrder: 'The "To" date is before the "From" date.', errOffBefore: 'These dates are before your plan starts.', offAlready: 'This is already off.', offAfter: 'Added. Your plan finishes before then, so it changes nothing for now.',
                 needFix: 'Correct what is marked in red.', barNothing: 'Nothing to plan', warnHeavy: 'The busiest day is about {x}. To make it lighter, use more days or fewer pages.',
                 needMem: 'Choose what to memorise.', needRev: 'Choose what to revise.', needKh: 'Choose what to read for the khatmah.', needValid: 'Check the page and ayah ranges.',
                 nothingLeft: 'You have already memorised everything you chose. Go back and choose something new, or untick Memorise.',
                 emptyPlan: 'There is nothing to plan with these settings. Check the portions, dates and days off.',
                 warnOverlap: '{x} chosen both to memorise and to revise will only be revised. You can change this under Portions.', warnShort: 'The daily total is too small on {x}. Try more time, longer rounds, or a later khatmah.',
-                warnUnfinished: '{x} will not be finished by the end date.', warnRound: 'The plan ends before the first round of revision does, leaving {x}. Use a shorter round, or choose to finish the last round in the settings, under Advanced.', warnLong: 'This plan is longer than ten years, so only the first ten are shown.',
+                warnUnfinished: '{x} will not be finished by the end date.', warnRound: 'The plan ends before your revision does, so {x} would not be revised.', warnRoundDate: 'The plan ends before your revision does, so {x} would not be revised. Use a later end date or a shorter round.', finishRound: 'Finish my revision', roundCut: 'Your plan ends before your revision does, so {x} would not be revised.',
+                warnLong: 'This plan is longer than ten years, so only the first ten are shown.', previewLong: 'More than ten years', barLong: '{avg} a day, for more than ten years', previewTail: 'Memorising finishes on {date}. The days after that finish your last round of revision.',
+                khNone: 'Nothing is left for the khatmah to read, because you are already memorising or revising all of it.', khInclude: 'Read it for the khatmah as well', khNoneShort: 'nothing left to read',
+               
                 keepNote: 'What you have already done is kept.',
 
                 dayNumber: 'Day {n}', about: 'About {x}', previous: 'Previous day', next: 'Next day', goToday: 'Go to today',
@@ -379,6 +408,9 @@
                 aheadOutcome: 'About {min} a day from now on. The plan finishes on {date}.', aheadPart: '{part} finishes on {date}.', aheadLeft: 'This leaves {x} of revision undone when the plan ends.', aheadFinished: 'That completes your plan.',
                 earlierRound: 'Start the next round sooner', earlierMem: 'Finish memorising earlier', earlierBoth: 'Finish memorising and this round earlier', lighterRound: 'Make the rest of this round lighter',
                 aheadForever: 'About {min} a day until then.', aheadRoundDone: 'You have finished this round. The next work is on {date}.', finishes: '{part} finishes on {date}.', roundFinishes: '{part}: this round finishes on {date}.',
+                partDone: { mem: 'Memorising complete', rev: 'Revision complete', round: 'Round {n} of revision complete', kh: 'Khatmah complete' }, partOver: { mem: 'Memorising has finished', rev: 'Revision has finished', round: 'Round {n} of revision has finished', kh: 'The khatmah has finished' },
+                partLast: { mem: 'Last day of memorising', rev: 'Last day of revision', round: 'Last day of round {n} of revision', kh: 'Last day of the khatmah' }, memorised: "You've memorised {x}.",
+                nextToday: 'The next one starts today.', nextTomorrow: 'The next one starts tomorrow.', nextOn: 'The next one starts on {date}.', nowJust: "From today it's just {x}.", justParts: { mem: 'memorising', rev: 'revision', kh: 'your khatmah' }, listAnd: '{a} and {b}', wholeQuran: "the entire Qur'an",
                 changeToday: 'Change today', changeDay: 'Change this day', editDay: "Change this day's plan",
                 editHelp: 'Write ayahs like 2:1-2:20, 3:5-3:9. Leave a box empty for nothing. The days ahead adjust around your change.',
                 noteSaved: 'Saved.', noteHeavy: 'Your busiest day is now about {x}. To make it lighter, move the finish date in Settings.', noteKnown: 'You have already memorised {x}.', noteOutside: '{part}: {x} is outside the portion you chose.',
@@ -831,6 +863,7 @@
                     // A portion chosen for both is treated as already memorised.
                     memSel.forEach((on, i) => { if (on && revSel[i]) { notes.overlap += q.size.page[i]; memSel[i] = 0; } });
                 }
+                const learning = cfg.mem.on && memSel.some(Boolean);
 
                 // Keep the past, and anything done, skipped or edited.
                 const kept = {};
@@ -883,6 +916,7 @@
 
                     const streams = { rev: null, kh: null };
                     const finished = { rev: 0, kh: 0 };
+                    const early = { rev: [], kh: [] };      // what was already done of the round after the present one
                     ['rev', 'kh'].forEach(p => {
                         const open = rounds[p][rounds[p].length - 1];
                         if (open) {
@@ -902,9 +936,17 @@
                         // A single khatmah also counts what was ticked early, beyond its end.
                         // Without a set end, a round lasts until the next one was due to start.
                         const next = plan.rounds[p].find(r => r.s > round.s);
+                        if (next && next.s <= from && !(round.n <= next.s)) round.n = next.s;
                         const until = p === 'kh' && !cfg.kh.repeat ? Infinity : round.e !== null ? round.e : next ? next.s - 1 : Infinity;
                         const used = new Set();
                         fixedItems(p, round.s, Math.max(until, from)).forEach(x => expand(x.item.r).forEach(i => used.add(i)));
+                        // The next round may have begun before this one was finished (n is when).
+                        // What was done from then on, and had already been done in this round, belongs to the next.
+                        if (round.n !== undefined) {
+                            const before = new Set(expand(round.b || []));
+                            fixedItems(p, round.s, round.n - 1).forEach(x => expand(x.item.r).forEach(i => before.add(i)));
+                            early[p] = fixedItems(p, round.n, Infinity).filter(x => x.item.st === DONE).map(x => ({ day: x.day, list: expand(x.item.r).filter(i => before.has(i)) }));
+                        }
                         const stream = { list: expand(round.p).filter(i => !used.has(i)), pos: 0, carry: 0, end: round.e, amount: round.a || cfg[p].amount, round: round };
                         // A khatmah past its last day goes on at the pace it had.
                         if (p === 'kh' && round.e !== null) {
@@ -944,6 +986,9 @@
                         const first = rounds[p].length === 0;
                         // Starting part-way through: what comes before that place counts as done.
                         let before = [];
+                        const ahead = new Set(first ? [] : early[p].filter(x => x.day < day).flatMap(x => x.list)), more = pool.filter(i => !ahead.has(i));
+                        early[p] = [];
+                        if (ahead.size && more.length) { before = pool.filter(i => ahead.has(i)); pool = more; }
                         if (first && plan.revBefore && p === 'rev') {
                             // After a settings change, revision goes on from where it was.
                             const done = new Set(expand(plan.revBefore)), rest = pool.filter(i => !done.has(i));
@@ -962,7 +1007,11 @@
                             const size = q.size[track.measure], total = list => list.reduce((sum, i) => sum + size[i], 0);
                             const full = p === 'kh' ? total(khBase) : total(before) + total(pool);
                             let need = weightSum(cfg, track, start, last) * (1 - total(before) / full), d = start;
-                            for (; d < last; d++) { need -= weight(cfg, track, d); if (need <= 0.001) break; }
+                            for (; d < last; d++) {
+                                // A day ahead that is already ticked has no room for what is left.
+                                if (!(kept[d] && kept[d][p] && kept[d][p].st === DONE)) need -= weight(cfg, track, d);
+                                if (need <= 0.001) break;
+                            }
                             return d;
                         };
                         const flexible = cfg.pace !== 'each' && flexPart() === p;
@@ -985,7 +1034,7 @@
                             }
                         }
                         const round = { s: day, e: end, p: toRanges(pool) };
-                        if (before.length) { round.b = toRanges(before); round.keep = true; }
+                        if (before.length) { round.b = toRanges(before); if (first) round.keep = true; }
                         // After a settings change this is only what was left. f is when the khatmah began.
                         if (p === 'kh' && first && plan.khFrom !== undefined) { round.f = plan.khFrom; round.keep = true; }
                         rounds[p].push(round);
@@ -994,10 +1043,11 @@
 
                     // With a daily total, one part takes whatever is left over.
                     function flexPart() {
-                        return cfg.mem.on ? 'mem' : cfg.kh.on ? 'kh' : 'rev';
+                        return learning ? 'mem' : cfg.kh.on ? 'kh' : 'rev';
                     }
 
-                    let end = from - 1, day = from, short = 0, nothingToRead = false;
+                    let end = from - 1, day = from, nothingToRead = false;
+                    const short = new Set();
                     let openEnd = adding ? until : from + AHEAD - 1;
                     let joined = cfg.forever && left(mem) === 0 && joinDay({ cfg: cfg, days: days, rounds: rounds }) <= from;
                     const hardEnd = cfg.endMode === 'date' ? cfg.endDate : Infinity;
@@ -1018,7 +1068,7 @@
                             else if (day > openEnd && day > lastKept) break;
                         }
                         else if (cfg.endMode === 'auto' && day > lastKept) {
-                            if (cfg.mem.on || khOn) {
+                            if (learning || khOn && khBase.length) {
                                 const midRound = cfg.rev.full && streams.rev && left(streams.rev) > 0;
                                 if (memDone && khDone && !midRound) break;
                             }
@@ -1061,7 +1111,7 @@
                                     const part = share(q, cfg, track, s, day);
                                     const room = Math.max(0, budget / cost(p));
                                     const wants = part.all ? { target: Infinity } : part;
-                                    if (part.target * (track.measure === 'ayah' ? 0 : 1) > room + 0.25) short++;
+                                    if (part.target * (track.measure === 'ayah' ? 0 : 1) > room + 0.25) short.add(day);
                                     got[p] = part.target > 0 ? serve(q, track, s, wants, room + 0.1) : [];
                                 }
                             }
@@ -1071,7 +1121,7 @@
                         if (cfg.mem.on && !fixed.mem && left(mem) > 0) {
                             if (timed && mem.end === null && !force.memAmount) {
                                 got.mem = memWeight > 0 ? memShare(Math.max(0, budget / cost('mem'))) : [];
-                                if (memWeight > 0 && budget / cost('mem') < 0.1) short++;
+                                if (memWeight > 0 && budget / cost('mem') < 0.1) short.add(day);
                             } else {
                                 got.mem = serve(q, cfg.mem, mem, share(q, cfg, cfg.mem, mem, day));
                             }
@@ -1105,7 +1155,7 @@
                     // Revision that the plan ends without reaching even once.
                     let unreached = 0;
                     if (!cfg.forever && streams.rev && finished.rev === 0) for (let n = streams.rev.pos; n < streams.rev.list.length; n++) unreached += q.size.page[streams.rev.list[n]];
-                    return { days: days, rounds: rounds, end: Math.max(end, lastKept), short: short, unfinished: unfinished, round: unreached };
+                    return { days: days, rounds: rounds, end: Math.max(end, lastKept), short: short.size, unfinished: unfinished, round: unreached };
                 }
 
                 let planEnd = null;
@@ -1184,7 +1234,7 @@
                     // After the end of a plan, revision and khatmah start afresh.
                     const over = isOver(plan, today);
                     // How the last round is treated does not change the round itself.
-                    const track = c => JSON.stringify(Object.assign({}, c.rev, { from: null }, c.mem.on && (plan.cfg.forever || cfg.forever) ? { full: 0, keepNew: 0 } : {}));
+                    const track = c => JSON.stringify(Object.assign({}, c.rev, { from: null }, { full: 0 }, c.mem.on && (plan.cfg.forever || cfg.forever) ? { keepNew: 0 } : {}));
                     if (over || moved.rev || !same('rev') && track(plan.cfg) !== track(cfg) || plan.cfg.start !== cfg.start || !whole) {
                         next.rounds.rev = [];
                         // Revision goes on from where it was, unless it is of something else now.
@@ -1290,10 +1340,47 @@
                 return { n: n, s: round.s, size: size(all) + before - size(skipped), done: size(done) + before, end: end };
             }
 
+            // The pages of the first round of revision that a plan ends without reaching.
+            function unreached(q, plan) {
+                const list = plan.rounds.rev;
+                if (plan.cfg.forever || list.length !== 1) return 0;
+                const rest = new Set(expand(list[0].p));
+                Object.keys(plan.days).map(Number).filter(d => d >= list[0].s && plan.days[d].rev && plan.days[d].rev.st !== MOVED).forEach(d => expand(plan.days[d].rev.r).forEach(i => rest.delete(i)));
+                return Array.from(rest).reduce((sum, i) => sum + q.size.page[i], 0);
+            }
+
+            // When memorising, and each round of revision and khatmah, finishes: a list of
+            // { p, n (which round), of (how many are planned), last (its last day), next (the
+            // first day of the next round, or null), done (everything ticked), skipped (over, but some of it was skipped) }.
+            // Very short rounds of revision are left out.
+            function finishes(q, plan) {
+                const days = Object.keys(plan.days).map(Number).sort((a, b) => a - b), out = [];
+                const add = (p, needed, from, to, n, of, next, length) => {
+                    const with_ = days.filter(d => d >= from && d < to && plan.days[d][p] && plan.days[d][p].r.length && plan.days[d][p].st !== MOVED);
+                    if (!with_.length || !needed.length) return;
+                    const last = with_[with_.length - 1], state = new Map();
+                    with_.forEach(d => { const st = plan.days[d][p].st; expand(plan.days[d][p].r).forEach(i => { if (state.get(i) !== DONE) state.set(i, st); }); });
+                    // Not planned to the end, unless something else ends it.
+                    if (next === null && !(p === 'mem' && plan.cfg.endMode === 'date') && needed.some(i => !state.has(i))) return;
+                    if (length && last - from + 1 < 7) return;
+                    const over = needed.every(i => state.get(i) === DONE || state.get(i) === SKIPPED), done = over && needed.every(i => state.get(i) === DONE);
+                    out.push({ p: p, n: n, of: of, last: last, next: next, done: done, skipped: over && !done });
+                };
+                if (plan.cfg.mem.on) {
+                    const rev = plan.cfg.rev.on ? selected(q, plan.cfg.rev.sel) : [];
+                    add('mem', flagged(selected(q, plan.cfg.mem.sel)).filter(i => !rev[i]), -Infinity, Infinity, 1, 1, null);
+                }
+                ['rev', 'kh'].forEach(p => {
+                    const list = plan.rounds[p].filter(r => r.p.length);
+                    list.forEach((r, k) => { const next = list[k + 1]; add(p, expand(r.p), r.s, next ? next.s : Infinity, k + 1, list.length, next ? next.s : null, p === 'rev' && !r.b); });
+                });
+                return out;
+            }
+
             // Whether missed work can still be caught up on: always in a plan with
             // an end, and otherwise only while its round is still going.
             function canSpread(plan, today) {
-                if (!plan.cfg.forever) return true;
+                if (!plan.cfg.forever) return !isOver(plan, today);
                 return missed(plan, today).some(d => TRACKS.some(p => {
                     const item = plan.days[d][p];
                     if (!item || item.st !== TODO) return false;
@@ -1313,9 +1400,9 @@
                     }));
                     return next;
                 }
-                const force = {};
+                const force = {}, finish = Math.max(today, ...TRACKS.map(p => lastDay(plan, p)));      // a part that is past its own last day has until the end of the plan
                 if (plan.cfg.mem.on && lastDay(plan, 'mem') > -Infinity) {
-                    if (choice === 'spread' && !(plan.cfg.forever && lastDay(plan, 'mem') <= today)) force.memEnd = Math.max(today, lastDay(plan, 'mem'));
+                    if (choice === 'spread' && !(plan.cfg.forever && lastDay(plan, 'mem') <= today)) force.memEnd = lastDay(plan, 'mem') >= today ? lastDay(plan, 'mem') : finish;
                     else force.memAmount = usual(q, plan, 'mem', -Infinity, Infinity);
                 }
                 next.force = force;
@@ -1328,7 +1415,7 @@
                     if (!behind) return;
                     const until = round.e === null ? lastDay(plan, p) : round.e;
                     if (choice === 'spread') {
-                        round.e = Math.max(today, until);
+                        round.e = until >= today ? until : plan.rounds[p].some(r => r.s > round.s) ? today : finish;
                         delete round.a;
                     } else {
                         round.a = usual(q, plan, p, round.s, until);
@@ -1351,6 +1438,8 @@
                 const n = plan.rounds[p].filter(r => r.s <= from).length - 1;
                 if (n < 0) return;
                 next.rounds[p] = next.rounds[p].slice(0, n + 1);
+                const dropped = plan.rounds[p][n + 1];
+                if (dropped && dropped.s <= today) next.rounds[p][n].n = Math.min(dropped.s, next.rounds[p][n].n || Infinity);
                 const round = next.rounds[p][n], end = roundNow(q, plan, p, from).end;
                 behind.filter(d => d < round.s || choice === 'spread' && end <= today).forEach(d => { next.days[d][p].st = SKIPPED; });
                 if (!behind.some(d => d >= round.s)) return;
@@ -1728,6 +1817,7 @@
                         const before = ranges(r.b, 6235);
                         if (before.length) round.b = before;
                         if (day(r.f, null) !== null) round.f = day(r.f);
+                        if (day(r.n, null) !== null) round.n = day(r.n);
                         plan.rounds[p].push(round);
                     });
                 });
@@ -1754,7 +1844,7 @@
             return {
                 PARTS, TODO, DONE, SKIPPED, MOVED, MAX_SHIFT,
                 toDay, weekday, dayToISO, isoToDay, clone, buildQuran, expand, toRanges, sizeOf, parseAyahs, parsePages, parseSuras, formatAyahs,
-                selected, flagged, without, defaults, effective, asAmounts, extend, roundNow, placeNow, sortBy, canSpread, newPlan, build, rebuild, changeSettings, hasProgress, isOver, missed, catchUp, ahead, upToDate, upcoming, doMore, paces, editDay, refreshRecent, useExtra, dayMinutes, summary, sanitise, isOff
+                selected, flagged, without, defaults, effective, asAmounts, extend, roundNow, placeNow, sortBy, canSpread, newPlan, build, rebuild, changeSettings, hasProgress, isOver, missed, catchUp, usual, unreached, finishes, ahead, upToDate, upcoming, doMore, paces, editDay, refreshRecent, useExtra, dayMinutes, summary, sanitise, isOff
             };
         })();
 
@@ -1766,6 +1856,7 @@
         const T = STRINGS[LANG];
         const PLAN_KEY = 'quranTester:planner';
         const LINK_ASK_KEY = 'quranTester:plannerLinkAsk';   // whether to offer a private link again
+        const SETUP_KEY = 'quranTester:planner-setup';       // answers to the steps, until the plan is made
         const WORDS_KEY = 'quranTester:planner-words';
         const PARTS = Engine.PARTS;
         const TRACKS = ['mem', 'rev', 'kh'];
@@ -1829,12 +1920,16 @@
         }
         // Keeps numbers that follow an Arabic name in plain text on their own side of it.
         const afterName = name => name + (LANG === 'ar' ? '' : '\u200E');
-        function namesText(ranges) {
+        // Surah names with their ayahs. Ayah numbers always read from left to right, such as
+        // 142–221. The marks around them say so without being seen.
+        // plain: for text outside the page, where the whole line reads from left to right.
+        function namesText(ranges, plain) {
+            const name = i => { const x = quran.suras[quran.ayahs[i].sura - 1].name; return (plain ? afterName(x) : x) + ' '; };
+            const numbers = x => plain ? x : '\u2066' + x + '\u2069';
             return ranges.map(r => {
                 const a = quran.ayahs[r[0]], b = quran.ayahs[r[1]];
-                const from = quran.suras[a.sura - 1].name, to = quran.suras[b.sura - 1].name;
-                if (a.sura !== b.sura) return from + ' ' + a.aya + ' – ' + to + ' ' + b.aya;
-                return a.aya === b.aya ? from + ' ' + a.aya : from + ' ' + a.aya + '–' + b.aya;
+                if (a.sura !== b.sura) return name(r[0]) + a.aya + ' – ' + name(r[1]) + b.aya;
+                return name(r[0]) + (a.aya === b.aya ? a.aya : numbers(a.aya + '–' + b.aya));
             });
         }
         function pagesText(ranges) {
@@ -2180,6 +2275,7 @@
         function newDraft() {
             const cfg = Engine.defaults(today());
             Object.assign(cfg.mem, { len: 'amount', amount: 0.5 });
+            cfg.rev.full = true;        // the last round of revision is finished, even if the memorising ends first
             cfg.show.names = 'names';
             return cfg;
         }
@@ -2201,11 +2297,21 @@
                 '<div class="tab-panel" data-panel="' + p + '-page"><label for="' + p + '-pages">' + T.pageLabel + '</label><input type="text" class="wide" dir="ltr" id="' + p + '-pages" data-bind="' + p + '.sel.pages"><div class="field-error" id="' + p + '-pages-error">' + T.pageError + '</div>' +
                 '<label class="spaced" for="' + p + '-ayahs">' + T.ayahLabel + '</label><input type="text" class="wide" dir="ltr" id="' + p + '-ayahs" data-bind="' + p + '.sel.ayahs"><div class="field-error" id="' + p + '-ayahs-error">' + T.ayahError + '</div></div>' +
                 '<p class="field-help">' + T.tabsHelp + '</p></div><p class="chosen"><strong id="' + p + '-chosen"></strong></p><p class="warn" id="' + p + '-need" role="alert"></p>' +
+                (p === 'mem' ? orderHTML() : '') +
                 (p === 'rev' ? '<div id="overlap" class="box alert" role="alert" hidden></div>' : '') +
-                (p === 'kh' ? '<div class="spaced" data-if="kh-skip">' + checkInput('kh.skip', T.khAll, '', T.khAllHelp).replace('data-type="check"', 'data-type="uncheck"') + '</div>' : '') +
+                (p === 'kh' ? khNoneHTML() + '<div class="spaced" data-if="kh-skip">' + checkInput('kh.skip', T.khAll, '', T.khAllHelp).replace('data-type="check"', 'data-type="uncheck"') + '</div>' : '') +
                 (p === 'mem' ? '' : '<div class="field-block" data-if="' + p + '-place"><h3 id="' + p + '-place-title">' + T.placeTitle + '</h3>' + segHTML(p + '-place', p + '-place-title', [['start', T.placeStart], ['at', T.placeAt]]) +
                     '<div class="spaced" data-if="' + p + '-at"><label for="' + p + '-at">' + T.placeLabel + '</label><input type="text" class="wide" dir="ltr" id="' + p + '-at" autocomplete="off">' +
                     '<p class="field-help">' + (p === 'rev' ? T.placeHelpRev : T.placeHelpKh) + '</p></div></div>') + '</div>';
+        }
+        // The order to memorise in. The order of revision and khatmah is under Advanced.
+        function orderHTML() {
+            const choice = (order, condition) => '<label class="check"' + (condition ? ' data-if="' + condition + '"' : '') + '><input type="radio" name="mem-order" value="' + order + '"> <span id="order-' + order + '"></span></label>';
+            return '<div class="field-block" data-if="mem-order"><h3 id="order-title">' + T.whichOrder + '</h3><div role="radiogroup" aria-labelledby="order-title">' +
+                choice('mushaf') + choice('sura') + choice('custom') + choice('juz', 'order-juz') + '</div>' +
+                '<p class="field-help" data-if="order-help">' + T.orderHelp + '</p><div class="order-more" data-if="order-more">' + button('more-orders', T.orderMore, 'link-btn') + '</div>' +
+                '<div class="order-own spaced" data-if="mem-custom"><p class="muted">' + T.orderTap + '</p><div id="order-list" class="order-list" role="group" aria-labelledby="order-title"></div>' +
+                '<label for="order-numbers">' + T.orderType + '</label><input type="text" dir="ltr" id="order-numbers" data-bind="mem.custom" autocomplete="off"><div class="field-error"></div></div></div>';
         }
         function field(label, control, condition) {
             return '<div' + (condition ? ' data-if="' + condition + '"' : '') + '><label>' + label + control + '</label></div>';
@@ -2220,6 +2326,13 @@
         function checkInput(bind, label, condition, help) {
             return '<div' + (condition ? ' data-if="' + condition + '"' : '') + '><label class="check"><input type="checkbox" data-bind="' + bind + '" data-type="check"> <span>' + label + (help ? '<br><span class="muted">' + help + '</span>' : '') + '</span></label></div>';
         }
+        // Shown when memorising and revision already cover everything chosen for the khatmah.
+        function khNoneHTML() { return '<div data-if="kh-none"><p class="warn">' + T.khNone + '</p>' + button('kh-include', T.khInclude, 'small-btn') + '</div>'; }
+        function khLeft() {
+            const skip = draft.kh.skip ? ['mem', 'rev'].filter(p => draft[p].on).map(p => Engine.selected(quran, draft[p].sel)) : [];
+            return Engine.flagged(Engine.selected(quran, draft.kh.sel)).filter(i => !skip.some(x => x[i]));
+        }
+        function khNone() { return draft.kh.on && !selectionProblem('kh') && !khLeft().length; }
         // The card for how fast to go through one part: a sentence with a box to
         // fill in, such as "All of it every [30] days", and other ways to set it.
         function paceHTML(p) {
@@ -2227,7 +2340,7 @@
             const options = [['amount', T.lenAmount], ['days', p === 'rev' ? T.lenEvery : T.lenDays], ['end', T.lenEnd]];
             if (p === 'kh') options.unshift(['plan', T.lenPlan]);
             return '<div class="box pace-card" role="group" aria-labelledby="' + p + '-pace-title" data-if="' + p + '-pace"><h3 id="' + p + '-pace-title">' + T[p] + '</h3>' +
-                (p === 'kh' ? '<p class="muted" id="kh-what"><span id="kh-what-text"></span> ' + button('change-khatmah', T.change, 'link-btn') + '</p>' : '') +
+                (p === 'kh' ? '<p class="muted" id="kh-what"><span id="kh-what-text"></span> ' + button('change-khatmah', T.change, 'link-btn') + '</p>' + khNoneHTML() : '') +
                 line('amount', numberInput(p + '.amount', 0.01, 7000), true) + line('days', numberInput(p + '.days', 1, 3650, 1), true) + line('end', dateInput(p + '.end')) +
                 (p === 'kh' ? '<p class="pace-line" id="kh-plan-text" data-if="kh-plan"></p>' : '') +
                 '<p class="pace-line" id="' + p + '-free" data-if="' + p + '-free"></p>' +
@@ -2268,8 +2381,8 @@
         const wordFor = (list, value) => T[list.find(x => x[0] === value)[1]];
         function trackHTML(p) {
             return '<div class="fields">' +
-                field(T.order, selectInput(p + '.order', worded(ORDERS))) +
-                field(T.customLabel, '<input type="text" dir="ltr" data-bind="' + p + '.custom"><span class="muted">' + T.customHelp + '</span>', p + '-custom') +
+                (p === 'mem' ? '' : field(T.order, selectInput(p + '.order', worded(ORDERS))) +
+                    field(T.customLabel, '<input type="text" dir="ltr" data-bind="' + p + '.custom"><span class="muted">' + T.customHelp + '</span>', p + '-custom')) +
                 field(T.measure, selectInput(p + '.measure', worded(MEASURES))) +
                 field(T.snap, selectInput(p + '.snap', [['ayah', T.snapAyah], ['page', T.snapPage], ['sura', T.snapSura]])) +
                 field(T.min, limitInput(p + '.min')) + field(T.max, limitInput(p + '.max')) +
@@ -2294,7 +2407,7 @@
                     TRACKS.map(pickerHTML).join('')) +
 
                 sectionHTML('pace', '<div class="box pace-card" id="total-card" data-if="time"><h3>' + T.totalTitle + '</h3><label class="pace-line">' + numberInput('time', 1, 1440) + '<span id="total-unit"></span></label>' +
-                    '<p class="field-help" data-if="time-mem">' + T.timeHelp + '</p><p class="field-help" data-if="time-other">' + T.timeHelpOther + '</p>' + button('total-off', T.totalOff, 'link-btn') + '</div>' +
+                    '<p class="field-help" id="total-help"></p>' + button('total-off', T.totalOff, 'link-btn') + '</div>' +
                     TRACKS.map(paceHTML).join('') + '<p class="field-help" data-if="round-end">' + T.roundEndHelp + '</p>') +
                 sectionHTML('preview', '<div class="box spaced"><h3>' + T.previewTitle + '</h3><ul id="preview" class="preview"></ul></div>') +
                 sectionHTML('pace', '<details class="line-box" id="pace-more"><summary>' + T.paceMore + '<span class="muted">' + T.paceMoreHelp + '</span></summary>' +
@@ -2403,6 +2516,59 @@
             depth = 0;
         }
 
+        // ---------- The order to memorise in ----------
+        let moreOrders = false;     // whether the less common orders are showing
+        function memSuras() { return Array.from(new Set(Engine.flagged(Engine.selected(quran, draft.mem.sel)).map(i => quran.ayahs[i].sura))); }
+        // The person's own order, leaving out anything typed that cannot be used.
+        function ownOrder() {
+            const text = draft.mem.custom, all = Engine.parseSuras(text);
+            return all || Array.from(new Set(text.split(/[,;\s]+/).flatMap(x => Engine.parseSuras(x) || [])));
+        }
+        // Writes surah numbers the way a person would: "67, 36, 78-114".
+        function writeSuras(list) {
+            const pieces = [];
+            for (let i = 0, end; i < list.length; i = end + 1) {
+                const step = list[i + 1] - list[i];
+                end = i;
+                if (Math.abs(step) === 1) while (list[end + 1] - list[end] === step) end++;
+                if (end - i < 2) end = i;
+                pieces.push(end > i ? list[i] + '-' + list[end] : list[i]);
+            }
+            return pieces.join(', ');
+        }
+        // Gives a surah the next number, or takes its number away.
+        function tapSura(n) {
+            const list = ownOrder();
+            draft.mem.custom = writeSuras(list.includes(n) ? list.filter(x => x !== n) : list.concat(n));
+            typing = null;
+            fillSetup();
+        }
+        function orderProblem() { return draft.mem.order === 'custom' && memSuras().length > 1 && Engine.parseSuras(draft.mem.custom) === undefined; }
+        // Text is only replaced when it differs, so that a tap is never interrupted.
+        function putHTML(el, html) { if (el.shown !== html) { el.innerHTML = html; el.shown = html; } }
+        function showOrder(suras) {
+            const name = n => '<bdi class="arabic-name">' + quran.suras[n - 1].name + '</bdi>', first = suras[0], last = suras[suras.length - 1];
+            const line = (order, a, b) => putHTML(byId('order-' + order), suras.length > 1 ? t('orderTowards', { order: T[order === 'mushaf' ? 'orderFront' : 'orderBack'], a: name(a), b: name(b) }) : T[order === 'mushaf' ? 'orderFront' : 'orderBack']);
+            line('mushaf', first, last);
+            line('sura', last, first);
+            putHTML(byId('order-custom'), T.orderOwn);
+            putHTML(byId('order-juz'), T.orderJuz);
+            byId('setup').querySelectorAll('[name="mem-order"]').forEach(el => { el.checked = el.value === draft.mem.order; });
+            if (draft.mem.order !== 'custom') return;
+            putHTML(byId('order-list'), suras.map(n => '<button type="button" class="order-item" data-action="order-sura" data-n="' + n + '"><span class="order-n"></span><span>' + n + '. ' + name(n) + '</span></button>').join(''));
+            const chosen = ownOrder().filter(n => suras.includes(n));
+            byId('order-list').querySelectorAll('button').forEach(el => {
+                const place = chosen.indexOf(Number(el.dataset.n)) + 1;
+                el.setAttribute('aria-pressed', String(place > 0));
+                if (el.firstChild.textContent !== String(place || '')) el.firstChild.textContent = place || '';
+            });
+        }
+        // The order in a few words, or nothing for the usual one.
+        function orderText() {
+            const name = { sura: 'orderBack', custom: 'orderOwn', juz: 'orderJuz' }[draft.mem.order];
+            return name && (draft.mem.order === 'juz' || memSuras().length > 1) ? T.comma + T[name].toLowerCase() : '';
+        }
+
         // ---------- How long the khatmah takes ----------
         const LONG_ENOUGH = 30;     // the fewest days for a khatmah, unless the person chooses
         let khAuto = false;         // whether the length of the khatmah is still up to the planner
@@ -2443,7 +2609,7 @@
             const others = ['days', 'amount', 'end'].filter(way => way !== track.len).map(way => names[way]);
             const last = others.pop();
             // "On the same day" does not fit in the list of ways, so the link is then more general.
-            byId('setup').querySelector('[data-action="other-way"][data-part="' + p + '"]').textContent = ways ? t('setInstead', { x: others.join(T.comma) + ' ' + T.or + ' ' + last }) : T.setOther;
+            putHTML(byId('setup').querySelector('[data-action="other-way"][data-part="' + p + '"]'), ways ? t('setInstead', { x: others.join(T.comma) + ' ' + T.or + ' ' + last }) : T.setOther);
         }
 
                 // After the end of a plan: whether the same things were chosen again, so that nothing is left to do.
@@ -2670,6 +2836,7 @@
                 updateSetup();
                 return;
             }
+            if (el.name === 'mem-order') { draft.mem.order = el.value; updateSetup(); return; }
             if (el.name === 'forever') { endChosen = true; setForever(el.value === 'yes'); fillSetup(); return; }
             if (el.id === 'total-time') { if (e.type === 'change') setTotalTime(el.checked); return; }
             // The days to move the Hijri date by are kept as one number, below 0 for earlier.
@@ -2686,7 +2853,14 @@
                 // What cannot be used stays in the box with a message, and the last good value stays in use.
                 const problem = typedProblem(el);
                 if (problem) typed[el.dataset.bind] = problem;
-                else { delete typed[el.dataset.bind]; setPath(draft, el.dataset.bind, value); }
+                else {
+                    delete typed[el.dataset.bind];
+                    // A set amount starts from the amount the plan has now.
+                    const way = el.dataset.bind.match(/^(mem|rev|kh)\.len$/);
+                    if (way && value === 'amount' && draft[way[1]].len !== 'amount') draft[way[1]].amount = amountNow(way[1]);
+                    setPath(draft, el.dataset.bind, value);
+                    if (way) { delete typed[way[1] + '.amount']; byId('setup').querySelectorAll('[data-bind="' + way[1] + '.amount"]').forEach(x => { x.value = draft[way[1]].amount; }); }
+                }
                 if (/^kh\.(len|days|end|amount)$/.test(el.dataset.bind)) khAuto = khWithPlan = false;
                 // Choosing the entire Qur'an to revise takes the place of "nothing yet".
                 if (el.dataset.bind === 'rev.sel.all' && value && beginner()) { draft.rev.on = true; draft.rev.keepNew = false; usualEnd(); fillSetup(); return; }
@@ -2702,6 +2876,13 @@
             else updateSetup();
         }
 
+        // The usual amount of a part each day, as a number that is easy to change.
+        function amountNow(p) {
+            if (problem()) return draft[p].amount;
+            const next = makePlan(), usual = Engine.usual(quran, next, p, today(), Infinity);
+            return !usual ? draft[p].amount : usual >= 10 ? Math.ceil(usual - 0.01) : Math.ceil(usual * 10 - 0.01) / 10;
+        }
+
         // The first thing that stops the plan from being made, as { text, section, part, box }.
         function problem() {
             if (!TRACKS.some(ticked)) return { text: 'needGoal', section: 'goal' };
@@ -2710,7 +2891,7 @@
             const box = checkForm()[0];
             if (!box) return null;
             const place = box.id.match(/^(rev|kh)-at$/);
-            return { text: 'needFix', section: place ? 'portions' : box.closest('[data-sec]').dataset.sec, part: place ? place[1] : null, box: box };
+            return { text: 'needFix', section: place ? 'portions' : box.closest('[data-sec]').dataset.sec, part: place ? place[1] : box.id === 'order-numbers' ? 'mem' : null, box: box };
         }
         function selectionProblem(p) {
             const sel = draft[p].sel;
@@ -2733,7 +2914,7 @@
                 many: at.list && active.length > 1, 'mem-tab': on('mem'), 'rev-tab': ticked('rev'), 'kh-tab': on('kh'), beginner: beginner(), 'kh-skip': on('mem') || on('rev'), mem: on('mem'), rev: on('rev'), kh: on('kh'), both: on('mem') && on('rev'),
                 'mem-only': !forever && on('mem') && !on('rev'), 'rev-only': !forever && only('rev'), 'kh-only': !forever && only('kh'), 'rev-more': !forever && (on('rev') || draft.rev.keepNew) && (on('mem') || on('kh')), 'rev-any': revAny,
                 time: pace === 'time', 'new-only': !on('rev'), 'kh-long': on('kh') && khAuto && !forever && !only('kh') && pace === 'each' && draft.kh.len === 'days',
-                'time-mem': pace === 'time' && on('mem'), 'time-other': pace === 'time' && !on('mem'), ends: !forever, repeats: forever && on('rev') && on('kh'), 'end-date': draft.endMode === 'date', hijri: draft.show.hijri, 'kh-plan': on('kh') && pace === 'each' && draft.kh.len === 'plan'
+                ends: !forever, repeats: forever && on('rev') && on('kh'), 'end-date': draft.endMode === 'date', hijri: draft.show.hijri, 'kh-plan': on('kh') && pace === 'each' && draft.kh.len === 'plan'
             };
             TRACKS.forEach(p => {
                 show[p + '-open'] = p === portion && active.length > 0;
@@ -2749,6 +2930,15 @@
                 showPace(p, !same || draft.kh.len === 'plan');
                 show[p + '-custom'] = draft[p].order === 'custom';
             });
+            const none = khNone();
+            show['kh-none'] = none;
+            if (none) ['days', 'end', 'amount', 'free', 'way', 'other', 'long', 'plan'].forEach(name => { show['kh-' + name] = false; });
+            const suras = memSuras(), order = draft.mem.order;
+            show['mem-order'] = suras.length > 1 || suras.length === 1 && order === 'juz';
+            show['order-juz'] = moreOrders || order === 'juz';
+            show['order-more'] = !show['order-juz'];
+            show['order-help'] = order !== 'juz';
+            if (show['mem-order']) showOrder(suras);
             show['round-end'] = forever && ['rev', 'kh'].some(p => show[p + '-pace'] && show[p + '-end']);
             byId('setup').querySelectorAll('[data-if]').forEach(el => { el.hidden = !show[el.dataset.if]; });
             const planOption = byId('setup').querySelector('[data-bind="kh.len"] option[value="plan"]');
@@ -2759,6 +2949,8 @@
             byId('kh-what-text').textContent = portionText('kh').replace(/^./, x => x.toUpperCase());
             byId('ends-help').textContent = !forever ? '' : (on('kh') ? (on('rev') ? T.endsHelpAll : on('mem') ? T.endsHelpMemKh : T.endsHelpKh) : on('rev') ? (on('mem') ? T.endsHelpBoth : T.endsHelpRev) : T.endsHelpMem) + ' ' + T.endsStop;
             byId('repeat-help').textContent = draft.repeat === 'rev' ? T.repeatRevHelp : draft.repeat === 'kh' ? (on('mem') ? T.repeatKhHelp : T.repeatKhOnce) : '';
+            const keeps = [revAny && free !== 'rev' && 'rev', on('kh') && free !== 'kh' && 'kh'].filter(Boolean);
+            byId('total-help').textContent = (keeps.length ? T.timeKeeps[keeps.length > 1 ? 'both' : keeps[0]] + ' ' + T.timeRest[free] : T.timeFits) + ' ' + T.timeSpeed;
             byId('total-unit').textContent = t('aDay', { x: unitOf('minutes', draft.time) });
             const hijri = hijriDate(today(), draft.show.hijriShift);
             byId('hijri-today').textContent = hijri ? t('hijriToday', { date: hijri }) : T.hijriUnavailable;
@@ -2789,14 +2981,14 @@
             byId('goal-kh').textContent = on('mem') || ticked('rev') ? T.goalKhHelp : T.goalKhOnly;
             byId('goal-need').textContent = nagging === 'goal' && !active.length ? T.needGoal : '';
             if (on('kh')) {
-                const skip = draft.kh.skip ? ['mem', 'rev'].filter(on).map(p => Engine.selected(quran, draft[p].sel)) : [];
-                const rest = Engine.toRanges(Engine.flagged(Engine.selected(quran, draft.kh.sel)).filter(i => !skip.some(x => x[i])));
-                if (skip.length) byId('kh-chosen').textContent = t('khLeft', { x: count('pages', round(Engine.sizeOf(quran, rest))) });
+                const rest = Engine.toRanges(khLeft());
+                if (draft.kh.skip && (on('mem') || on('rev'))) byId('kh-chosen').textContent = t('khLeft', { x: count('pages', round(Engine.sizeOf(quran, rest))) });
                 byId('kh-count').textContent = count('pages', round(Engine.sizeOf(quran, rest)));
             }
             showOverlap(on('mem') && on('rev') && (at.list || at.name === 'rev'));
-            byId('off-list').innerHTML = draft.offDates.map((r, n) => '<li>' + t('offLine', { dates: plainDate(r[0]) + (r[1] > r[0] ? ' – ' + plainDate(r[1]) : ''), part: r[2] ? T[r[2]] : T.offAll }) + button('remove-off', T.remove, 'small-btn', ' data-n="' + n + '"') + '</li>').join('');
+            putHTML(byId('off-list'), draft.offDates.map((r, n) => '<li>' + t('offLine', { dates: plainDate(r[0]) + (r[1] > r[0] ? ' – ' + plainDate(r[1]) : ''), part: r[2] ? T[r[2]] : T.offAll }) + button('remove-off', T.remove, 'small-btn', ' data-n="' + n + '"') + '</li>').join(''));
             showSections(revAny);
+            keepAnswers();
         }
 
         // Shows the open section, and the line for each setting with its present value.
@@ -2818,15 +3010,15 @@
             byId('all-options').hidden = at.list || side;
             byId('step-foot').hidden = at.list;
             byId('save-bar').hidden = !at.list;
-            byId('setup').querySelector('[data-action="next"]').textContent = side ? T.done : last ? make : T.nextStep;
-            byId('setup').querySelector('[data-action="save-setup"]').textContent = make;
+            putHTML(byId('setup').querySelector('[data-action="next"]'), side ? T.done : last ? make : T.nextStep);
+            putHTML(byId('setup').querySelector('[data-action="save-setup"]'), make);
             byId('mem-now').textContent = trackText('mem');
             byId('rev-now').textContent = trackText('rev');
             byId('kh-now').textContent = trackText('kh');
             byId('repeat-now').textContent = wordFor(REPEATS, draft.repeat);
             byId('dates-now').textContent = draft.endMode === 'date' ? plainDate(draft.endDate) : T.endAuto;
-            if (at.list && at.name === 'menu') byId('setting-list').innerHTML = SECTIONS.filter(name => name !== 'rec' || draft.mem.on).map(name =>
-                lineHTML('open-setting', ' data-name="' + name + '"', T[SECTION_TITLE[name]], wrong.has(name) ? T.lineWrong : escapeHTML(settingText(name, revAny)), wrong.has(name))).join('');
+            if (at.list && at.name === 'menu') putHTML(byId('setting-list'), SECTIONS.filter(name => name !== 'rec' || draft.mem.on).map(name =>
+                lineHTML('open-setting', ' data-name="' + name + '"', T[SECTION_TITLE[name]], wrong.has(name) ? T.lineWrong : escapeHTML(settingText(name, revAny)), wrong.has(name))).join(''));
             clearTimeout(previewTimer);
             if (at.list || last) previewTimer = setTimeout(updatePreview, 200);
         }
@@ -2835,7 +3027,7 @@
         function settingText(name, revAny) {
             const parts = TRACKS.filter(ticked);
             if (name === 'goal') return parts.map(p => T[p]).join(T.comma);
-            if (name === 'portions') return parts.map(p => T[p] + ': ' + portionText(p) + (p !== 'mem' && draft[p].on && places[p].mode === 'at' ? T.comma + t(/^\d+$/.test(places[p].text) ? 'placePageText' : 'placeText', { x: places[p].text }) : '')).join(' · ');
+            if (name === 'portions') return parts.map(p => T[p] + ': ' + (p === 'kh' && khNone() ? T.khNoneShort : portionText(p)) + (p === 'mem' ? orderText() : '') + (p !== 'mem' && draft[p].on && places[p].mode === 'at' ? T.comma + t(/^\d+$/.test(places[p].text) ? 'placePageText' : 'placeText', { x: places[p].text }) : '')).join(' · ');
             if (name === 'pace') return paceText() + T.comma + (draft.forever ? T.endsNo : T.endsYes).toLowerCase();
             if (name === 'off') {
                 const weeks = PARTS.filter(p => (p === 'rec' ? draft.mem.on : p === 'rev' ? revAny : draft[p].on) && weekText(p)).map(p => T[p] + ' (' + weekText(p) + ')');
@@ -2844,10 +3036,13 @@
             if (name === 'rec') return draft.rec.n > 0 ? t('recText', { x: count(draft.rec.unit, draft.rec.n) }) : T.w0;
             if (name === 'speed') return speedText(revAny);
             if (name === 'show') return wordFor(NAMES, draft.show.names) + T.comma + (draft.show.hijri ? T.hijriOn : T.hijriOff);
-            if (name === 'advanced') return T.advancedText;
+            if (name === 'advanced') return revAny || draft.kh.on ? T.advancedText : T.advancedTextMem;
             return draft.name.trim() || T.none;
         }
-        function trackText(p) { return wordFor(ORDERS, draft[p].order) + T.comma + t('splitText', { x: wordFor(MEASURES, draft[p].measure).toLowerCase() }); }
+        function trackText(p) {
+            const split = t('splitText', { x: wordFor(MEASURES, draft[p].measure).toLowerCase() });
+            return p === 'mem' ? split.replace(/^./, x => x.toUpperCase()) : wordFor(ORDERS, draft[p].order) + T.comma + split;
+        }
         function paceText() {
             const main = mainPart(), track = draft[main];
             if (draft.pace === 'time') return t('paceTextTime', { x: duration(draft.time) });
@@ -2859,6 +3054,9 @@
             const sel = draft[p].sel;
             if (p === 'rev' && beginner()) return T.newPages;
             if (sel.all) return p === 'kh' && draft.kh.skip && (draft.mem.on || draft.rev.on) ? T.restOf : T.entire;
+            return selectionText(sel);
+        }
+        function selectionText(sel) {
             const list = numbers => Engine.toRanges(numbers.slice().sort((a, b) => a - b)).map(r => r[0] === r[1] ? r[0] : r[0] + '–' + r[1]).join(T.comma);
             const parts = [];
             if (sel.juzs.length) parts.push(T.tabJuz + ' ' + list(sel.juzs));
@@ -2890,10 +3088,10 @@
         function showOverlap(possible) {
             const ranges = possible ? Engine.toRanges(Engine.flagged(overlapFlags())) : [];
             byId('overlap').hidden = !ranges.length;
-            if (!ranges.length) { byId('overlap').innerHTML = ''; return; }
+            if (!ranges.length) { putHTML(byId('overlap'), ''); return; }
             const names = numbersText(ranges.slice(0, 3)).map(x => '<bdi dir="ltr">' + x + '</bdi>').join(T.comma) + (ranges.length > 3 ? T.comma + T.andMore : '');
-            byId('overlap').innerHTML = '<strong>' + T.overlapTitle + '</strong><p>' + t('overlapText', { x: names, pages: count('pages', round(Engine.sizeOf(quran, ranges))) }) + '</p>' +
-                '<div class="button-group">' + button('fix-overlap', T.fromMem, 'small-btn', ' data-part="mem"') + button('fix-overlap', T.fromRev, 'small-btn', ' data-part="rev"') + '</div>';
+            putHTML(byId('overlap'), '<strong>' + T.overlapTitle + '</strong><p>' + t('overlapText', { x: names, pages: count('pages', round(Engine.sizeOf(quran, ranges))) }) + '</p>' +
+                '<div class="button-group">' + button('fix-overlap', T.fromMem, 'small-btn', ' data-part="mem"') + button('fix-overlap', T.fromRev, 'small-btn', ' data-part="rev"') + '</div>');
         }
 
         function makePlan() { return planFrom(draft); }
@@ -2923,18 +3121,20 @@
                 const sum = Engine.summary(quran, next);
                 if (!sum.count || nothingLeft(sum)) { lines.push([sum.count ? T.nothingLeft : T.emptyPlan, true]); bar = T.barNothing; good = false; }
                 else {
-                    if (next.cfg.forever) bar = previewForever(next, sum, lines);
+                    if (next.cfg.forever) bar = previewForever(next, sum, lines, notes.tooLong);
                     else {
-                        lines.push([t('previewDates', { days: count('days', sum.last - sum.first + 1), date: plainDate(sum.last) })]);
+                        lines.push([notes.tooLong ? T.previewLong : t('previewDates', { days: count('days', sum.last - sum.first + 1), date: plainDate(sum.last) })]);
                         lines.push([t('previewLoad', { avg: duration(sum.average), max: duration(sum.heaviest) })]);
                         lines.push([t('previewPages', { x: count('pages', round(sum.pages)) })]);
-                        bar = t('barText', { avg: duration(sum.average), date: formatDate(sum.last, { day: 'numeric', month: 'short', year: 'numeric' }) });
+                        bar = notes.tooLong ? t('barLong', { avg: duration(sum.average) }) : t('barText', { avg: duration(sum.average), date: formatDate(sum.last, { day: 'numeric', month: 'short', year: 'numeric' }) });
                         PARTS.forEach(p => {
                             const x = sum.parts[p];
                             // Recently memorised pages come back every day, so a total would mean little.
                             if (x) lines.push([t(p === 'rec' ? 'previewRec' : repeats(x) ? 'previewTimes' : 'previewPart', { part: T[p], total: count('pages', round(x.total)), each: count('pages', round(x.perDay)), n: Math.round(x.times) })]);
                         });
                     }
+                    const others = ['rev', 'kh'].map(p => sum.parts[p] ? sum.parts[p].last : 0);
+                    if (!next.cfg.forever && next.cfg.rev.full && !notes.tooLong && sum.parts.mem && sum.parts.mem.last < others[0] && others[1] <= sum.parts.mem.last) lines.push([t('previewTail', { date: plainDate(sum.parts.mem.last) })]);
                     lines.push([speedText(revAny) + ' ' + button('change-speed', T.changeSpeed, 'link-btn')]);
                     showKhatmahEnd(next.cfg.forever ? null : sum);
                     if (sum.parts.rec) pace = t('recPace', { x: count('pages', round(sum.parts.rec.perDay)) });
@@ -2942,26 +3142,30 @@
                     if (busiest(next) > HEAVY) lines.push([t('warnHeavy', { x: duration(busiest(next)) }), true]);
                     if (notes.overlap > 0) lines.push([t('warnOverlap', { x: count('pages', round(notes.overlap)) }), true]);
                     if (notes.short > 0) lines.push([t('warnShort', { x: count('days', notes.short) }), true]);
-                    if (notes.unfinished > 0.01) lines.push([t('warnUnfinished', { x: count('pages', round(notes.unfinished)) }), true]);
-                    if (notes.round > 0.01) lines.push([t('warnRound', { x: count('pages', round(notes.round)) }), true]);
+                    if (khNone()) lines.push([T.khNone + ' ' + button('kh-include', T.khInclude, 'link-btn'), true]);
+                    if (notes.unfinished > 0.01 && !notes.tooLong) lines.push([t('warnUnfinished', { x: count('pages', round(notes.unfinished)) }), true]);
+                    if (notes.round > 0.01 && !notes.tooLong) {
+                        const x = { x: count('pages', round(notes.round)) };
+                        lines.push([draft.endMode === 'date' || draft.rev.full ? t('warnRoundDate', x) : t('warnRound', x) + ' ' + button('finish-round', T.finishRound, 'link-btn'), true]);
+                    }
                     if (notes.tooLong) lines.push([T.warnLong, true]);
                     if (plan && Engine.hasProgress(plan)) lines.push([T.keepNote]);
                 }
             }
-            byId('preview').innerHTML = lines.map(x => '<li' + (x[1] ? ' class="warn"' : '') + '>' + x[0] + '</li>').join('');
+            putHTML(byId('preview'), lines.map(x => '<li' + (x[1] ? ' class="warn"' : '') + '>' + x[0] + '</li>').join(''));
             byId('rec-pace').textContent = pace;
             byId('bar-text').textContent = wrong ? T[wrong.text] : bar;
             return good;
         }
 
         // The figures of a plan with no end. Returns the text for the bar.
-        function previewForever(next, sum, lines) {
+        function previewForever(next, sum, lines, tooLong) {
             const all = planDays(next), average = days => days.reduce((total, d) => total + Engine.dayMinutes(quran, next, d), 0) / Math.max(1, days.length);
             const learning = sum.parts.mem ? sum.parts.mem.last : null;
             const first = learning === null ? all : all.filter(d => d <= learning), after = learning === null ? [] : all.filter(d => d > learning);
             lines.push([T.previewForever]);
             const load = { avg: duration(average(first)), max: duration(Math.max(...first.map(d => Engine.dayMinutes(quran, next, d)))) };
-            if (learning === null) lines.push([t('previewLoad', load)]);
+            if (learning === null || tooLong) lines.push([t('previewLoad', load)]);
             else {
                 lines.push([t('previewUntil', Object.assign({ date: plainDate(learning) }, load))]);
                 if (after.length) lines.push([t('previewAfter', { avg: duration(average(after)) })]);
@@ -3007,6 +3211,7 @@
             else {
                 // Keep the choices made in the main steps, and the days off.
                 ['on', 'sel', 'len', 'days', 'end', 'amount', 'keepNew', 'skip', 'rounds', 'week', 'from'].forEach(k => { if (k in draft[name]) fresh[name][k] = draft[name][k]; });
+                if (name === 'mem') ['order', 'custom'].forEach(k => { fresh.mem[k] = draft.mem[k]; });
                 draft[name] = fresh[name];
             }
             fillSetup();
@@ -3033,8 +3238,9 @@
             if (plan && Engine.extend(quran, plan, today()) && !readOnly) storeLocally();
             const setupOpen = screen === 'settings' || !plan;
             const names = readOnly ? ['today', 'plan'] : ['today', 'plan', 'more'];
+            const active = document.activeElement, focus = active && active.closest('#view, #screens, #notices, #setup, #ahead-bar') ? active : null, key = focus && describe(focus);
             byId('screens').hidden = setupOpen;
-            byId('screens').innerHTML = names.map(s => '<button type="button" data-action="screen" data-screen="' + s + '"' + (s === screen ? ' aria-current="page"' : '') + '>' + T[s] + '</button>').join('');
+            byId('screens').innerHTML = names.map(s => '<button type="button" data-action="screen" data-screen="' + s + '"' + (s === (readOnly && moreOpen ? 'plan' : screen) ? ' aria-current="page"' : '') + '>' + T[s] + '</button>').join('');
             document.body.classList.toggle('has-tabs', !setupOpen);
             document.body.classList.toggle('has-plan', !!plan);
             byId('setup').hidden = !setupOpen;
@@ -3053,15 +3259,66 @@
                 byId(id).value = values[id];
                 if (values[id] === 'other') byId(id + '-other').hidden = false;
             });
+            if (focus && (!focus.isConnected || !focus.offsetParent)) focusBack(key);
+        }
+        // Keyboard users keep their place when the screen is drawn again: the same button
+        // or box, or the heading if that is gone.
+        function describe(el) {
+            if (el.id) return '#' + el.id;
+            const data = ['tick', 'action', 'way', 'screen', 'name'].concat(el.dataset.action === 'open-day' ? 'day' : []);
+            return data.filter(k => el.dataset[k] !== undefined).map(k => '[data-' + k + '="' + el.dataset[k] + '"]').join('') || null;
+        }
+        function focusBack(key) {
+            const same = key && document.querySelector('#view ' + key + ', #screens ' + key);
+            const el = same && !same.disabled ? same : byId('view').querySelector('h2');
+            if (el) el.focus({ preventScroll: true });
+        }
+        // The answers so far are kept on this device until the plan is made, so that
+        // a page that reloads does not lose them.
+        function keepAnswers() {
+            if (plan || readOnly || !draft || screen !== 'settings') return;
+            const kept = { v: 1, cfg: draft, run: run, portion: portion, places: places, endChosen: endChosen, khAuto: khAuto, khWithPlan: khWithPlan, outside: outside, ways: otherWay };
+            try { localStorage.setItem(SETUP_KEY, JSON.stringify(kept)); } catch (e) { /* only a convenience */ }
+        }
+        function forgetAnswers() { try { localStorage.removeItem(SETUP_KEY); } catch (e) { /* nothing was kept */ } }
+        // Puts kept answers back. Returns the step to open, or null if there were none.
+        function answersBack() {
+            let kept = null, clean = null;
+            try {
+                kept = JSON.parse(localStorage.getItem(SETUP_KEY));
+                clean = Engine.sanitise({ v: 1, cfg: kept.cfg, days: {} }, today(), quran);
+            } catch (e) { /* nothing usable */ }
+            if (!clean) return null;
+            const sel = kept.cfg.kh.sel;
+            clean.cfg.kh.sel.all = sel.all === true;
+            if (clean.cfg.start < today()) clean.cfg.start = today();
+            draft = clean.cfg;
+            endChosen = kept.endChosen === true;
+            khAuto = kept.khAuto !== false;
+            khWithPlan = kept.khWithPlan === true;
+            outside = kept.outside === true;
+            if (TRACKS.includes(kept.portion)) portion = kept.portion;
+            ['rev', 'kh'].forEach(p => {
+                const place = kept.places && kept.places[p];
+                if (place && place.mode === 'at') Object.assign(places[p], { mode: 'at', text: String(place.text || '').slice(0, 20), touched: true });
+                otherWay[p] = !!(kept.ways && kept.ways[p]);
+            });
+            // The browser remembers the step that was open.
+            const form = history.state && history.state.setup;
+            if (!form || form.run !== kept.run) return { list: false, name: 'goal' };
+            run = form.run;
+            depth = form.depth;
+            const names = form.at.list ? SECTIONS.concat('menu') : steps();
+            return names.includes(form.at.name) ? form.at : { list: false, name: 'goal' };
         }
         // Opens the form: the settings of the plan, or the steps to make a new one.
         function openSetup(asSteps) {
             const over = !!plan && Engine.isOver(plan, today());
             draft = plan ? Engine.clone(Engine.asAmounts(plan.cfg)) : newDraft();
             endChosen = !!plan;
-            khWithPlan = outside = false;
+            khWithPlan = outside = moreOrders = false;
             nagging = '';
-            if (over) draft.start = today();
+            if (over) { draft.start = today(); draft.rev.full = true; }
             screen = 'settings';
             Object.keys(typed).forEach(bind => { delete typed[bind]; });
             typing = null;
@@ -3079,7 +3336,7 @@
             run = Date.now();
             depth = 0;
             refresh();
-            openAt(plan && !asSteps ? { list: true, name: 'menu' } : { list: false, name: 'goal' });
+            openAt(plan && !asSteps ? { list: true, name: 'menu' } : !plan && answersBack() || { list: false, name: 'goal' });
             setupStart = JSON.stringify(draft);
         }
 
@@ -3112,16 +3369,63 @@
             return parts.filter(p => p !== 'rev' || next.cfg.rev.on || parts.length === 1).map(p => t(p === 'mem' || once(next, p) ? 'finishes' : 'roundFinishes', { part: T[PART_NAME[p]], date: plainDate(finishDay(next, p)) })).join(' ');
         }
 
+        // ---------- When a part of the plan finishes ----------
+        let finished = [];          // what the last tick finished, when that was not on its own last day
+        const finishKey = x => x.p + x.n;
+        // Notes what an action finishes. Call it before the action, and the function it returns after.
+        function watchFinishes() {
+            const before = Engine.finishes(quran, plan).filter(x => x.done).map(finishKey);
+            return () => { finished = Engine.finishes(quran, plan).filter(x => x.done && !before.includes(finishKey(x))).map(finishKey); };
+        }
+        // One of the wordings for a part: revision that has several rounds says which one.
+        function finishWord(words, x) { return x.p === 'rev' && x.of > 1 ? words.round.replace('{n}', x.n) : words[x.p]; }
+        function joinWords(list) { return list.length < 2 ? list.join('') : t('listAnd', { a: list.slice(0, -1).join(T.comma), b: list[list.length - 1] }); }
+        // "You've memorised Juz 30."
+        function memorisedText() {
+            const cfg = plan.cfg, rev = cfg.rev.on ? Engine.selected(quran, cfg.rev.sel) : [];
+            const mem = Engine.flagged(Engine.selected(quran, cfg.mem.sel)), mine = mem.filter(i => !rev[i]);
+            const size = count('pages', round(Engine.sizeOf(quran, Engine.toRanges(mine))));
+            return t('memorised', { x: mine.length < mem.length ? size : cfg.mem.sel.all ? T.wholeQuran : escapeHTML(selectionText(cfg.mem.sel).replace(/^P(?=age)/, 'p')) });
+        }
+        // The message where the last of the work was ticked.
+        function finishedHTML(day, all) {
+            const lines = all.filter(x => x.done && (x.last === day || finished.includes(finishKey(x)))).map(x => {
+                const next = x.next === null ? '' : x.next === today() + 1 && day === today() ? T.nextTomorrow : x.next === today() ? T.nextToday : x.next > today() ? t('nextOn', { date: plainDate(x.next) }) : '';
+                return '<p><strong>' + finishWord(T.partDone, x) + '!</strong> ' + (x.p !== 'mem' ? next : readOnly ? '' : memorisedText()) + '</p>';
+            });
+            return lines.length ? '<div class="box finished" role="status">' + lines.join('') + '</div>' : '';
+        }
+        // The line at the top of the day after something finished.
+        function dayAfterHTML(day, all) {
+            const days = planDays(), over = all.filter(x => (x.done || x.skipped) && x.last < day && day === days.find(d => d > x.last));
+            if (!over.length) return '';
+            const line = x => finishWord(x.done ? T.partDone : T.partOver, x) + '.' + (x.next === null ? '' : ' ' + (x.next === day ? T.nextToday : t('nextOn', { date: plainDate(x.next) })));
+            const ended = over.filter(x => x.next === null).map(line), lines = over.filter(x => x.next !== null).map(line);
+            if (ended.length) {
+                const later = days.filter(d => d >= day), has = p => later.some(d => plan.days[d][p] && plan.days[d][p].r.length);
+                const rest = [has('mem') && 'mem', (has('rev') || has('rec')) && 'rev', has('kh') && 'kh'].filter(Boolean);
+                if (rest.length) ended.push(t('nowJust', { x: joinWords(rest.map(p => T.justParts[p])) }));
+                lines.unshift(ended.join(' '));
+            }
+            return '<div class="box finished">' + lines.map(x => '<p>' + x + '</p>').join('') + '</div>';
+        }
+        // The label on a last day in the full plan.
+        function lastDayHTML(day, all) {
+            return all.filter(x => x.last === day).map(x => '<div class="ends">' + finishWord(x.done ? T.partDone : T.partLast, x) + '</div>').join('');
+        }
+
         function dayHTML() {
+            const finishes = Engine.finishes(quran, plan);
             const day = viewDay, items = itemsOf(day), show = plan.cfg.show, all = planDays();
             const first = Math.min(plan.cfg.start, all.length ? all[0] : plan.cfg.start), last = all.length ? all[all.length - 1] : plan.cfg.start;
             const arrows = LANG === 'ar' ? ['&#8594;', '&#8592;'] : ['&#8592;', '&#8594;'];
-            let html = '<div class="day-nav"><button type="button" data-action="day" data-day="' + (day - 1) + '" aria-label="' + T.previous + '"' + (day <= first ? ' disabled' : '') + '>' + arrows[0] + '</button>' +
-                '<div class="day-title"><strong>' + (day === today() ? T.today + T.comma : '') + longDate(day) + '</strong>' + (show.hijri ? '<div class="muted">' + hijriDate(day, show.hijriShift) + '</div>' : '') + '<span class="muted">' +
+            let html = '<div class="day-nav"><button type="button" data-action="day" data-way="back" data-day="' + (day - 1) + '" aria-label="' + T.previous + '"' + (day <= first ? ' disabled' : '') + '>' + arrows[0] + '</button>' +
+                '<div class="day-title"><h2 tabindex="-1">' + (day === today() ? T.today + T.comma : '') + longDate(day) + '</h2>' + (show.hijri ? '<div class="muted">' + hijriDate(day, show.hijriShift) + '</div>' : '') + '<span class="muted">' +
                 (day >= plan.cfg.start && day <= last ? t('dayNumber', { n: day - plan.cfg.start + 1 }) : '') +
                 (show.minutes && items.length ? ' · ' + t('about', { x: duration(Engine.dayMinutes(quran, plan, day)) }) : '') + '</span></div>' +
-                '<button type="button" data-action="day" data-day="' + (day + 1) + '" aria-label="' + T.next + '"' + (day >= last ? ' disabled' : '') + '>' + arrows[1] + '</button></div>';
+                '<button type="button" data-action="day" data-way="on" data-day="' + (day + 1) + '" aria-label="' + T.next + '"' + (day >= last ? ' disabled' : '') + '>' + arrows[1] + '</button></div>';
 
+            html += dayAfterHTML(day, finishes);
             if (!items.length) {
                 html += '<div class="box">' + (day < plan.cfg.start ? t('beforeStart', { date: plainDate(plan.cfg.start) }) : day > last ? T.planOver : T.nothingToday) +
                     (day > last && !readOnly ? '<div class="spaced">' + button('next-plan', T.planOverButton, 'btn-primary') + '</div>' : '') + '</div>';
@@ -3132,6 +3436,7 @@
                 html += '<label class="task' + (st === Engine.DONE ? ' done' : '') + '"><input type="checkbox" data-tick="' + x.p + '"' + (st === Engine.DONE ? ' checked' : '') + (readOnly ? ' disabled' : '') + '>' +
                     '<div class="task-body"><div class="part">' + T[x.p] + (x.item.lock ? ' <span class="muted">(' + T.edited + ')</span>' : '') + '</div>' + portionHTML(x.item.r, show) + (state ? '<div class="muted">' + state + '</div>' : '') + '</div></label>';
             });
+            html += finishedHTML(day, finishes);
             if (editNote) html += '<div class="box" role="status">' + editNote + '</div>';
             const note = (plan.days[day] || {}).note;
             if (note && !editing) html += '<div class="box"><strong>' + T.note + '</strong><br>' + escapeHTML(note).replace(/\n/g, '<br>') + '</div>';
@@ -3249,7 +3554,7 @@
             if (!loads.length) return T.aheadFinished;
             let text = t('aheadOutcome', { min: duration(loads.reduce((a, b) => a + b, 0) / loads.length), date: plainDate(sum.last) });
             // A part may finish before the rest of the plan does.
-            parts.filter(p => !repeats(sum.parts[p]) && sum.parts[p].last < sum.last).forEach(p => { text += ' ' + t('aheadPart', { part: T[p], date: plainDate(sum.parts[p].last) }); });
+            parts.filter(p => !repeats(sum.parts[p]) && sum.parts[p].last < sum.last).forEach(p => { text += ' ' + t('aheadPart', { part: T[PART_NAME[p]], date: plainDate(sum.parts[p].last) }); });
             const left = Engine.build(quran, next, today()).notes.round;
             if (left > 0.01) text += ' ' + t('aheadLeft', { x: count('pages', round(left)) });
             return text;
@@ -3269,7 +3574,7 @@
         function editHTML(day) {
             const items = plan.days[day] || {};
             const edited = PARTS.some(p => items[p] && items[p].lock);
-            return '<div class="box spaced"><h3>' + T.editDay + '</h3><p class="muted">' + T.editHelp + '</p>' +
+            return '<div class="box spaced"><h3 id="edit-title" tabindex="-1">' + T.editDay + '</h3><p class="muted">' + T.editHelp + '</p>' +
                 activeParts(day).map(p => '<div class="field-block"><label for="edit-' + p + '">' + T[p] + '</label><input type="text" class="wide" dir="ltr" id="edit-' + p + '" value="' + (items[p] ? Engine.formatAyahs(quran, items[p].r) : '') + '"><div class="field-error" id="edit-' + p + '-error">' + T.ayahError + '</div></div>').join('') +
                 '<div class="field-block"><label for="edit-note">' + T.note + '</label><textarea id="edit-note" maxlength="1000">' + escapeHTML(items.note || '') + '</textarea></div>' +
                 '<div class="button-group spaced">' + button('save-day', T.saveDay, 'btn-primary') + button('cancel-day', T.cancel) + (edited ? button('auto-day', T.auto) : '') +
@@ -3278,10 +3583,12 @@
 
         function planHTML() {
             const all = planDays();
-            if (!all.length) return '<div class="box">' + T.nothingToday + '</div>';
-            const first = all[0], last = all[all.length - 1];
+            if (!all.length) return '<h2 class="unseen" tabindex="-1">' + T.plan + '</h2><div class="box">' + T.nothingToday + '</div>';
+            const first = all[0], last = all[all.length - 1], finishes = Engine.finishes(quran, plan);
             if (listFrom === null) { listFrom = Math.max(first, Math.min(today(), last)); listTo = listFrom + 29; }
-            let html = progressHTML() + (listFrom > first ? button('earlier', T.earlier, 'small-btn') : '');
+            let html = '<h2 class="unseen" tabindex="-1">' + T.plan + '</h2><div class="plan-tools">' + button('more', T.printTitle, 'small-btn', ' data-name="print"') + '</div>' + progressHTML() + (listFrom > first ? button('earlier', T.earlier, 'small-btn') : '');
+            const cut = readOnly || plan.cfg.endMode === 'date' || plan.cfg.rev.full || Engine.isOver(plan, today()) ? 0 : Engine.unreached(quran, plan);
+            if (cut > 0.01) html += '<div class="box notice"><p>' + t('roundCut', { x: count('pages', round(cut)) }) + '</p>' + button('finish-round', T.finishRound, 'btn-primary small-btn') + '</div>';
             for (let d = Math.max(first, listFrom); d <= Math.min(last, listTo); d++) {
                 const items = itemsOf(d);
                 const done = items.filter(x => x.item.st === Engine.DONE).length;
@@ -3295,7 +3602,7 @@
                     else if (plan.cfg.show.minutes) state = duration(Engine.dayMinutes(quran, plan, d));
                 }
                 html += '<button type="button" class="row' + (d === today() ? ' today' : '') + '" data-action="open-day" data-day="' + d + '"><div><strong>' + shortDate(d) + '</strong><div class="muted">' + (d >= plan.cfg.start ? t('dayNumber', { n: d - plan.cfg.start + 1 }) : '') + '</div></div>' +
-                    '<div class="what">' + (items.map(x => '<div><span class="part">' + T[x.p] + ':</span> ' + briefHTML(x.item.r) + '</div>').join('') || '<span class="muted">' + T.w0 + '</span>') + '</div><div class="state' + (missed ? ' missed' : '') + '">' + state + '</div></button>';
+                    '<div class="what">' + (items.map(x => '<div><span class="part">' + T[x.p] + ':</span> ' + briefHTML(x.item.r) + '</div>').join('') || '<span class="muted">' + T.w0 + '</span>') + lastDayHTML(d, finishes) + '</div><div class="state' + (missed ? ' missed' : '') + '">' + state + '</div></button>';
             }
             if (listTo < last) html += '<div class="spaced">' + button('later', T.later, 'small-btn') + '</div>';
             else if (plan.cfg.forever) html += '<p class="muted spaced">' + T.moreDays + '</p>';
@@ -3318,10 +3625,11 @@
         // The More tab: a list, and a screen for each line of it.
         const MORE = ['link', 'print', 'calendar', 'backup'];
         let moreOpen = '';          // which one is open, or '' for the list
+        let moreFrom = '';          // 'plan' when it was opened from the full plan, where Back returns
         function moreScreenHTML() {
             if (!moreOpen) {
                 const line = (name, title, help) => lineHTML('more', ' data-name="' + name + '"', title, help);
-                return '<h2 id="more-title">' + T.more + '</h2><div class="lines">' + lineHTML('screen', ' data-screen="settings"', T.settings, T.moreSettings) + line('link', T.linkTitle, T.moreLink) + line('print', T.morePrintTitle, T.morePrint) +
+                return '<h2 id="more-title" tabindex="-1">' + T.more + '</h2><div class="lines">' + lineHTML('screen', ' data-screen="settings"', T.settings, T.moreSettings) + line('link', T.linkTitle, T.moreLink) + line('print', T.morePrintTitle, T.morePrint) +
                     line('calendar', T.moreCalendarTitle, T.moreCalendar) + line('backup', T.backupTitle, T.moreBackup) + lineHTML('ask-reset', '', T.resetPlan, T.moreReset) + '</div><p class="muted spaced">' + T.savedHere + '</p>';
             }
             const forever = plan.cfg.forever, link = plan.link;
@@ -3342,10 +3650,18 @@
             // Work that was moved to later days is listed there instead.
             const itemsFor = d => itemsOf(d).filter(x => x.item.st !== Engine.MOVED);
             const days = planDays().filter(d => d >= from && d <= to && itemsFor(d).length);
+            const show = plan.cfg.show;
+            // One line for each part, to fit as many days on a page as possible.
+            const work = x => {
+                const names = namesText(x.item.r).map(n => '<bdi dir="rtl" class="names">' + escapeHTML(n) + '</bdi>').join(T.comma), numbers = numbersText(x.item.r).map(n => '<bdi dir="ltr">' + n + '</bdi>').join(T.comma);
+                return '<div><strong>' + T[x.p] + ':</strong> ' + (show.names === 'names' ? names : show.names === 'numbers' ? numbers : numbers + ' ' + names) + (show.pages ? ' <span class="muted">(' + pagesText(x.item.r) + ')</span>' : '') + '</div>';
+            };
             byId('print-area').innerHTML = '<h1>' + escapeHTML(plan.cfg.name || T.title) + '</h1><table><thead><tr><th>' + T.printDay + '</th><th>' + T.printWork + '</th><th>' + T.printTick + '</th></tr></thead><tbody>' +
-                days.map(d => '<tr><td>' + (d >= plan.cfg.start ? t('dayNumber', { n: d - plan.cfg.start + 1 }) + '<br>' : '') + shortDate(d) + (plan.cfg.show.hijri ? '<br><span class="muted">' + hijriDate(d, plan.cfg.show.hijriShift) + '</span>' : '') + (plan.cfg.show.minutes ? '<br><span class="muted">' + duration(Engine.dayMinutes(quran, plan, d)) + '</span>' : '') + '</td><td>' +
-                    itemsFor(d).map(x => '<div><strong>' + T[x.p] + ':</strong> ' + briefHTML(x.item.r) + (plan.cfg.show.names === 'both' ? '<div class="names">' + namesText(x.item.r).map(n => '<bdi dir="rtl">' + escapeHTML(n) + '</bdi>').join(T.comma) + '</div>' : '') + '</div>').join('') + (plan.days[d].note ? '<div>' + T.note + ': ' + escapeHTML(plan.days[d].note) + '</div>' : '') + '</td><td>' +
-                    (itemsFor(d).every(x => x.item.st === Engine.DONE) ? '&#10003;' : '&#9633;') + '</td></tr>').join('') + '</tbody></table>';
+                days.map(d => {
+                    const under = [show.hijri ? hijriDate(d, show.hijriShift) : '', show.minutes ? duration(Engine.dayMinutes(quran, plan, d)) : ''].filter(Boolean).join(' · ');
+                    return '<tr><td>' + (d >= plan.cfg.start ? t('dayNumber', { n: d - plan.cfg.start + 1 }) + ' · ' : '') + shortDate(d) + (under ? '<div class="muted">' + under + '</div>' : '') + '</td><td>' +
+                        itemsFor(d).map(work).join('') + (plan.days[d].note ? '<div>' + T.note + ': ' + escapeHTML(plan.days[d].note) + '</div>' : '') + '</td><td>' + (itemsFor(d).every(x => x.item.st === Engine.DONE) ? '&#10003;' : '&#9633;') + '</td></tr>';
+                }).join('') + '</tbody></table>';
             window.print();
         }
 
@@ -3356,7 +3672,7 @@
             const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
             const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Hifdh Arena//Planner//EN', 'CALSCALE:GREGORIAN'];
             planDays().filter(d => d >= today() && d <= rangeEnd('ics-range')).forEach(d => {
-                const work = itemsOf(d).map(x => T[x.p] + ': ' + (plan.cfg.show.names === 'names' ? namesText(x.item.r).map(afterName) : numbersText(x.item.r)).join(T.comma) + ' (' + plainPages(x.item.r) + ')').join('\n');
+                const work = itemsOf(d).map(x => T[x.p] + ': ' + (plan.cfg.show.names === 'names' ? namesText(x.item.r, true) : numbersText(x.item.r)).join(T.comma) + ' (' + plainPages(x.item.r) + ')').join('\n');
                 lines.push('BEGIN:VEVENT', 'UID:' + d + '-' + plan.cfg.start + '@hifdharena.com', 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + compact(d), 'DTEND;VALUE=DATE:' + compact(d + 1),
                     'SUMMARY:' + escape(plan.cfg.name || T.title), 'DESCRIPTION:' + escape(work), 'TRANSP:TRANSPARENT', 'END:VEVENT');
             });
@@ -3392,6 +3708,7 @@
         function useBackup(next) {
             next.link = plan ? plan.link : null;
             plan = next;
+            forgetAnswers();
             changed();
             goTo('today');
         }
@@ -3402,6 +3719,7 @@
         function goTo(name, sub) {
             screen = name;
             moreOpen = name === 'more' && sub || '';
+            if (!moreOpen) moreFrom = '';
             editing = adding = false;
             viewDay = today();
             if (plan && viewDay < plan.cfg.start) viewDay = plan.cfg.start;
@@ -3454,7 +3772,7 @@
         function showStepProblem(p) {
             updateSetup();
             if (selectionProblem(p) === 'needValid') openTab(p, 'page');
-            const box = selectionProblem(p) ? byId(p + '-need') : byId(p + '-at');
+            const box = selectionProblem(p) ? byId(p + '-need') : byId(p === 'mem' ? 'order-numbers' : p + '-at');
             box.scrollIntoView({ block: 'center' });
             if (!selectionProblem(p)) box.focus({ preventScroll: true });
         }
@@ -3483,6 +3801,7 @@
             const next = makePlan();
             if (!plan) LinkBox.planMade();
             plan = next;
+            forgetAnswers();
             changed();
             closeSetup(() => { goTo('today'); window.scrollTo(0, 0); });
         }
@@ -3504,6 +3823,7 @@
         function resetPlanner() {
             byId('confirm-dialog').close();
             plan = null;
+            forgetAnswers();
             portion = 'mem';
             try { localStorage.removeItem(PLAN_KEY); } catch (e) { /* nothing was saved */ }
             if (location.hash) history.replaceState(null, '', location.pathname);
@@ -3522,9 +3842,10 @@
         }
 
         // ---------- Leaving a form ----------
+        function typedOff() { return Object.keys(typed).length > 0 || byId('off-from').value !== ''; }
         // Whether something typed or chosen would be lost.
         function unsaved() {
-            if (screen === 'settings' || !plan) return !!draft && !readOnly && (JSON.stringify(draft) !== setupStart || moved('rev') || moved('kh') || Object.keys(typed).length > 0 || byId('off-from').value !== '');
+            if (screen === 'settings' || !plan) return !!draft && !readOnly && (JSON.stringify(draft) !== setupStart || moved('rev') || moved('kh') || typedOff());
             return Object.keys(formValues()).length > 0;
         }
         // The changed boxes of the day's form, by id.
@@ -3544,12 +3865,13 @@
 
         // ---------- The browser's Back button ----------
         // Each screen, and each day opened from the full plan, is a step to go back to.
-        function remember() { if (plan) history.replaceState({ screen: screen, more: moreOpen, day: viewDay, from: listFrom, to: listTo, scroll: window.scrollY }, ''); }
+        function remember() { if (plan) history.replaceState({ screen: screen, more: moreOpen, via: moreFrom, day: viewDay, from: listFrom, to: listTo, scroll: window.scrollY }, ''); }
         function step() { remember(); history.pushState(null, ''); }
         function goBack(state) {
             const to = state || { screen: 'today' };
-            if (!plan || !['today', 'plan', 'settings', 'more'].includes(to.screen) || readOnly && !['today', 'plan'].includes(to.screen)) return;
+            if (!plan || !['today', 'plan', 'settings', 'more'].includes(to.screen) || readOnly && !['today', 'plan'].includes(to.screen) && to.more !== 'print') return;
             if (byId('confirm-dialog').open) byId('confirm-dialog').close();
+            moreFrom = to.via === 'plan' ? 'plan' : '';
             goTo(to.screen, MORE.includes(to.more) ? to.more : '');
             if (to.screen === 'settings') return;
             if (Number.isInteger(to.day)) viewDay = to.day;
@@ -3559,9 +3881,17 @@
             window.scrollTo(0, to.scroll || 0);
         }
 
+        function focusOn(action) { const el = byId('view').querySelector('[data-action="' + action + '"]'); if (el) el.focus({ preventScroll: true }); }
         const ACTIONS = {
             screen: el => { if (el.dataset.screen !== screen || moreOpen) step(); goTo(el.dataset.screen); window.scrollTo(0, 0); },
-            more: el => { step(); goTo('more', el.dataset.name); window.scrollTo(0, 0); if (moreOpen) byId('more-title').focus({ preventScroll: true }); },
+            more: el => {
+                if (!el.dataset.name && moreFrom) { history.back(); return; }
+                step();
+                moreFrom = screen === 'plan' ? 'plan' : '';
+                goTo('more', el.dataset.name);
+                window.scrollTo(0, 0);
+                if (moreOpen) byId('more-title').focus({ preventScroll: true });
+            },
             'next-plan': () => { step(); goTo('settings', 'steps'); },
             day: el => { viewDay = Number(el.dataset.day); editing = adding = false; clearRestoreError(); refresh(); remember(); },
             'open-day': el => { step(); screen = 'today'; viewDay = Number(el.dataset.day); editing = adding = false; refresh(); window.scrollTo(0, 0); remember(); },
@@ -3578,17 +3908,19 @@
             },
             earlier: () => { listFrom -= 30; refresh(); },
             later: () => { listTo += 60; refresh(); },
-            'all-done': () => { itemsOf(viewDay).forEach(x => { if (x.item.st !== Engine.DONE) tick(x.p, true); }); changed(); refresh(); },
-            'catch-up': el => { plan = Engine.catchUp(quran, plan, el.dataset.choice, today()); changed(); goTo('today'); },
+            'all-done': () => { const note = watchFinishes(); itemsOf(viewDay).forEach(x => { if (x.item.st !== Engine.DONE) tick(x.p, true); }); note(); changed(); refresh(); },
+            'catch-up': el => { const note = watchFinishes(); plan = Engine.catchUp(quran, plan, el.dataset.choice, today()); note(); changed(); goTo('today'); },
 
             'do-more': () => { adding = true; refresh(); byId('view').querySelector('[data-more], [data-action="cancel-more"]').focus(); },
-            'cancel-more': () => { adding = false; refresh(); },
+            'cancel-more': () => { adding = false; refresh(); focusOn('do-more'); },
             'save-more': () => {
                 const found = readMore();
                 if (!found) return;
                 const pace = Engine.paces(quran, plan, TRACKS, today()), parts = Object.keys(found);
+                const note = watchFinishes();
                 adding = false;
                 parts.forEach(p => Engine.doMore(quran, plan, p, today(), found[p]));
+                note();
                 if (parts.length) { delete plan.askAhead; changed(); }
                 refresh();
                 if (parts.length) askAhead(pace, TRACKS.filter(p => found[p] || Engine.ahead(plan, today()).includes(p)));
@@ -3599,11 +3931,11 @@
                 byId('confirm-dialog').close();
                 plan = Engine.useExtra(quran, plan, extra.pace, extra.parts, el.dataset.choice, today());
                 extra = null;
-                changed(); goTo('today'); window.scrollTo(0, 0);
+                changed(); goTo('today'); window.scrollTo(0, 0); focusBack();
             },
 
-            'edit-day': () => { editing = true; refresh(); },
-            'cancel-day': () => { editing = false; refresh(); },
+            'edit-day': () => { editing = true; refresh(); byId('edit-title').focus({ preventScroll: true }); },
+            'cancel-day': () => { editing = false; refresh(); focusOn('edit-day'); },
             'save-day': () => {
                 const parts = activeParts(viewDay), found = {};
                 let good = true;
@@ -3677,7 +4009,7 @@
                     if (TRACKS.some(ticked)) warnNoRevision(() => openAt({ list: false, name: steps()[1] }, 'push')); else updateSetup();
                 } else if (at.name === 'pace') savePlan();
                 else {
-                    const wrong = draft[at.name].on && (selectionProblem(at.name) || at.name !== 'mem' && placeProblem(at.name));
+                    const wrong = draft[at.name].on && (selectionProblem(at.name) || (at.name === 'mem' ? orderProblem() : placeProblem(at.name)));
                     const n = steps().indexOf(at.name);
                     if (wrong) showStepProblem(at.name);
                     else if (n < 0) ACTIONS['setup-back']();
@@ -3691,7 +4023,18 @@
             },
             'all-options': () => openAt({ list: true, name: 'menu' }, 'push'),
             'open-setting': el => openAt({ list: true, name: el.dataset.name }, 'push'),
+            'kh-include': () => { draft.kh.skip = false; fillSetup(); byId('setup-title').focus({ preventScroll: true }); },
+            // From the form this changes the settings being edited, and from the full plan the plan itself.
+            'finish-round': () => {
+                if (screen === 'settings') { draft.rev.full = true; fillSetup(); byId('setup-title').focus({ preventScroll: true }); return; }
+                const cfg = Engine.clone(Engine.asAmounts(plan.cfg));
+                cfg.rev.full = true;
+                plan = Engine.changeSettings(quran, Object.assign({}, plan, { cfg: Engine.asAmounts(plan.cfg) }), cfg, today());
+                changed(); refresh();
+            },
             'change-khatmah': () => openAt({ list: false, name: 'kh' }, 'push'),
+            'more-orders': () => { moreOrders = true; updateSetup(); byId('setup').querySelector('[name="mem-order"][value="juz"]').focus(); },
+            'order-sura': el => tapSura(Number(el.dataset.n)),
             'total-off': () => { setTotalTime(false); byId('setup-title').focus({ preventScroll: true }); },
             'other-way': el => {
                 const p = el.dataset.part;
@@ -3716,12 +4059,13 @@
                 const problem = from === null ? T.errOffFrom : last < from ? T.errOffOrder : last < draft.start ? T.errOffBefore : last > draft.start + 3660 ? T.errFar : '';
                 offMessage(problem);
                 if (problem) return;
+                if (draft.offDates.some(r => from >= r[0] && last <= r[1] && (!r[2] || r[2] === part))) { offMessage(T.offAlready, true); return; }
                 if (planEnd !== null && from > planEnd) offMessage(T.offAfter, true);
                 draft.offDates.push([from, last].concat(part || []));
                 byId('off-from').value = byId('off-to').value = '';
                 updateSetup();
             },
-            'remove-off': el => { draft.offDates.splice(Number(el.dataset.n), 1); updateSetup(); },
+            'remove-off': el => { draft.offDates.splice(Number(el.dataset.n), 1); offMessage(''); updateSetup(); byId('setup').querySelector('[data-action="add-off"]').focus({ preventScroll: true }); },
 
             'link-create': () => Cloud.create(),
             'link-off': el => { if (confirmed(el, T.linkOffSure)) { LinkBox.stopAsking(); Cloud.stop(); } },
@@ -3741,7 +4085,7 @@
             backup: downloadBackup,
             restore: () => byId('restore-file').click(),
             'ask-reset': () => askReset(false),
-            'do-restore': () => { byId('confirm-dialog').close(); if (restoring) useBackup(restoring); restoring = null; },
+            'do-restore': () => { byId('confirm-dialog').close(); if (restoring) { useBackup(restoring); focusBack(); } restoring = null; },
             'close-dialog': () => byId('confirm-dialog').close(),
             'do-reset': async el => {
                 if (plan && plan.link) {
@@ -3756,10 +4100,17 @@
             'stay': () => { setNotice('replace', null); waiting = null; history.replaceState(null, '', location.pathname); LinkBox.show(); }
         };
 
+        // A message that appears as a box is left can move the button being tapped, and
+        // the browser then sends the tap to what is behind it.
+        let pressed = null;
+        document.addEventListener('pointerdown', e => { const el = e.target.closest('#setup button'); pressed = el && { el: el, x: e.clientX, y: e.clientY }; }, true);
         document.addEventListener('click', e => {
+            const was = pressed;
+            pressed = null;
+            if (was && was.el.isConnected && !e.target.closest('button, a, input, select, label, summary, textarea') && Math.abs(e.clientX - was.x) < 10 && Math.abs(e.clientY - was.y) < 10) { was.el.click(); return; }
             const el = e.target.closest('[data-action]');
             if (!el || !ACTIONS[el.dataset.action]) return;
-            const act = () => { editNote = ''; ACTIONS[el.dataset.action](el); };
+            const act = () => { editNote = ''; finished = []; ACTIONS[el.dataset.action](el); };
             if (LEAVING.includes(el.dataset.action) && unsaved()) askLeave(act); else act();
         });
         // Enter in the box for the plan's name saves it.
@@ -3777,7 +4128,9 @@
         document.addEventListener('change', e => {
             if (e.target.dataset.more) byId('more-' + e.target.dataset.more + '-other').hidden = e.target.value !== 'other';
             if (e.target.dataset.tick) {
+                const note = watchFinishes();
                 tick(e.target.dataset.tick, e.target.checked);
+                note();
                 const p = e.target.dataset.tick;
                 changed(); refresh();
                 const box = document.querySelector('[data-tick="' + p + '"]');
@@ -3794,7 +4147,7 @@
         async function openAddress() {
             const match = location.hash.match(/^#(plan|view)=([A-Za-z0-9_-]{32})$/);
             if (!match) {
-                if (location.hash.length > 1) { setNotice('link', '<p style="margin:0">' + T.linkNone + '</p>'); LinkBox.show(); }
+                if (/^#(plan|view)\b/.test(location.hash)) { setNotice('link', '<p style="margin:0">' + T.linkNone + '</p>'); LinkBox.show(); }
                 return;
             }
             const id = match[2];
@@ -3847,7 +4200,7 @@
                 if (unsaved()) { history.pushState(byId('setup').hidden ? { screen: screen, more: moreOpen, day: viewDay } : { screen: 'settings', setup: { run: run, depth: 0, at: at } }, ''); depth = 0; askLeave(() => history.back()); }
                 else goBack(e.state);
             });
-            window.addEventListener('beforeunload', e => { if (quran && unsaved()) e.preventDefault(); });
+            window.addEventListener('beforeunload', e => { if (quran && (plan || typedOff()) && unsaved()) e.preventDefault(); });
             // Another tab changed the plan.
             window.addEventListener('storage', e => {
                 if (e.key !== PLAN_KEY || readOnly || !quran) return;
