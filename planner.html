@@ -319,6 +319,10 @@
 
                 earlier: 'Show earlier days', later: 'Show more days', moreDays: 'This plan keeps going. More days are added as time passes.', stDone: 'Done', stPart: 'Partly done', stMissed: 'Not done',
                 savedHere: 'Your plan is saved in this browser automatically. Browsers can clear saved data, so keep a private link or a backup as well.',
+                askReady: 'Your plan is ready.', askSafe: 'Keep your plan safe.', askText: 'It is saved on this device only. Create a private link to keep a copy online and open it on your other devices.',
+                askCreate: 'Create my link', askNo: 'Not now', askMade: 'Your private link is ready.', askKeep: 'Save it somewhere safe. Anyone who has it can change your plan.',
+                askFind: 'You can find it again under Share &amp; backup, with a view-only link for a teacher or parent.', askDone: 'Done',
+                linkNotMade: 'The link could not be created. Check your connection and try again.',
                 linkTitle: 'Private link', linkIntro: 'Create a link to open and update this plan on any device, without an account.',
                 linkCreate: 'Create my private link', linkEdit: 'Your link. Anyone who has it can change the plan, so keep it private:', linkView: 'View-only link, for a teacher or parent:',
                 copy: 'Copy', copied: 'Copied', linkOff: 'Turn off both links', linkOffSure: 'Tap again to turn off both links', linkWorking: 'Connecting…',
@@ -1579,6 +1583,7 @@
                 plan.saved = number(raw.saved, 0, 1e15, 0);
                 const id = v => typeof v === 'string' && /^[A-Za-z0-9_-]{32}$/.test(v) ? v : null;
                 if (raw.link && id(raw.link.id) && id(raw.link.view)) plan.link = { id: id(raw.link.id), view: id(raw.link.view), base: number(raw.link.base, 0, 1e15, 0) };
+                if (plan.link && Array.isArray(raw.link.sent)) plan.link.sent = raw.link.sent.filter(n => number(n, 0, 1e15, null) !== null).slice(-10);
                 if (q && removeRepeats(plan)) refreshRecent(q, plan, today);
                 return plan;
             }
@@ -1597,6 +1602,7 @@
         const LANG = document.documentElement.lang === 'ar' && STRINGS.ar ? 'ar' : 'en';
         const T = STRINGS[LANG];
         const PLAN_KEY = 'quranTester:planner';
+        const LINK_ASK_KEY = 'quranTester:plannerLinkAsk';   // whether to offer a private link again
         const WORDS_KEY = 'quranTester:planner-words';
         const PARTS = Engine.PARTS;
         const TRACKS = ['mem', 'rev', 'kh'];
@@ -1695,9 +1701,12 @@
 
         // ---------- Notices ----------
         const notices = {};
+        let noticesShown = '';
         function setNotice(key, html) {
             if (html) notices[key] = html; else delete notices[key];
-            byId('notices').innerHTML = Object.keys(notices).map(k => '<div class="box notice">' + notices[k] + '</div>').join('');
+            const all = Object.keys(notices).map(k => '<div class="box notice">' + notices[k] + '</div>').join('');
+            // Left alone when nothing changed, so that it is not read out again.
+            if (all !== noticesShown) byId('notices').innerHTML = noticesShown = all;
         }
         function showError(text) {
             byId('error-message').textContent = text || '';
@@ -1762,7 +1771,9 @@
                 appId: "1:423141219944:web:3522d3373e2f169743e5dd"
             };
             const SDK = 'https://www.gstatic.com/firebasejs/12.19.0/';
+            const IDLE = 60000;         // how long an unused connection stays open
             let ready = null, timer = null, busy = false, again = false;
+            let using = 0, idle = null, resting = false;
 
             function connect() {
                 if (!ready) {
@@ -1776,14 +1787,38 @@
                 }
                 return ready;
             }
+            // Runs some work with the database. Only so many people can be connected at
+            // once, games included, so a connection nobody has used for a minute is
+            // closed. It opens again here when it is next needed.
+            async function online(work) {
+                clearTimeout(idle);
+                using++;
+                try {
+                    const fb = await connect();
+                    if (resting) { resting = false; fb.api.goOnline(fb.db); }
+                    return await work(fb);
+                } finally {
+                    using--;
+                    if (!using) { clearTimeout(idle); idle = setTimeout(rest, IDLE); }
+                }
+            }
+            async function rest() {
+                if (!ready) return;
+                const fb = await ready;
+                if (using || resting) return;
+                resting = true;
+                fb.api.goOffline(fb.db);
+            }
             function newId() {
                 const bytes = crypto.getRandomValues(new Uint8Array(24));
                 return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_');
             }
-            async function read(path) {
-                const fb = await connect();
-                return (await fb.api.get(fb.api.ref(fb.db, path))).val();
+            function read(path) {
+                return online(async fb => (await fb.api.get(fb.api.ref(fb.db, path))).val());
             }
+            // Whether the online copy is one this device knows: the last one it saw, or
+            // one it sent without hearing back, such as when the page was closed.
+            function known(link, saved) { return saved === link.base || (link.sent || []).includes(saved); }
             function parse(text) {
                 try { return Engine.sanitise(JSON.parse(text), today(), quran); } catch (e) { return null; }
             }
@@ -1794,32 +1829,40 @@
                 if (busy) { again = true; return; }
                 busy = true;
                 const link = plan.link, sending = Engine.clone(plan);
-                try {
-                    const fb = await connect();
+                delete sending.link.sent;
+                if (!known(link, sending.saved)) { link.sent = (link.sent || []).concat(sending.saved).slice(-10); storeLocally(); }
+                try { await online(async fb => {
                     const data = JSON.stringify(sending);
                     let other = null;
                     const result = await fb.api.runTransaction(fb.api.ref(fb.db, 'planners/' + link.id), current => {
                         other = current;
-                        if (current && current.saved !== link.base) return undefined;
+                        if (current && !known(link, current.saved)) return undefined;
                         const editors = Object.assign({}, current && current.editors);
                         editors[fb.uid] = true;
                         return { data: data, saved: sending.saved, editors: editors };
                     });
                     if (!result.committed) { conflict(other); return; }
-                    if (plan && plan.link && plan.link.id === link.id) { plan.link.base = sending.saved; storeLocally(); }
+                    if (plan && plan.link && plan.link.id === link.id) { plan.link.base = sending.saved; delete plan.link.sent; storeLocally(); }
                     const shared = Engine.clone(sending);
                     shared.link = null;
                     await fb.api.set(fb.api.ref(fb.db, 'plannerViews/' + link.view), { owner: link.id, data: JSON.stringify(shared) });
                     status('linkSaved');
-                } catch (e) {
+                }); } catch (e) {
                     console.warn('Could not update the linked plan.', e);
                     status('linkFailed');
                 } finally {
                     busy = false;
-                    if (again) { again = false; pushSoon(); }
+                    if (again) { again = false; pushSoon(); if (document.hidden) flush(); }
                 }
             }
-            function pushSoon() { clearTimeout(timer); timer = setTimeout(push, 1200); }
+            function pushSoon() { clearTimeout(timer); timer = setTimeout(flush, 1200); }
+            // Sends a change that is still waiting.
+            function flush() {
+                if (timer === null) return;
+                clearTimeout(timer);
+                timer = null;
+                push();
+            }
 
             let theirs = null;
             function conflict(other) {
@@ -1830,7 +1873,7 @@
                 setNotice('conflict', null);
                 if (!theirs || !plan || !plan.link) return;
                 if (useTheirs) adopt(theirs, plan.link.id);
-                else { plan.link.base = theirs.saved; changed(); }
+                else { plan.link.base = theirs.saved; delete plan.link.sent; changed(); }
                 theirs = null;
             }
             function adopt(remote, id) {
@@ -1838,6 +1881,7 @@
                 if (!next || !next.link) return false;
                 next.link.id = id;
                 next.link.base = remote.saved;
+                delete next.link.sent;
                 next.saved = remote.saved;
                 plan = next;
                 storeLocally();
@@ -1856,9 +1900,10 @@
                         if (plan.link.base === 0) { pushSoon(); return; }
                         plan.link = null; storeLocally();
                         setNotice('link', '<p>' + T.linkEnded + '</p>');
+                        LinkBox.stopAsking();
                         refresh();
                     }
-                    else if (remote.saved === plan.link.base) { if (plan.saved !== plan.link.base) pushSoon(); else status('linkSaved'); }
+                    else if (known(plan.link, remote.saved)) { if (plan.saved !== plan.link.base) pushSoon(); else status('linkSaved'); }
                     else if (plan.saved === plan.link.base) adopt(remote, id);
                     else conflict(remote);
                 } catch (e) { console.warn('Could not check the linked plan.', e); }
@@ -1874,16 +1919,19 @@
                 plan.link = { id: newId(), view: newId(), base: 0 };
                 status('linkWorking');
                 await push();
-                if (plan.link && plan.link.base === 0) { plan.link = null; storeLocally(); }
+                const made = !!plan && !!plan.link && plan.link.base !== 0;
+                if (!made) { if (plan) { plan.link = null; storeLocally(); } status('linkNotMade'); }
                 refresh();
+                return made;
             }
             async function stop() {
                 const link = plan.link;
                 status('linkWorking');
                 try {
-                    const fb = await connect();
-                    await fb.api.remove(fb.api.ref(fb.db, 'plannerViews/' + link.view));
-                    await fb.api.remove(fb.api.ref(fb.db, 'planners/' + link.id));
+                    await online(async fb => {
+                        await fb.api.remove(fb.api.ref(fb.db, 'plannerViews/' + link.view));
+                        await fb.api.remove(fb.api.ref(fb.db, 'planners/' + link.id));
+                    });
                     plan.link = null;
                     lastStatus = '';
                     storeLocally();
@@ -1892,7 +1940,53 @@
                 refresh();
                 return true;
             }
-            return { read, parse, adopt, pushSoon, pull, resolve, create, stop, status, getStatus: () => lastStatus };
+            return { read, parse, adopt, pushSoon, flush, pull, resolve, create, stop, status, getStatus: () => lastStatus };
+        })();
+
+        // ---------- The box that offers a private link ----------
+        // Shown under the heading once a plan is made, and once more three days
+        // after "Not now". A second "Not now" ends it. Kept on this device only.
+        const LinkBox = (function () {
+            const AGAIN = 3;            // days until it asks once more
+            let asked = { no: 0, day: 0, made: 0 };      // times refused, the day of the last refusal, the day the plan was made
+            let state = '';             // '', 'working', 'failed' or 'made'
+            try {
+                const saved = JSON.parse(localStorage.getItem(LINK_ASK_KEY));
+                if (saved) Object.keys(asked).forEach(k => { if (Number.isInteger(saved[k])) asked[k] = saved[k]; });
+            } catch (e) { /* ask as if for the first time */ }
+            function keep() { try { localStorage.setItem(LINK_ASK_KEY, JSON.stringify(asked)); } catch (e) { /* it may ask again */ } }
+
+            function html() {
+                if (!plan || readOnly || screen === 'settings') return null;
+                // Share & backup shows the link itself.
+                if (screen === 'save') { if (state !== 'working') state = ''; return null; }
+                if (state === 'made' && plan.link) {
+                    return '<p><strong>' + T.askMade + '</strong> ' + T.askKeep + '</p><div class="link-row"><input type="text" id="link-new" readonly aria-label="' + T.linkTitle + '" value="' + escapeHTML(linkAddress('plan', plan.link.id)) + '">' +
+                        button('copy', T.copy, 'btn-primary', ' data-from="link-new"') + '</div><p class="muted">' + T.askFind + '</p>' + button('link-done', T.askDone);
+                }
+                if (state === 'working') return '<p style="margin:0">' + T.linkWorking + '</p>';
+                if (plan.link || asked.no > 1 || asked.no === 1 && today() < asked.day + AGAIN) return null;
+                // One question at a time.
+                if (['missed', 'conflict', 'replace', 'link'].some(key => notices[key])) return null;
+                return '<p><strong>' + (asked.made === today() ? T.askReady : T.askSafe) + '</strong> ' + T.askText + '</p>' + (state === 'failed' ? '<p class="warn" role="alert">' + T.linkNotMade + '</p>' : '') +
+                    '<div class="button-group">' + button('link-box-create', T.askCreate, 'btn-primary') + button('link-box-no', T.askNo) + '</div>';
+            }
+            function show() { setNotice('ask-link', html()); }
+            async function create() {
+                state = 'working';
+                show();
+                state = await Cloud.create() ? 'made' : 'failed';
+                show();
+                const next = byId('notices').querySelector(state === 'made' ? '[data-action="copy"]' : '[data-action="link-box-create"]');
+                if (next) next.focus({ preventScroll: true });
+            }
+            return {
+                show, create,
+                planMade: () => { asked.made = today(); keep(); },
+                refuse: () => { asked.no++; asked.day = today(); state = ''; keep(); show(); },
+                stopAsking: () => { asked.no = 2; keep(); },
+                done: () => { state = ''; show(); }
+            };
         })();
 
         function linkAddress(kind, id) { return location.origin + location.pathname + '#' + kind + '=' + id; }
@@ -2436,6 +2530,7 @@
             byId('view').hidden = setupOpen;
             setNotice('missed', plan && !readOnly && !setupOpen ? missedHTML() : null);
             setNotice('viewing', readOnly && plan ? '<p style="margin:0">' + (plan.cfg.name ? '<strong>' + escapeHTML(plan.cfg.name) + '</strong><br>' : '') + T.viewing + '</p>' : null);
+            LinkBox.show();
             showAheadBar();
             if (setupOpen) return;
             const values = formValues();
@@ -2992,7 +3087,7 @@
                 fillSetup();
                 byId(p + '-portion-tab').focus();
             },
-            'save-setup': () => { clearTimeout(previewTimer); if (!updatePreview()) { showProblem(); return; } plan = makePlan(); changed(); goTo('today'); window.scrollTo(0, 0); },
+            'save-setup': () => { clearTimeout(previewTimer); if (!updatePreview()) { showProblem(); return; } if (!plan) LinkBox.planMade(); plan = makePlan(); changed(); goTo('today'); window.scrollTo(0, 0); },
             'cancel-setup': () => goTo('today'),
             'change-speed': () => { const box = byId('speed-box'); box.open = true; box.scrollIntoView({ block: 'start' }); box.querySelector('summary').focus({ preventScroll: true }); },
             'reset-group': el => resetGroup(el.dataset.group, el.closest('.box')),
@@ -3010,7 +3105,10 @@
             'remove-off': el => { draft.offDates.splice(Number(el.dataset.n), 1); updateSetup(); },
 
             'link-create': () => Cloud.create(),
-            'link-off': el => { if (confirmed(el, T.linkOffSure)) Cloud.stop(); },
+            'link-off': el => { if (confirmed(el, T.linkOffSure)) { LinkBox.stopAsking(); Cloud.stop(); } },
+            'link-box-create': () => LinkBox.create(),
+            'link-box-no': () => LinkBox.refuse(),
+            'link-done': () => LinkBox.done(),
             'use-theirs': () => Cloud.resolve(true),
             'use-mine': () => Cloud.resolve(false),
             copy: async el => {
@@ -3036,7 +3134,7 @@
             },
             'reset-here': () => resetPlanner(),
             'open-linked': () => { setNotice('replace', null); const x = waiting; waiting = null; if (x) { Cloud.adopt(x.remote, x.id); goTo('today'); } },
-            'stay': () => { setNotice('replace', null); waiting = null; history.replaceState(null, '', location.pathname); }
+            'stay': () => { setNotice('replace', null); waiting = null; history.replaceState(null, '', location.pathname); LinkBox.show(); }
         };
 
         document.addEventListener('click', e => {
@@ -3075,7 +3173,7 @@
         async function openAddress() {
             const match = location.hash.match(/^#(plan|view)=([A-Za-z0-9_-]{32})$/);
             if (!match) {
-                if (location.hash.length > 1) setNotice('link', '<p style="margin:0">' + T.linkNone + '</p>');
+                if (location.hash.length > 1) { setNotice('link', '<p style="margin:0">' + T.linkNone + '</p>'); LinkBox.show(); }
                 return;
             }
             const id = match[2];
@@ -3093,10 +3191,12 @@
                     if (!plan) { Cloud.adopt(remote, id); return; }
                     waiting = { remote: remote, id: id };
                     setNotice('replace', '<p>' + T.replace + '</p><div class="button-group">' + button('open-linked', T.replaceOpen, 'btn-primary') + button('backup', T.backupFirst) + button('stay', T.stay) + '</div>');
+                    LinkBox.show();
                 }
             } catch (e) {
                 if (e) console.warn('Could not open the linked plan.', e);
                 setNotice('link', '<p style="margin:0">' + (e ? T.linkNoConnection : T.linkNone) + '</p>');
+                LinkBox.show();
             }
         }
 
@@ -3128,10 +3228,12 @@
             // another device may have changed the plan.
             let shownOn = today();
             document.addEventListener('visibilitychange', () => {
-                if (document.hidden || !quran || !plan) return;
+                if (document.hidden) { Cloud.flush(); return; }
+                if (!quran || !plan) return;
                 if (shownOn !== today()) { shownOn = today(); if (screen !== 'settings' && !editing) goTo(screen); }
                 Cloud.pull();
             });
+            window.addEventListener('pagehide', () => Cloud.flush());
         }
 
         async function init() {
