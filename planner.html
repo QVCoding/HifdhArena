@@ -274,7 +274,9 @@
                                 endMode: 'The plan ends', endAuto: 'When everything is finished', endDate: 'On a date',
                 offTitle: 'Dates off (travel, exams, holidays)', offFrom: 'From', offTo: 'To (optional)', offPart: 'What to take off', offAll: 'Everything', offLine: '{dates}: {part}', add: 'Add', remove: 'Remove',
                 showNames: 'Show portions as', namesBoth: 'Numbers and surah names', namesNumbers: 'Numbers only', namesNames: 'Surah names only',
-                showPages: 'Page numbers', showMinutes: 'Estimated time', hijriTitle: 'Hijri dates (optional)', showHijri: 'Show Hijri dates', hijriShift: 'Adjust the Hijri date', hijriNone: 'No change', hijriEarlier: { one: '{n} day earlier', other: '{n} days earlier' }, hijriLater: { one: '{n} day later', other: '{n} days later' },
+                showPages: 'Page numbers', showMinutes: 'Estimated time', hijriTitle: 'Hijri dates (optional)', showHijri: 'Show Hijri dates', hijriShift: 'Days to adjust the Hijri date by', hijriWay: 'Which way', hijriLater: 'Later (add days)', hijriEarlier: 'Earlier (take days away)',
+                hijriMonths: ['Muharram', 'Safar', "Rabi' I", "Rabi' II", 'Jumada I', 'Jumada II', 'Rajab', "Sha'ban", 'Ramadan', 'Shawwal', "Dhul-Qa'dah", 'Dhul-Hijjah'],
+                hijriDate: '{d} {month} {y} AH', hijriUnavailable: 'This browser cannot show Hijri dates.',
                 hijriToday: 'Today is shown as {date}. If that differs from your local date, adjust it here.',
 
                 make: 'Make my plan', update: 'Update my plan', cancel: 'Cancel',
@@ -359,6 +361,7 @@
             const TRACKS = ['mem', 'rev', 'kh'];      // the parts with a portion of their own
             const TODO = 0, DONE = 1, SKIPPED = 2, MOVED = 3;
             const MAX_DAYS = 3660;      // ten years
+            const MAX_SHIFT = 99999;            // the most days the Hijri date can be moved by, to keep it a real date
             const AHEAD = 90, ENOUGH = 60;      // a plan with no end is worked out this many days ahead, and again once fewer are left
             const EPS = 1e-9;
 
@@ -1530,7 +1533,7 @@
                 ['mem', 'rev', 'kh'].forEach(p => { cfg.perDay[p] = number(c.perDay && c.perDay[p], 0.01, 604, cfg.perDay[p]); });
                 PARTS.forEach(p => { cfg.minutes[p] = number(c.minutes && c.minutes[p], 0.1, 1440, cfg.minutes[p]); });
                 cfg.offDates = (Array.isArray(c.offDates) ? c.offDates : []).flatMap(r => ranges([r], 1000000).map(x => PARTS.includes(r[2]) ? x.concat(r[2]) : x));
-                if (c.show) cfg.show = { names: oneOf(c.show.names, ['both', 'numbers', 'names'], 'both'), pages: bool(c.show.pages, true), minutes: bool(c.show.minutes, true), hijri: bool(c.show.hijri, false), hijriShift: whole(c.show.hijriShift, -2, 2, 0) };
+                if (c.show) cfg.show = { names: oneOf(c.show.names, ['both', 'numbers', 'names'], 'both'), pages: bool(c.show.pages, true), minutes: bool(c.show.minutes, true), hijri: bool(c.show.hijri, false), hijriShift: whole(c.show.hijriShift, -MAX_SHIFT, MAX_SHIFT, 0) };
 
                 const plan = newPlan(cfg);
                 Object.keys(raw.days).forEach(key => {
@@ -1581,7 +1584,7 @@
             }
 
             return {
-                PARTS, TODO, DONE, SKIPPED, MOVED,
+                PARTS, TODO, DONE, SKIPPED, MOVED, MAX_SHIFT,
                 toDay, weekday, dayToISO, isoToDay, clone, buildQuran, expand, toRanges, sizeOf, parseAyahs, parsePages, parseSuras, formatAyahs,
                 selected, flagged, without, defaults, effective, extend, roundNow, canSpread, newPlan, build, rebuild, changeSettings, hasProgress, isOver, missed, catchUp, ahead, upToDate, upcoming, doMore, paces, editDay, refreshRecent, useExtra, dayMinutes, summary, sanitise, isOff
             };
@@ -1634,9 +1637,18 @@
         const shortDate = day => formatDate(day, { weekday: 'short', day: 'numeric', month: 'short' });
         const longDate = day => formatDate(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
         const plainDate = day => formatDate(day, { day: 'numeric', month: 'long', year: 'numeric' });
+        // Only the numbers come from the browser. Some browsers (Chrome on Android) work out the
+        // Hijri date but have no Hijri names, and would write "19 July 1448 BC" for 19 Rajab 1448.
+        // Gives '' in a browser without this calendar.
         function hijriDate(day, shift) {
-            const locale = (LANG === 'ar' ? 'ar' : 'en-GB') + '-u-ca-islamic-umalqura-nu-latn';
-            return new Intl.DateTimeFormat(locale, { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date((day + shift) * 86400000));
+            try {
+                const format = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { timeZone: 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' });
+                if (!/^islamic/.test(format.resolvedOptions().calendar)) return '';
+                const n = {};
+                format.formatToParts(new Date((day + shift) * 86400000)).forEach(part => { n[part.type] = parseInt(part.value, 10); });
+                const month = T.hijriMonths[n.month - 1];
+                return month && n.day && n.year ? t('hijriDate', { d: n.day, month: month, y: n.year }) : '';
+            } catch (e) { return ''; }
         }
 
         function numbersText(ranges) {
@@ -1986,7 +1998,8 @@
                 '<div class="field-block">' + checkInput('rev.keepNew', T.keepNew, 'mem-only', T.keepNewHelp) + '</div></div>' +
 
                 '<div class="box"><h2>' + T.hijriTitle + '</h2>' + checkInput('show.hijri', T.showHijri) +
-                '<div class="fields" data-if="hijri">' + field(T.hijriShift, '<select data-bind="show.hijriShift" data-type="number">' + [-2, -1, 0, 1, 2].map(n => '<option value="' + n + '">' + (n === 0 ? T.hijriNone : count(n < 0 ? 'hijriEarlier' : 'hijriLater', Math.abs(n))) + '</option>').join('') + '</select>') + '</div>' +
+                '<div class="fields" data-if="hijri">' + field(T.hijriShift, numberInput('show.hijriShift', 0, Engine.MAX_SHIFT, 1).replace('data-type="number"', 'data-type="shift"').replace('decimal', 'numeric')) +
+                    field(T.hijriWay, '<select id="hijri-way"><option value="later">' + T.hijriLater + '</option><option value="earlier">' + T.hijriEarlier + '</option></select>') + '</div>' +
                 '<p class="field-help" data-if="hijri" id="hijri-today"></p></div>' +
 
                 '<details class="box" id="speed-box"><summary>' + T.groupSpeed + '<span class="muted" id="speed-text"></span></summary><p class="field-help">' + T.speedHelp + '</p><div class="spaced">' +
@@ -2058,7 +2071,7 @@
         // What is wrong with the text in a box, or null.
         function typedProblem(el) {
             if (el.dataset.type === 'date') return Engine.isoToDay(el.value) === null ? T.errDate : null;
-            if (el.dataset.type !== 'number' && el.dataset.type !== 'limit' || el.tagName === 'SELECT') return null;
+            if (!['number', 'limit', 'shift'].includes(el.dataset.type) || el.tagName === 'SELECT') return null;
             const limit = el.dataset.type === 'limit', value = Number(el.value), empty = el.value.trim() === '';
             if (limit && empty && !el.validity.badInput) return null;
             if (empty || isNaN(value) || value < Number(el.min) || value > Number(el.max)) return t(limit ? 'errLimit' : 'errNumber', { min: el.min, max: el.max });
@@ -2115,6 +2128,7 @@
                 else if (el.dataset.type === 'no') el.checked = !value;
                 else if (el.dataset.type === 'date') el.value = Engine.dayToISO(value);
                 else if (el.dataset.type === 'limit') el.value = value || '';
+                else if (el.dataset.type === 'shift') { el.value = Math.abs(value); if (value) byId('hijri-way').value = value < 0 ? 'earlier' : 'later'; }
                 else el.value = value;
             });
             const flags = TRACKS.map(p => draft[p].on).join();
@@ -2159,6 +2173,9 @@
                 // With a time budget, "the rest of the plan" has no end of its own.
                 if (draft.pace === 'time' && draft.kh.len === 'plan') { draft.kh.len = 'days'; fillSetup(); return; }
             }
+            // The days to move the Hijri date by are kept as one number, below 0 for earlier.
+            const shifted = days => (byId('hijri-way').value === 'earlier' ? -days : days) || 0;
+            if (el.id === 'hijri-way') draft.show.hijriShift = shifted(Math.abs(draft.show.hijriShift));
             if (el.dataset.bind) {
                 const type = el.dataset.type;
                 let value = el.value;
@@ -2167,6 +2184,7 @@
                 if (type === 'yes' || type === 'no') { if (!el.checked) return; value = type === 'yes'; }
                 if (type === 'date') value = Engine.isoToDay(el.value);
                 if (type === 'number' || type === 'limit') value = Number(el.value);
+                if (type === 'shift') value = shifted(Number(el.value));
                 // What cannot be used stays in the box with a message, and the last good value stays in use.
                 const problem = typedProblem(el);
                 if (problem) typed[el.dataset.bind] = problem;
@@ -2224,7 +2242,8 @@
             byId('repeat-help').textContent = draft.repeat === 'rev' ? T.repeatRevHelp : draft.repeat === 'kh' ? T.repeatKhHelp : '';
             byId('rec-extra').textContent = draft.rec.unit === 'days' ? t('recExtraDays', { x: count('days', draft.rec.n) }) : t('recExtraPages', { x: count('pages', draft.rec.n) });
             byId('speed-text').textContent = speedText(revAny);
-            byId('hijri-today').textContent = t('hijriToday', { date: hijriDate(today(), draft.show.hijriShift) });
+            const hijri = hijriDate(today(), draft.show.hijriShift);
+            byId('hijri-today').textContent = hijri ? t('hijriToday', { date: hijri }) : T.hijriUnavailable;
             const byDays = draft.rec.unit === 'days', recent = count(byDays ? 'days' : 'pages', draft.rec.n);
             byId('rec-count').textContent = byDays ? T.recCountDays : T.recCountPages;
             byId('rec-help').textContent = draft.rec.n > 0 ? t(byDays ? 'recHelpDays' : 'recHelpPages', { x: recent }) : T.recHelpOff;
