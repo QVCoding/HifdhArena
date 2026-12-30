@@ -136,70 +136,232 @@
     </style>
 </head>
 <body>
-    <main id="stage" tabindex="-1" aria-label="Mushaf"><div id="track"></div></main>
-    <button type="button" class="arrow" id="forward" aria-label="Next page">&#8592;</button>
-    <button type="button" class="arrow" id="backward" aria-label="Previous page">&#8594;</button>
+    <main id="stage" tabindex="-1" data-label="mushaf"><div id="track"></div></main>
+    <button type="button" class="arrow" id="forward" data-label="nextPage">&#8592;</button>
+    <button type="button" class="arrow" id="backward" data-label="previousPage">&#8594;</button>
 
     <div id="top" class="menu">
-        <button type="button" class="icon btn-secondary" id="leave" aria-label="Back to the planner">&#8592;</button>
+        <button type="button" class="icon btn-secondary" id="leave" data-label="toPlanner"></button>
         <button type="button" class="btn-secondary" id="place" aria-haspopup="dialog"></button>
-        <button type="button" class="icon btn-secondary" id="full" aria-label="Full screen" hidden>&#x26F6;</button>
+        <button type="button" class="icon btn-secondary" id="full" data-label="full" hidden>&#x26F6;</button>
     </div>
     <div id="bottom" class="menu">
         <div id="today"></div>
-        <div class="row-buttons" id="marks" role="group" aria-labelledby="marks-title" hidden><span id="marks-title">Mark page as read</span><button type="button" class="btn-secondary" data-mark="rev"></button><button type="button" class="btn-secondary" data-mark="kh"></button></div>
+        <div class="row-buttons" id="marks" role="group" aria-labelledby="marks-title" hidden><span id="marks-title" data-t="markRead"></span><button type="button" class="btn-secondary" data-mark="rev"></button><button type="button" class="btn-secondary" data-mark="kh"></button></div>
         <div class="row-buttons">
             <button type="button" class="btn-secondary" id="hide"></button>
             <button type="button" class="btn-secondary" id="unread" hidden></button>
             <button type="button" class="btn-primary" id="memorised" hidden></button>
-            <button type="button" class="btn-secondary" id="change">Change mushaf</button>
+            <button type="button" class="btn-secondary" id="change" data-t="changeMushaf"></button>
         </div>
         <div id="notice" role="status"></div>
     </div>
     <div id="word-bar" hidden>
-        <button type="button" class="btn-secondary" id="next-word">Reveal word</button>
-        <button type="button" class="btn-secondary" id="next-ayah">Reveal ayah</button>
-        <button type="button" class="btn-secondary" id="word-menu">Menu</button>
+        <button type="button" class="btn-secondary" id="next-word"></button>
+        <button type="button" class="btn-secondary" id="next-ayah"></button>
+        <button type="button" class="btn-secondary" id="word-menu" data-t="menu"></button>
     </div>
 
     <div id="contents" class="sheet" role="dialog" aria-modal="true" aria-labelledby="contents-title" hidden>
-        <div class="sheet-head"><h2 id="contents-title">Contents</h2><button type="button" class="btn-secondary" id="close-contents">Close</button></div>
+        <div class="sheet-head"><h2 id="contents-title" data-t="contents"></h2><button type="button" class="btn-secondary" id="close-contents" data-t="close"></button></div>
         <div class="sheet-tabs" role="tablist">
-            <button type="button" role="tab" class="btn-secondary" data-list="surah">Surah</button>
-            <button type="button" role="tab" class="btn-secondary" data-list="juz">Juz</button>
-            <button type="button" role="tab" class="btn-secondary" data-list="page">Page</button>
+            <button type="button" role="tab" class="btn-secondary" data-list="surah" data-t="surah"></button>
+            <button type="button" role="tab" class="btn-secondary" data-list="juz" data-t="juz"></button>
+            <button type="button" role="tab" class="btn-secondary" data-list="page" data-t="page"></button>
         </div>
         <div id="list" class="list" role="tabpanel"></div>
     </div>
 
     <div id="start" class="sheet" hidden>
         <div class="choice">
-            <h1 id="start-title" tabindex="-1">Choose your mushaf</h1>
-            <p>You can change this later in Settings.</p>
+            <h1 id="start-title" tabindex="-1" data-t="choose"></h1>
+            <p data-t="chooseHelp"></p>
         </div>
         <div id="prints"></div>
         <div class="choice-end">
-            <button type="button" class="btn-secondary" id="start-none">No thanks, hide the mushaf</button>
-            <button type="button" class="btn-secondary" id="start-back">Back to the planner</button>
+            <button type="button" class="btn-secondary" id="start-none" data-t="noMushaf"></button>
+            <button type="button" class="btn-secondary" id="start-back"></button>
         </div>
-        <p class="credits">Fonts by the King Fahd Complex for the Printing of the Holy Qur'an. Page layouts and tajweed colours by the Quranic Universal Library (CC BY 4.0).</p>
+        <p class="credits" data-t="credits"></p>
     </div>
 
     <dialog id="confirm" aria-labelledby="confirm-title"></dialog>
-    <div id="fatal" class="sheet" hidden><div class="message"><p id="fatal-text" role="alert"></p><button type="button" class="btn-secondary" id="fatal-again">Try again</button> <button type="button" class="btn-secondary" id="fatal-back">Back to the planner</button></div></div>
+    <div id="fatal" class="sheet" hidden><div class="message"><p id="fatal-text" role="alert"></p><button type="button" class="btn-secondary" id="fatal-again" data-t="again"></button> <button type="button" class="btn-secondary" id="fatal-back" data-t="toPlanner"></button></div></div>
 
     <script src="quran-picker.js"></script>
     <script src="mushaf.js"></script>
     <script>
         // This page shows the mushaf and notes what is read. It never changes the plan:
-        // planner.html ticks what is complete when it is opened (see mushaf.js).
+        // the planner ticks what is complete when it is opened (see mushaf.js).
+        // mushaf-ar.html is this same file, apart from the page language, title and
+        // description at the top. Change both together.
 
         const PLAN_KEY = 'quranTester:planner';
         const LAST = 604, IDLE = 10 * 60000;        // how long the screen is kept on without a touch
-        const PART = { mem: 'Memorise', rec: 'Recently memorised', rev: 'Revise', kh: 'Khatmah' };
+
+        // All wording is here. {x} marks a value that is filled in.
+        const STRINGS = {
+            en: {
+                mushaf: 'Mushaf',
+                nextPage: 'Next page',
+                previousPage: 'Previous page',
+                toPlanner: 'Back to the planner',
+                full: 'Full screen',
+                markRead: 'Mark page as read',
+                changeMushaf: 'Change mushaf',
+                revealWord: 'Reveal word',
+                revealAyah: 'Reveal ayah',
+                menu: 'Menu',
+                contents: 'Contents',
+                close: 'Close',
+                surah: 'Surah',
+                juz: 'Juz',
+                page: 'Page',
+                choose: 'Choose your mushaf',
+                chooseHelp: 'You can change this later in Settings.',
+                noMushaf: 'No thanks, hide the mushaf',
+                credits: "Fonts by the King Fahd Complex for the Printing of the Holy Qur'an. Page layouts and tajweed colours by the Quranic Universal Library (CC BY 4.0).",
+                again: 'Try again',
+                part: { mem: 'Memorise', rec: 'Recently memorised', rev: 'Revise', kh: 'Khatmah' },
+                juzN: 'Juz {n}',
+                loading: 'Loading…',
+                pageFailed: 'This page could not be loaded. Check your internet connection.',
+                stageLabel: 'Mushaf, page {page}, juz {juz}',
+                pageN: 'Page {n}',
+                hideAgain: 'Hide again',
+                today: 'Today',
+                of: '{a} of {b}',
+                nothingToday: 'Nothing planned for today.',
+                showWords: 'Show words',
+                hideWords: 'Hide words',
+                goTo: 'Go to page {n}',
+                memorised: 'Memorised',
+                iMemorised: "I've memorised this",
+                kinds: { rev: 'Revision', kh: 'Khatmah' },
+                read: 'Read',
+                cancel: 'Cancel',
+                comma: ', ',
+                notYetTitle: 'Not memorised yet?',
+                notYetText: 'Today’s memorising will not be ticked in your plan.',
+                notYet: 'Not yet',
+                haveYou: 'Have you memorised this?',
+                haveYouText: 'This ticks today’s memorising in your plan: {x}.',
+                yesMemorised: "Yes, I've memorised it",
+                leaveFull: 'Leave full screen',
+                downloading: 'Downloading {name}: {a} of {b} MB. Keep this page open.',
+                stoppedSpace: 'The download stopped: there is not enough space on this device.',
+                stoppedInternet: 'The download stopped. Check your internet connection.',
+                downloaded: '{name} is downloaded.',
+                noSpace: 'There is not enough space on this device.',
+                pages604: '604 pages',
+                mb: '{n} MB',
+                bothPrints: 'One download gives both 1441 mushafs.',
+                using: 'You are using this one.',
+                usingOnline: 'You are using this one, online.',
+                soFarOpen: '{a} of {b} MB. Keep this page open.',
+                soFar: '{a} of {b} MB is downloaded so far.',
+                open: 'Open',
+                delete: 'Delete',
+                stop: 'Stop',
+                finishDownload: 'Finish download',
+                download: 'Download',
+                online: 'Read online',
+                page50: 'Page 50 in the {name}',
+                toMushaf: 'Back to the mushaf',
+                deleteSure: 'Tap again to delete',
+                pageLabel: 'Page (1 to 604)',
+                go: 'Go',
+                pageBad: 'Write a page from 1 to 604.',
+                mushafFailed: 'The mushaf could not be loaded. Check your internet connection.',
+                dataFailed: "The Qur'an data could not be loaded. Check your connection and try again."
+            },
+            ar: {
+                mushaf: 'المصحف',
+                nextPage: 'الصفحة التالية',
+                previousPage: 'الصفحة السابقة',
+                toPlanner: 'العودة إلى المخطّط',
+                full: 'ملء الشاشة',
+                markRead: 'تسجيل الصفحة كمقروءة',
+                changeMushaf: 'تغيير المصحف',
+                revealWord: 'إظهار كلمة',
+                revealAyah: 'إظهار آية',
+                menu: 'القائمة',
+                contents: 'الفهرس',
+                close: 'إغلاق',
+                surah: 'السورة',
+                juz: 'الجزء',
+                page: 'الصفحة',
+                choose: 'اختر مصحفك',
+                chooseHelp: 'يمكنك تغييره لاحقًا من الإعدادات.',
+                noMushaf: 'لا، أخفِ المصحف',
+                credits: 'الخطوط من مجمع الملك فهد لطباعة المصحف الشريف. تنسيق الصفحات وألوان التجويد من Quranic Universal Library (رخصة CC BY 4.0).',
+                again: 'حاول مرة أخرى',
+                part: { mem: 'الحفظ', rec: 'المحفوظ حديثًا', rev: 'المراجعة', kh: 'الختمة' },
+                juzN: 'الجزء {n}',
+                loading: 'جارٍ التحميل…',
+                pageFailed: 'تعذّر تحميل هذه الصفحة. تحقّق من اتصالك بالإنترنت.',
+                stageLabel: 'المصحف، الصفحة {page}، الجزء {juz}',
+                pageN: 'الصفحة {n}',
+                hideAgain: 'إخفاء من جديد',
+                today: 'اليوم',
+                of: '{a} من {b}',
+                nothingToday: 'لا شيء مقرر لليوم.',
+                showWords: 'إظهار الكلمات',
+                hideWords: 'إخفاء الكلمات',
+                goTo: 'الذهاب إلى الصفحة {n}',
+                memorised: 'تم الحفظ',
+                iMemorised: 'حفظت هذا المقدار',
+                kinds: { rev: 'المراجعة', kh: 'الختمة' },
+                read: 'مقروءة',
+                cancel: 'إلغاء',
+                comma: '، ',
+                notYetTitle: 'لم تحفظه بعد؟',
+                notYetText: 'لن يُسجَّل حفظ اليوم في خطتك.',
+                notYet: 'ليس بعد',
+                haveYou: 'هل حفظت هذا المقدار؟',
+                haveYouText: 'سيُسجَّل حفظ اليوم منجزًا في خطتك: {x}.',
+                yesMemorised: 'نعم، حفظته',
+                leaveFull: 'إنهاء ملء الشاشة',
+                downloading: 'جارٍ تنزيل {name}: {a} من {b} م.ب. أبقِ هذه الصفحة مفتوحة.',
+                stoppedSpace: 'توقف التنزيل: لا توجد مساحة كافية على هذا الجهاز.',
+                stoppedInternet: 'توقف التنزيل. تحقّق من اتصالك بالإنترنت.',
+                downloaded: 'تم تنزيل {name}.',
+                noSpace: 'لا توجد مساحة كافية على هذا الجهاز.',
+                pages604: '604 صفحات',
+                mb: '{n} م.ب',
+                bothPrints: 'تنزيل واحد يكفي لمصحفَي 1441هـ معًا.',
+                using: 'تستخدم هذا المصحف الآن.',
+                usingOnline: 'تستخدم هذا المصحف الآن عبر الإنترنت.',
+                soFarOpen: '{a} من {b} م.ب. أبقِ هذه الصفحة مفتوحة.',
+                soFar: 'تم تنزيل {a} من {b} م.ب حتى الآن.',
+                open: 'فتح',
+                delete: 'حذف',
+                stop: 'إيقاف',
+                finishDownload: 'إكمال التنزيل',
+                download: 'تنزيل',
+                online: 'القراءة عبر الإنترنت',
+                page50: 'الصفحة 50 في {name}',
+                toMushaf: 'العودة إلى المصحف',
+                deleteSure: 'اضغط مرة أخرى للحذف',
+                pageLabel: 'الصفحة (من 1 إلى 604)',
+                go: 'ذهاب',
+                pageBad: 'اكتب رقم صفحة من 1 إلى 604.',
+                mushafFailed: 'تعذّر تحميل المصحف. تحقّق من اتصالك بالإنترنت.',
+                dataFailed: 'تعذّر تحميل بيانات القرآن. تحقّق من اتصالك ثم حاول مرة أخرى.'
+            }
+        };
+        const LANG = document.documentElement.lang === 'ar' ? 'ar' : 'en', DIR = LANG === 'ar' ? 'rtl' : 'ltr';
+        const T = STRINGS[LANG];
+        const PLANNER_PAGE = LANG === 'ar' ? 'planner-ar.html' : 'planner.html';
+        const t = (key, values) => T[key].replace(/\{(\w+)\}/g, (all, name) => values[name]);
+        const nameOf = print => LANG === 'ar' ? print.ar.name : print.name;
+
         const { Log, Files } = Mushaf;
 
         const byId = id => document.getElementById(id);
+        document.querySelectorAll('[data-t]').forEach(el => { el.textContent = T[el.dataset.t]; });
+        document.querySelectorAll('[data-label]').forEach(el => { el.setAttribute('aria-label', T[el.dataset.label]); });
+        byId('leave').textContent = LANG === 'ar' ? '\u2192' : '\u2190';      // back points the way the page reads from
         const escapeHTML = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const today = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); };
 
@@ -316,8 +478,8 @@
             const top = make('div', 'edge'), foot = make('div', 'edge foot');
             const surah = make('span', 'surah', layout.names[x.sura - 1]);
             top.dir = 'rtl';
-            const juz = make('span', '', 'Juz ' + x.juz);
-            juz.dir = 'ltr';
+            const juz = make('span', '', t('juzN', { n: x.juz }));
+            juz.dir = DIR;
             top.append(surah, juz);
             foot.append(make('span', 'number', n));
             const lines = make('div', 'lines');
@@ -363,7 +525,7 @@
             if (old) old.remove();
             page.ready = false;
             lines.hidden = true;
-            const slow = setTimeout(() => { if (!page.ready && !page.querySelector('.message')) page.insertBefore(make('p', 'message muted', 'Loading…'), page.lastChild); }, 250);
+            const slow = setTimeout(() => { if (!page.ready && !page.querySelector('.message')) page.insertBefore(make('p', 'message muted', T.loading), page.lastChild); }, 250);
             try {
                 await Promise.all([loadFont(0), loadFont(n)]);
                 if (!page.isConnected) return;
@@ -377,10 +539,10 @@
                 console.warn('Could not load page ' + n + '.', e);
                 const wait = page.querySelector('.message');
                 if (wait) wait.remove();
-                const box = make('div', 'message'), again = make('button', 'btn-secondary', 'Try again');
+                const box = make('div', 'message'), again = make('button', 'btn-secondary', T.again);
                 again.type = 'button';
                 again.onclick = () => fill(page, n);
-                box.append(make('p', '', 'This page could not be loaded. Check your internet connection.'), again);
+                box.append(make('p', '', T.pageFailed), again);
                 page.insertBefore(box, page.lastChild);
             }
         }
@@ -424,8 +586,8 @@
                 el.setAttribute('aria-hidden', String(x !== n));
             });
             const x = quran.info[n];
-            byId('stage').setAttribute('aria-label', 'Mushaf, page ' + n + ', juz ' + x.juz);
-            byId('place').innerHTML = '<bdi class="name" lang="ar">' + escapeHTML(quran.suras[x.sura - 1].name) + '</bdi> &middot; Juz ' + x.juz + ' &middot; Page ' + n;
+            byId('stage').setAttribute('aria-label', t('stageLabel', { page: n, juz: x.juz }));
+            byId('place').innerHTML = '<bdi class="name" lang="ar">' + escapeHTML(quran.suras[x.sura - 1].name) + '</bdi> &middot; ' + t('juzN', { n: x.juz }) + ' &middot; ' + t('pageN', { n: n });
             byId('backward').disabled = n === 1;
             byId('forward').disabled = n === LAST;
             if (moved) { counted = back = ''; Log.place(ayahsOn(n)); }
@@ -537,8 +699,8 @@
         // Once everything on the page is showing, the two buttons offer what comes next.
         function wordButtons() {
             const left = shown.has(at) && hiddenWords().length > 0;
-            byId('next-word').textContent = left ? 'Reveal word' : 'Hide again';
-            byId('next-ayah').textContent = left ? 'Reveal ayah' : 'Next page';
+            byId('next-word').textContent = left ? T.revealWord : T.hideAgain;
+            byId('next-ayah').textContent = left ? T.revealAyah : T.nextPage;
             byId('next-ayah').disabled = !left && at === LAST;
         }
         function nextWord() {
@@ -613,16 +775,16 @@
                 const done = kinds.length ? kinds.some(k => Log.isRead(plan, k, ayahsOn(n))) : x && readToday(log, n);
                 page.querySelector('.number').textContent = n + (done ? ' ✓' : '');
             });
-            byId('today').innerHTML = !plan ? '' : list.length ? '<strong>Today</strong> &nbsp;' + list.map(x =>
-                '<span class="part' + (x.done ? ' done' : '') + '">' + PART[x.p] + (x.done ? ' ✓' : x.p === 'mem' || !counts ? '' : ' ' + x.read.length + ' of ' + x.pages.length) + '</span>').join('') : '<span class="muted">Nothing planned for today.</span>';
-            byId('hide').textContent = hiding ? 'Show words' : 'Hide words';
+            byId('today').innerHTML = !plan ? '' : list.length ? '<strong>' + T.today + '</strong> &nbsp;' + list.map(x =>
+                '<span class="part' + (x.done ? ' done' : '') + '">' + T.part[x.p] + (x.done ? ' ✓' : x.p === 'mem' || !counts ? '' : ' ' + t('of', { a: x.read.length, b: x.pages.length })) + '</span>').join('') : '<span class="muted">' + T.nothingToday + '</span>';
+            byId('hide').textContent = hiding ? T.showWords : T.hideWords;
             const next = counts ? nextUnread(list) : 0;
             byId('unread').hidden = !next || next === at;
-            byId('unread').textContent = 'Go to page ' + next;
+            byId('unread').textContent = t('goTo', { n: next });
             byId('unread').dataset.page = next;
             const mem = list.find(x => x.p === 'mem'), here = mem && mem.pages.includes(at);
             byId('memorised').hidden = !here;
-            byId('memorised').textContent = here && mem.done ? 'Memorised ✓' : "I've memorised this";
+            byId('memorised').textContent = here && mem.done ? T.memorised + ' ✓' : T.iMemorised;
             byId('memorised').disabled = !!here && mem.item.st === 1;
             showMarks(counts ? set.count === 'any' : null);
             showDownload();
@@ -638,7 +800,7 @@
                 const kind = el.dataset.mark, tasks = x[kind], read = Log.isRead(plan || {}, tasks, ayahsOn(at));
                 el.hidden = !tasks.length;
                 el.setAttribute('aria-pressed', String(read));
-                el.textContent = both ? { rev: 'Revision', kh: 'Khatmah' }[kind] + (read ? ' ✓' : '') : read ? 'Read ✓' : 'Mark page as read';
+                el.textContent = both ? T.kinds[kind] + (read ? ' ✓' : '') : read ? T.read + ' ✓' : T.markRead;
                 el.onclick = () => {
                     Log.mark(plan, kind, tasks, today(), ayahsOn(at), !read, any);
                     if (read) back = today() + '/' + at;
@@ -648,7 +810,7 @@
         }
         function ask(title, text, yes, act) {
             const box = byId('confirm');
-            box.innerHTML = '<h2 id="confirm-title">' + title + '</h2><p>' + text + '</p><div class="stack"><button type="button" class="btn-primary" id="yes">' + yes + '</button><button type="button" class="btn-secondary" id="no">Cancel</button></div>';
+            box.innerHTML = '<h2 id="confirm-title">' + title + '</h2><p>' + text + '</p><div class="stack"><button type="button" class="btn-primary" id="yes">' + yes + '</button><button type="button" class="btn-secondary" id="no">' + T.cancel + '</button></div>';
             byId('yes').onclick = () => { box.close(); act(); };
             byId('no').onclick = () => box.close();
             box.showModal();
@@ -657,41 +819,41 @@
             return ranges.map(r => {
                 const a = ayahAt(r[0]), b = ayahAt(r[1]);
                 return '<bdi dir="ltr">' + a.sura + ':' + a.aya + (r[0] === r[1] ? '' : '–' + b.sura + ':' + b.aya) + '</bdi>';
-            }).join(', ');
+            }).join(T.comma);
         }
         byId('memorised').onclick = () => {
             const mem = tasks().find(x => x.p === 'mem');
             if (!mem) return;
-            if (mem.said) ask('Not memorised yet?', 'Today’s memorising will not be ticked in your plan.', 'Not yet', () => { Log.memorised(today(), false); update(); });
-            else ask('Have you memorised this?', 'This ticks today’s memorising in your plan: ' + rangesText(mem.item.r) + '.', "Yes, I've memorised it", () => { Log.memorised(today(), true); update(); });
+            if (mem.said) ask(T.notYetTitle, T.notYetText, T.notYet, () => { Log.memorised(today(), false); update(); });
+            else ask(T.haveYou, t('haveYouText', { x: rangesText(mem.item.r) }), T.yesMemorised, () => { Log.memorised(today(), true); update(); });
         };
         byId('hide').onclick = () => setHiding(!hiding);
         byId('unread').onclick = e => { open(Number(e.target.dataset.page)); setMenus(false); };
         byId('forward').onclick = () => turn(1);
         byId('backward').onclick = () => turn(-1);
-        function leave() { if (origin === 'planner') history.back(); else location.href = 'planner.html'; }
+        function leave() { if (origin === 'planner') history.back(); else location.href = PLANNER_PAGE; }
         byId('leave').onclick = byId('fatal-back').onclick = leave;
 
         // Browsers with a bar of their own can hide it. The app has none.
         const root = document.documentElement;
         if (document.fullscreenEnabled && !Files.inApp) byId('full').hidden = false;
         byId('full').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); };
-        document.addEventListener('fullscreenchange', () => byId('full').setAttribute('aria-label', document.fullscreenElement ? 'Leave full screen' : 'Full screen'));
+        document.addEventListener('fullscreenchange', () => byId('full').setAttribute('aria-label', document.fullscreenElement ? T.leaveFull : T.full));
 
         // ---------- The download, while reading ----------
         const mbSoFar = (have, print) => Math.round(have / Files.state.all * print.mb);
         function showDownload() {
             const s = Files.state, box = byId('notice'), of = Files.PRINTS.find(p => p.folder === s.folder);
             let text = '', bad = false;
-            if (s.running) text = 'Downloading ' + of.name + ': ' + mbSoFar(s.have, of) + ' of ' + of.mb + ' MB. Keep this page open.';
-            else if (s.problem) { bad = true; text = s.problem === 'space' ? 'The download stopped: there is not enough space on this device.' : 'The download stopped. Check your internet connection.'; }
-            else if (s.folder && s.have === s.all) text = of.name + ' is downloaded.';
+            if (s.running) text = t('downloading', { name: nameOf(of), a: mbSoFar(s.have, of), b: of.mb });
+            else if (s.problem) { bad = true; text = s.problem === 'space' ? T.stoppedSpace : T.stoppedInternet; }
+            else if (s.folder && s.have === s.all) text = t('downloaded', { name: nameOf(of) });
             const key = text + bad;
             if (box.dataset.key === key) return;
             box.dataset.key = key;
             box.className = bad ? 'bad' : '';
             box.textContent = text;
-            if (bad) { const b = make('button', 'btn-secondary', 'Try again'); b.type = 'button'; b.onclick = () => Files.download(s.folder); box.append(b); }
+            if (bad) { const b = make('button', 'btn-secondary', T.again); b.type = 'button'; b.onclick = () => Files.download(s.folder); box.append(b); }
         }
 
         // =============================================================
@@ -704,16 +866,16 @@
             const s = Files.state, mine = s.folder === p.folder, running = mine && s.running, have = running ? s.have : here[p.folder].have, done = !running && here[p.folder].done;
             const current = Files.print() === p && (done || Files.isOnline());
             const two = Files.PRINTS.filter(x => x.folder === p.folder).length > 1;
-            const b = (act, text, main) => '<button type="button" class="' + (main ? 'btn-primary' : 'btn-secondary') + '" data-act="' + act + '" aria-label="' + text + ': ' + p.name + '">' + text + '</button>';
-            const problem = mine && !s.running && s.problem ? (s.problem === 'space' ? 'There is not enough space on this device.' : 'The download stopped. Check your internet connection.') : '';
-            return '<h2>' + p.name + '</h2><p>' + p.note + '</p>' +
-                '<p class="muted">604 pages &middot; ' + p.mb + ' MB' + (two ? '. One download gives both 1441 mushafs.' : '') + '</p>' +
-                (current ? '<p class="muted"><strong>You are using this one' + (done ? '' : ', online') + '.</strong></p>' : '') +
-                (running ? '<progress max="' + s.all + '" value="' + have + '" aria-label="Download"></progress><p role="status">' + mbSoFar(have, p) + ' of ' + p.mb + ' MB. Keep this page open.</p>'
-                    : have && !done ? '<p>' + mbSoFar(have, p) + ' of ' + p.mb + ' MB is downloaded so far.</p>' : '') +
+            const b = (act, text, main) => '<button type="button" class="' + (main ? 'btn-primary' : 'btn-secondary') + '" data-act="' + act + '" aria-label="' + text + ': ' + nameOf(p) + '">' + text + '</button>';
+            const problem = mine && !s.running && s.problem ? (s.problem === 'space' ? T.noSpace : T.stoppedInternet) : '';
+            return '<h2>' + nameOf(p) + '</h2><p>' + (LANG === 'ar' ? p.ar.note : p.note) + '</p>' +
+                '<p class="muted">' + T.pages604 + ' &middot; ' + t('mb', { n: p.mb }) + (two ? '. ' + T.bothPrints : '') + '</p>' +
+                (current ? '<p class="muted"><strong>' + (done ? T.using : T.usingOnline) + '</strong></p>' : '') +
+                (running ? '<progress max="' + s.all + '" value="' + have + '" aria-label="' + T.download + '"></progress><p role="status">' + t('soFarOpen', { a: mbSoFar(have, p), b: p.mb }) + '</p>'
+                    : have && !done ? '<p>' + t('soFar', { a: mbSoFar(have, p), b: p.mb }) + '</p>' : '') +
                 (problem ? '<p class="bad" role="alert">' + problem + '</p>' : '') +
-                '<div class="row-buttons">' + (done ? b('open', 'Open', true) + b('delete', 'Delete')
-                    : (running ? b('stop', 'Stop') : s.running ? '' : b('download', have ? 'Finish download' : 'Download', true)) + b('online', 'Read online') + (have && !running ? b('delete', 'Delete') : '')) + '</div>';
+                '<div class="row-buttons">' + (done ? b('open', T.open, true) + b('delete', T.delete)
+                    : (running ? b('stop', T.stop) : s.running ? '' : b('download', have ? T.finishDownload : T.download, true)) + b('online', T.online) + (have && !running ? b('delete', T.delete) : '')) + '</div>';
         }
         function showCards() {
             if (byId('start').hidden) return;
@@ -721,7 +883,7 @@
             if (!box.children.length) Files.PRINTS.forEach(p => {
                 const card = make('section', 'print'), picture = make('img'), side = make('div');
                 picture.src = 'mushaf-pictures/' + p.id + '.png';
-                picture.alt = 'Page 50 in the ' + p.name;
+                picture.alt = t('page50', { name: nameOf(p) });
                 picture.width = 104;
                 picture.height = 162;
                 card.dataset.print = p.id;
@@ -736,7 +898,7 @@
                 const old = side.querySelector('progress'), s = Files.state;
                 if (old && s.running && s.folder === p.folder) {
                     old.value = s.have;
-                    side.querySelector('[role="status"]').textContent = mbSoFar(s.have, p) + ' of ' + p.mb + ' MB. Keep this page open.';
+                    side.querySelector('[role="status"]').textContent = t('soFarOpen', { a: mbSoFar(s.have, p), b: p.mb });
                     return;
                 }
                 side.shows = html;
@@ -749,7 +911,7 @@
             choosing++;
             here = await Files.have();
             byId('start-none').hidden = !plan;
-            byId('start-back').textContent = history.state.over ? 'Back to the mushaf' : 'Back to the planner';
+            byId('start-back').textContent = history.state.over ? T.toMushaf : T.toPlanner;
             byId('start').hidden = false;
             showCards();
             byId('start').scrollTop = 0;
@@ -791,9 +953,9 @@
             delete: async (p, el) => {
                 if (!el.dataset.sure) {
                     el.dataset.sure = '1';
-                    el.textContent = 'Tap again to delete';
-                    el.setAttribute('aria-label', el.textContent + ': ' + p.name);
-                    setTimeout(() => { if (el.isConnected) { delete el.dataset.sure; el.textContent = 'Delete'; el.setAttribute('aria-label', 'Delete: ' + p.name); } }, 5000);
+                    el.textContent = T.deleteSure;
+                    el.setAttribute('aria-label', el.textContent + ': ' + nameOf(p));
+                    setTimeout(() => { if (el.isConnected) { delete el.dataset.sure; el.textContent = T.delete; el.setAttribute('aria-label', T.delete + ': ' + nameOf(p)); } }, 5000);
                     return;
                 }
                 el.disabled = true;
@@ -824,20 +986,20 @@
         function fillList() {
             document.querySelectorAll('[data-list]').forEach(el => el.setAttribute('aria-selected', String(el.dataset.list === tab)));
             const now = quran.info[at], box = byId('list');
-            const item = (n, name, page, current) => '<button type="button" class="item" data-page="' + page + '"' + (current ? ' aria-current="true"' : '') + '><span>' + n + '</span><span>' + name + '</span><span class="muted">Page ' + page + '</span></button>';
+            const item = (n, name, page, current) => '<button type="button" class="item" data-page="' + page + '"' + (current ? ' aria-current="true"' : '') + '><span>' + n + '</span><span>' + name + '</span><span class="muted">' + t('pageN', { n: page }) + '</span></button>';
             const arabic = name => '<bdi class="name" lang="ar">' + escapeHTML(name) + '</bdi>';
             if (tab === 'page') {
-                box.innerHTML = '<form class="to-page" novalidate><label>Page (1 to 604)<input type="number" inputmode="numeric" id="page-number" min="1" max="604" value="' + at + '"></label><button type="submit" class="btn-primary">Go</button><p class="bad" id="page-bad" role="alert"></p></form>';
+                box.innerHTML = '<form class="to-page" novalidate><label>' + T.pageLabel + '<input type="number" inputmode="numeric" id="page-number" min="1" max="604" value="' + at + '"></label><button type="submit" class="btn-primary">' + T.go + '</button><p class="bad" id="page-bad" role="alert"></p></form>';
                 box.querySelector('form').onsubmit = e => {
                     e.preventDefault();
                     const n = Number(byId('page-number').value);
-                    if (Number.isInteger(n) && n >= 1 && n <= LAST) choosePage(n); else byId('page-bad').textContent = 'Write a page from 1 to 604.';
+                    if (Number.isInteger(n) && n >= 1 && n <= LAST) choosePage(n); else byId('page-bad').textContent = T.pageBad;
                 };
                 byId('page-number').onfocus = e => e.target.select();
                 return;
             }
             box.innerHTML = tab === 'surah' ? quran.suras.map(s => item(s.index, arabic(s.name), pageOf(quran.start[s.index]), s.index === now.sura)).join('')
-                : quran.juz.slice(1).map((page, n) => item(n + 1, 'Juz ' + (n + 1), page, n + 1 === now.juz)).join('');
+                : quran.juz.slice(1).map((page, n) => item(n + 1, t('juzN', { n: n + 1 }), page, n + 1 === now.juz)).join('');
             const here = box.querySelector('[aria-current]');
             if (here) box.scrollTop = here.offsetTop - box.offsetTop - box.clientHeight / 2 + 25;
         }
@@ -867,7 +1029,7 @@
             if (e.ctrlKey || e.altKey || e.metaKey || byId('confirm').open || !byId('start').hidden || !byId('fatal').hidden) return;
             if (!byId('contents').hidden) {
                 if (e.key === 'Escape') { e.preventDefault(); history.back(); }
-                const tabs = ['surah', 'juz', 'page'], way = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+                const tabs = ['surah', 'juz', 'page'], way = { ArrowLeft: -1, ArrowRight: 1 }[e.key] * (LANG === 'ar' ? -1 : 1);
                 if (way && e.target.dataset.list) { tab = tabs[(tabs.indexOf(tab) + way + 3) % 3]; fillList(); document.querySelector('[data-list="' + tab + '"]').focus(); }
                 return;
             }
@@ -931,7 +1093,7 @@
             const old = print;
             try { await loadPrint(Files.print()); } catch (e) {
                 console.warn('Could not load the mushaf.', e);
-                fail('The mushaf could not be loaded. Check your internet connection.');
+                fail(T.mushafFailed);
                 return;
             }
             // Another print has other fonts and other pages.
@@ -958,7 +1120,7 @@
             readPlan();
             try { await loadQuran(); } catch (e) {
                 console.error(e);
-                fail("The Qur'an data could not be loaded. Check your connection and try again.");
+                fail(T.dataFailed);
                 return;
             }
             const now = Files.print();

@@ -120,6 +120,7 @@
   .scoreboard{ display:flex; flex-wrap:wrap; gap:0.4rem; justify-content:center; }
   .score-chip{ font-size:0.78rem; padding:0.25rem 0.6rem; border-radius:999px; border:1px solid var(--border); background:var(--panel-alt); white-space:nowrap; }
   .score-chip.eliminated{ text-decoration:line-through; color:var(--text-muted); }
+  .connection-notice{ margin:0 0 1rem; padding:0.6rem 0.8rem; border:1px solid var(--border); border-radius:8px; background:var(--panel-alt); text-align:center; font-size:0.9rem; }
   .win-message{ font-size:1.1rem; font-weight:700; color:var(--accent); }
 
   .modal-overlay{
@@ -200,7 +201,7 @@
     </div>
     <div class="field">
       <span class="field-label">اسمك</span>
-      <input type="text" class="wide" id="join-name" placeholder="اسمك">
+      <input type="text" class="wide" id="join-name" maxlength="40" placeholder="اسمك">
     </div>
     <p class="settings-status" id="join-status"></p>
     <div class="button-group">
@@ -267,7 +268,7 @@
 
     <div class="field">
       <span class="field-label">اسمك</span>
-      <input type="text" class="wide" id="host-name" placeholder="اسمك">
+      <input type="text" class="wide" id="host-name" maxlength="40" placeholder="اسمك">
     </div>
 
     <div class="field">
@@ -362,6 +363,7 @@
   </section>
 
   <!-- ================= Lobby ================= -->
+  <p id="connection-notice" class="connection-notice" role="status" hidden></p>
   <section id="screen-lobby" class="panel" hidden>
     <h2>في انتظار اللاعبين</h2>
     <div class="room-code" id="lobby-room-code">----</div>
@@ -383,12 +385,6 @@
 <script type="module">
   // Firebase - modular CDN import, no bundler/npm needed. Pinned to the
   // version the console registered this app with.
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
-  import {
-    getDatabase, ref, set, get, update, remove, push, onValue, onChildAdded,
-    serverTimestamp, onDisconnect, runTransaction
-  } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-database.js";
-  import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyDxvhV0iL8JOeDlQI59-LfY2TBWRNwDDHY",
@@ -400,7 +396,26 @@
     appId: "1:423141219944:web:3522d3373e2f169743e5dd"
   };
 
-  window.fbReady = (async function(){
+  const CDN = "https://www.gstatic.com/firebasejs/12.19.0/";
+  let attempt = null;
+  let failedDownloads = 0;
+
+  async function signIn(){
+    let libs;
+    try{
+      libs = await Promise.all([
+        import(CDN + "firebase-app.js"), import(CDN + "firebase-database.js"), import(CDN + "firebase-auth.js")
+      ]);
+    }catch(err){
+      // Some browsers don't download a failed file again until the page is refreshed.
+      failedDownloads++;
+      const problem = new Error("Could not load Firebase: " + err.message);
+      problem.needsRefresh = failedDownloads > 2;
+      throw problem;
+    }
+    const { initializeApp } = libs[0];
+    const { getDatabase, ref, set, get, update, remove, push, onValue, onChildAdded, serverTimestamp, onDisconnect, runTransaction } = libs[1];
+    const { getAuth, signInAnonymously } = libs[2];
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const userCredential = await signInAnonymously(auth);
@@ -412,7 +427,14 @@
     // converting the whole thing to a module.
     window.fb = { db, ref, set, get, update, remove, push, onValue, onChildAdded, serverTimestamp, onDisconnect, runTransaction, authUserId };
     return window.fb;
-  })();
+  }
+
+  // One attempt at a time; after a failure the next call starts a new one.
+  window.connectFirebase = function(){
+    if(!attempt) attempt = signIn().catch(function(err){ attempt = null; throw err; });
+    return attempt;
+  };
+  window.connectFirebase().catch(function(err){ console.warn("Not connected yet:", err); });
 </script>
 
 <script src="quran-picker.js"></script>
@@ -442,15 +464,7 @@
   let isHost = false;
   let myIndex = null;
 
-  async function ensureFirebaseReady(){
-    if(!fb){
-      fb = await window.fbReady;
-    }
-    if(!myId){
-      myId = fb.authUserId || getOrCreateDeviceId();
-    }
-    return fb;
-  }
+  let roomMaxPlayers = 2;
 
   // ---------- DOM refs ----------
   const statusEl = document.getElementById("status");
@@ -477,7 +491,12 @@
   howToPlayModal.addEventListener("click", function(e){ if(e.target === howToPlayModal) howToPlayModal.hidden = true; });
 
   document.getElementById("choose-host").addEventListener("click", function(){ showScreen("hostSetup"); ensureQuranDataLoading(); });
-  document.getElementById("choose-join").addEventListener("click", function(){ showScreen("join"); });
+  document.getElementById("choose-join").addEventListener("click", function(){
+    showScreen("join");
+    // After a dropped game or a refresh, the same code gets you back in.
+    const codeEl = document.getElementById("join-code");
+    if(!codeEl.value) codeEl.value = recall(LAST_ROOM_KEY);
+  });
   document.getElementById("join-back-btn").addEventListener("click", function(){ showScreen("landing"); });
   document.getElementById("host-back-btn").addEventListener("click", function(){ showScreen("landing"); });
 
@@ -501,6 +520,7 @@
     metadata=await QuranPicker.loadMetadataXML("app_quran_metadata.xml");
     ayahs.forEach(function(a){a.juz=QuranPicker.findJuz(metadata,a.sura,a.aya);a.page=QuranPicker.findPage(metadata,a.sura,a.aya);});
     QuranPicker.populateSurahAndJuzLists(metadata,{surahLabelHTML:function(a){return '<span>'+a.index+'. </span><span class="arabic-name" dir="rtl">'+a.name+'</span>'; },juzLabelHTML:function(i){return '<span>الجزء '+i+'</span>'; }});
+    settingsStore.restoreLists();
     quranDataReady=true;QuranPicker.stopLoadingAnimation();
     document.getElementById("create-room-btn").disabled=false;document.getElementById("create-room-loading").hidden=true;hideStatus();
   }
@@ -547,6 +567,29 @@
     });
   });
   QuranPicker.wireCorePickerUI({ portionTypeName: 'portion-type' });
+
+  // Remembers the settings of the last room, and the names, for the next visit.
+  const settingsStore = QuranPicker.createSettingsStore('quranTester:commonphrase-online-ar', QuranPicker.PORTION_FIELDS.concat([
+    { key: 'playerCount', type: 'segment', id: 'player-count-toggle', attr: 'players' },
+    { key: 'groupMode', type: 'segment', id: 'group-mode-toggle', attr: 'mode' },
+    { key: 'hostName', type: 'text', id: 'host-name' },
+    { key: 'startWords', type: 'text', id: 'start-words' },
+    { key: 'revealDelay', type: 'text', id: 'reveal-delay' },
+    { key: 'objectionTime', type: 'text', id: 'objection-time' },
+    { key: 'pointsToWin', type: 'text', id: 'points-to-win' },
+    { key: 'answerTime', type: 'text', id: 'answer-time' },
+    { key: 'eliminationTime', type: 'text', id: 'elimination-time-limit' },
+    { key: 'matchListCap', type: 'text', id: 'match-list-cap' },
+    { key: 'minWords', type: 'text', id: 'min-words' },
+    { key: 'maxWords', type: 'text', id: 'max-words' },
+    { key: 'minUnits', type: 'text', id: 'min-units' },
+    { key: 'maxUnits', type: 'text', id: 'max-units' },
+    { key: 'objections', type: 'checkbox', id: 'enable-objections' },
+    { key: 'penalizeEarlyBuzz', type: 'checkbox', id: 'penalize-early-buzz' }
+  ]));
+  const joinStore = QuranPicker.createSettingsStore('quranTester:commonphrase-online-ar-join', [{ key: 'name', type: 'text', id: 'join-name' }]);
+  settingsStore.restore();
+  joinStore.restore();
 
   const INT_RE = /^\d+$/;
   const NUM_RE = /^\d+(\.\d+)?$/;
@@ -798,6 +841,253 @@
     return '<p>جميع التلميحات: '+q.units.map(function(u){return escapeHTML(clueLabel(u));}).join(' · ')+'</p><p>تصبح الإجابة فريدة بعد التلميح '+q.uniqueAt+': '+q.clues.slice(0,q.uniqueAt).map(function(u){return escapeHTML(clueLabel(u));}).join(' · ')+'</p>'+candidateHTML(q.entry);
   }
 
+  // =====================================================================
+  // Connection, leaving and coming back (the same code in both online games)
+  //
+  // A dropped connection never removes a player. The server marks their
+  // entry in the room with an "offline" time instead, and their own device
+  // clears it as soon as it is back, so they keep their place and score.
+  // =====================================================================
+
+  const GAME_TYPE = 'commonphrase';
+  const HOST_GONE_MS = 60000;      // how long guests wait for a dropped host
+  const ANSWERER_GONE_MS = 15000;  // how long a round waits for whoever is answering
+  const LAST_ROOM_KEY = 'quranTester:' + GAME_TYPE + '-online:room';
+  const HOSTED_ROOM_KEY = 'quranTester:' + GAME_TYPE + '-online:hosted';
+
+  let connected = false;
+  let connectionWatched = false;
+  let connectionWaiters = [];
+  let serverTimeOffset = 0;
+  let roomPlayers = {};
+  let roomListeners = [];
+  let hostUid = null;
+  let hostGoneTimerId = null;
+
+  function remember(key, value){
+    try{ if(value) localStorage.setItem(key, value); else localStorage.removeItem(key); }catch(e){}
+  }
+  function recall(key){
+    try{ return localStorage.getItem(key) || ""; }catch(e){ return ""; }
+  }
+  function withTimeout(promise, ms){
+    return new Promise(function(resolve, reject){
+      const id = setTimeout(function(){ reject(new Error("Timed out")); }, ms);
+      promise.then(function(v){ clearTimeout(id); resolve(v); }, function(e){ clearTimeout(id); reject(e); });
+    });
+  }
+  function isDenied(err){
+    return /permission.?denied/i.test(((err && err.code) || "") + " " + ((err && err.message) || ""));
+  }
+  function connectionErrorText(err){
+    return err && err.needsRefresh ? "تعذّر الاتصال. تحقق من الإنترنت ثم حدّث الصفحة." : "تعذّر الاتصال. تحقق من الإنترنت ثم حاول مجددًا.";
+  }
+
+  // Signs in, then waits for a live connection. Can be called again after a
+  // failure: every attempt really tries again.
+  async function ensureFirebaseReady(){
+    if(!fb) fb = await withTimeout(window.connectFirebase(), 20000);
+    if(!myId) myId = fb.authUserId || getOrCreateDeviceId();
+    if(!connectionWatched){
+      connectionWatched = true;
+      fb.onValue(fb.ref(fb.db, '.info/serverTimeOffset'), function(snap){ serverTimeOffset = snap.val() || 0; });
+      fb.onValue(fb.ref(fb.db, '.info/connected'), function(snap){
+        connected = snap.val() === true;
+        if(connected){
+          connectionWaiters.forEach(function(resolve){ resolve(); });
+          connectionWaiters = [];
+          announcePresence();
+          watchForMissingHost();
+        }
+        updateConnectionNotice();
+      });
+    }
+    if(!connected) await withTimeout(new Promise(function(resolve){ connectionWaiters.push(resolve); }), 10000);
+    return fb;
+  }
+
+  function roomRef(path){ return fb.ref(fb.db, 'rooms/' + roomCode + (path || '')); }
+
+  // Tells the room this device is here, and asks the server to mark it as
+  // offline if the connection drops.
+  function announcePresence(){
+    if(!roomCode) return Promise.resolve();
+    const mark = roomRef('/players/' + myId + '/offline');
+    return fb.onDisconnect(mark).set(fb.serverTimestamp()).then(function(){
+      return fb.set(mark, null);
+    }).catch(function(err){ console.error("Could not update presence:", err); });
+  }
+
+  function listenToRoom(path, handler){
+    const code = roomCode;
+    roomListeners.push(fb.onValue(roomRef(path), function(snap){
+      if(roomCode === code) handler(snap);
+    }, function(err){
+      if(roomCode !== code) return;
+      if(isDenied(err)) roomLost(); else console.error("Room listener failed:", err);
+    }));
+  }
+
+  function forgetRoom(){
+    roomListeners.forEach(function(stop){ stop(); });
+    roomListeners = [];
+    if(hostGoneTimerId){ clearTimeout(hostGoneTimerId); hostGoneTimerId = null; }
+    if(hg){ stopAllTimers(); hg = null; }
+    roomCode = null; isHost = false; myIndex = null; latestState = null;
+    roomPlayers = {}; hostUid = null; confirmingEndGame = false;
+    remember(LAST_ROOM_KEY, "");
+    updateConnectionNotice();
+  }
+
+  // Leaving on purpose: the host closes the room for everyone, anyone else
+  // only gives up their own place.
+  function leaveRoom(){
+    if(!roomCode) return;
+    const target = isHost ? roomRef() : roomRef('/players/' + myId);
+    if(isHost) remember(HOSTED_ROOM_KEY, "");
+    forgetRoom();
+    fb.remove(target).catch(function(err){ console.error("Failed to leave the room:", err); });
+  }
+
+  function backToLanding(message){
+    forgetRoom();
+    showScreen("landing");
+    if(message) setStatus(message, false); else hideStatus();
+  }
+
+  // The room can't be read any more: either it is gone, or the game started
+  // while this device was away.
+  function roomLost(){
+    const code = roomCode;
+    backToLanding("أنهى المضيف اللعبة.");
+    fb.get(fb.ref(fb.db, 'rooms/' + code)).catch(function(err){
+      if(!roomCode && isDenied(err)) setStatus("بدأت هذه اللعبة بالفعل.", false);
+    });
+  }
+
+  function hostIsOffline(){
+    const host = roomPlayers[hostUid];
+    return !isHost && !!hostUid && (!host || !!host.offline);
+  }
+
+  // Guests only: once a game is on, a host who stays away ends it. In the
+  // lobby everyone can simply wait or leave.
+  function watchForMissingHost(){
+    const waiting = !!roomCode && connected && hostIsOffline() && !screens.game.hidden;
+    if(!waiting){
+      if(hostGoneTimerId){ clearTimeout(hostGoneTimerId); hostGoneTimerId = null; }
+      return;
+    }
+    if(hostGoneTimerId) return;
+    const since = (roomPlayers[hostUid] && roomPlayers[hostUid].offline) || 0;
+    const away = since ? Date.now() + serverTimeOffset - since : 0;
+    hostGoneTimerId = setTimeout(function(){
+      hostGoneTimerId = null;
+      if(!roomCode || !connected || !hostIsOffline()) return;
+      leaveRoom();
+      backToLanding("غادر المضيف، فانتهت اللعبة.");
+    }, Math.max(1000, Math.min(HOST_GONE_MS, HOST_GONE_MS - away)));
+  }
+
+  function updateConnectionNotice(){
+    const el = document.getElementById("connection-notice");
+    const text = !roomCode ? "" : !connected ? "انقطع اتصالك. جارٍ إعادة الاتصال…" : hostIsOffline() ? "انقطع اتصال المضيف. بانتظار عودته…" : "";
+    el.textContent = text;
+    el.hidden = !text;
+  }
+
+  function seatOrder(players){
+    return Object.keys(players).sort(function(a, b){
+      return (players[a].joinedAt || 0) - (players[b].joinedAt || 0) || (a < b ? -1 : 1);
+    });
+  }
+  // Someone who has been offline for a while doesn't hold a seat in the lobby.
+  function seatGivenUp(player){
+    return !!player.offline && Date.now() + serverTimeOffset - player.offline > HOST_GONE_MS;
+  }
+
+  // Host only. Two people can take the last seat at the same moment, so the
+  // host's device decides: the first to join stay.
+  function keepRoomToLimit(){
+    const ids = seatOrder(roomPlayers).filter(function(id){ return id !== myId; });
+    const extra = ids.length + 1 - hostState.maxPlayers;
+    if(extra <= 0) return;
+    const gone = ids.filter(function(id){ return seatGivenUp(roomPlayers[id]); });
+    const others = ids.filter(function(id){ return gone.indexOf(id) === -1; }).reverse();
+    gone.concat(others).slice(0, extra).forEach(function(id){ fb.remove(roomRef('/players/' + id)); });
+  }
+
+  function playersChanged(players){
+    roomPlayers = players;
+    const mine = players[myId];
+    if(!mine){
+      if(!isHost && Object.keys(players).length){
+        const full = Object.keys(players).length >= roomMaxPlayers;
+        backToLanding(!screens.game.hidden ? "بدأت هذه اللعبة بالفعل." : full ? "الغرفة ممتلئة." : "لم تعد في هذه الغرفة. يمكنك الانضمام مجددًا بالرمز نفسه.");
+      }
+      return; // an empty list means the room is gone, which the status listener handles
+    }
+    // An old connection can be declared dead after the new one is already up.
+    if(mine.offline && connected) fb.set(roomRef('/players/' + myId + '/offline'), null);
+    if(typeof mine.index === "number" && mine.index !== myIndex){
+      myIndex = mine.index;
+      if(latestState && !screens.game.hidden) renderGameScreen(latestState);
+    }
+    if(screens.game.hidden){
+      if(isHost && !hg) keepRoomToLimit();
+      renderLobbyRoster(roomPlayers); // may just have changed
+    }
+    if(isHost && hg && hg.started) followPlayers();
+    watchForMissingHost();
+    updateConnectionNotice();
+  }
+
+  // Closing or reloading the page. A guest in the middle of a game keeps
+  // their place and can come back with the same code.
+  window.addEventListener("pagehide", function(){
+    if(!roomCode || (!isHost && !screens.game.hidden)) return;
+    const code = roomCode, wasHost = isHost;
+    leaveRoom();
+    // The page may close before that gets through. If so, guests are told
+    // once the host has been gone for a minute, and the leftover room is
+    // deleted when this device next creates one.
+    remember(wasHost ? HOSTED_ROOM_KEY : LAST_ROOM_KEY, code);
+    showScreen("landing");
+  });
+
+  // ---------- Safety: whatever arrives from the room is shown as plain data ----------
+  const SAFE_TAGS = ["DIV", "P", "SPAN", "STRONG", "MARK", "BR", "DETAILS", "SUMMARY"];
+  function safeHTML(html){
+    const box = new DOMParser().parseFromString("<body>" + String(html || ""), "text/html").body;
+    Array.from(box.querySelectorAll("*")).forEach(function(el){
+      if(SAFE_TAGS.indexOf(el.tagName) === -1){ el.remove(); return; }
+      Array.from(el.attributes).forEach(function(a){
+        const fine = (a.name === "class" && /^[\w\- ]*$/.test(a.value)) || (a.name === "dir" && /^(rtl|ltr|auto)$/.test(a.value));
+        if(!fine) el.removeAttribute(a.name);
+      });
+    });
+    return box.innerHTML;
+  }
+  function cleanState(raw){
+    if(!raw || !raw.players) return null;
+    const num = function(v){ return Number(v) || 0; };
+    const state = Object.assign({}, raw);
+    ["answerRemaining", "objectionRemaining", "countdownRemaining", "eliminationCountdownRemaining", "matchListCap", "pointsToWin"].forEach(function(k){ state[k] = num(raw[k]); });
+    state.players = Object.values(raw.players).slice(0, 4).map(function(p, i){
+      return { id: i, name: String(p.name), color: PLAYER_COLORS[i], score: num(p.score), eliminatedThisRound: !!p.eliminatedThisRound, offline: !!p.offline, left: !!p.left };
+    });
+    ["activeBuzzerId", "objectorId"].forEach(function(k){ state[k] = state.players[raw[k]] ? num(raw[k]) : null; });
+    if(((state.phase === "answering" || state.phase === "checking") && state.activeBuzzerId === null) ||
+       ((state.phase === "objecting" || state.phase === "objectingChecking") && state.objectorId === null)) return null;
+    state.answerHTML = raw.answerHTML ? safeHTML(raw.answerHTML) : null;
+    if(raw.objectionData){
+      const d = raw.objectionData;
+      state.objectionData = { totalCount: num(d.totalCount), overCap: !!d.overCap,
+        matches: Object.values(d.matches || {}).map(function(m){ return { phrase: String(m.phrase), html: safeHTML(m.html) }; }) };
+    }
+    return state;
+  }
+
   function makeRoomCode(){
     const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // no I/O to avoid confusion
     let code = "";
@@ -807,18 +1097,27 @@
 
   document.getElementById("create-room-btn").addEventListener("click", createRoom);
 
+  let creatingRoom = false;
   async function createRoom(){
+    if(creatingRoom) return;
+    creatingRoom = true;
+    try{ await openNewRoom(); }finally{ creatingRoom = false; }
+  }
+
+  async function openNewRoom(){
     clearFieldErrors();
     setSettingsStatus("", false);
+    setSettingsStatus("جارٍ الاتصال…", false);
     try{
       await ensureFirebaseReady();
     }catch(err){
       console.error("Firebase sign-in failed:", err);
-      setSettingsStatus("تعذّر الاتصال بفايربيس. تحقق من تفعيل تسجيل الدخول المجهول ثم حاول مجددًا.", true);
+      setSettingsStatus(connectionErrorText(err), true);
       return;
     }
+    setSettingsStatus("", false);
 
-    const hostName = (document.getElementById("host-name").value || "").trim() || "Host";
+    const hostName = (document.getElementById("host-name").value || "").trim() || "المضيف";
     const pointsToWin = validatePositiveNumber(document.getElementById("points-to-win"), "points-error", 1, true);
     const startWords = validatePositiveNumber(document.getElementById("start-words"), "timing-error", 1, true);
     const revealDelay = validatePositiveNumber(document.getElementById("reveal-delay"), "timing-error", 1, false);
@@ -827,7 +1126,9 @@
     const matchListCap = validatePositiveNumber(document.getElementById("match-list-cap"), "match-list-cap-error", 1, true);
     const maxPlayers = getMaxPlayers();
     const objectionsWanted = document.getElementById("enable-objections").checked;
-    let objectionTimeSeconds = null;
+    // The field is only shown for 2-player rooms, but a bigger room can still
+    // end up starting with two players.
+    let objectionTimeSeconds = Math.max(1, parseInt(document.getElementById("objection-time").value, 10) || 8);
     if(maxPlayers === 2 && objectionsWanted){
       objectionTimeSeconds = validatePositiveNumber(document.getElementById("objection-time"), "timing-error", 1, true);
       if(objectionTimeSeconds === null) return;
@@ -837,7 +1138,7 @@
     const activeTab = portionType === 'select' ? document.querySelector('.tab-btn.active').dataset.tab : null;
     if(activeTab === 'page'){
       const pages = QuranPicker.parsePageRange(document.getElementById('page-range').value);
-      if(pages === undefined){ showFieldError('page-range-error', 'النطاق غير صالح.'); return; }
+      if(pages === undefined){ showFieldError('page-range-error', 'نطاق غير صالح'); return; }
     }
 
     if(pointsToWin === null || startWords === null || revealDelay === null || answerTime === null || eliminationTimeLimit === null || matchListCap === null) return;
@@ -847,11 +1148,6 @@
     setSettingsStatus("جارٍ إعداد الأسئلة ذات التلميحات الحاسمة…",false);
     try{await prepareQuestions();}catch(err){setSettingsStatus(err.message,true);document.getElementById("create-room-btn").disabled=false;return;}
     document.getElementById("create-room-btn").disabled=false;setSettingsStatus("",false);
-
-    myName = hostName;
-    isHost = true;
-    myIndex = 0;
-    roomCode = makeRoomCode();
 
     hostState = {
       pointsToWin: pointsToWin, startWords: startWords, revealDelayMs: revealDelay * 1000,
@@ -865,37 +1161,60 @@
     const selectedSurahs = Array.from(document.querySelectorAll("#surah-list input[type=checkbox]:checked")).map(function(el){ return el.closest("label")?.textContent.trim() || el.value; });
     const selectedJuz = Array.from(document.querySelectorAll("#juz-list input[type=checkbox]:checked")).map(function(el){ return el.closest("label")?.textContent.trim() || el.value; });
     const publicSettings = {
-      portion: portionType === "entire" ? "القرآن كاملًا" : activeTab === "page" ? "الصفحات: " + (document.getElementById("page-range").value.trim() || "all") : (activeTab === "juz" ? "الأجزاء: " + selectedJuz.join(", ") : "السور: " + selectedSurahs.join(", ")),
+      portion: portionType === "entire" ? "القرآن كاملًا" : activeTab === "page" ? "الصفحات: " + (document.getElementById("page-range").value.trim() || "الكل") : (activeTab === "juz" ? "الأجزاء: " + selectedJuz.join(", ") : "السور: " + selectedSurahs.join(", ")),
       maxPlayers: maxPlayers, pointsToWin: pointsToWin, startWords: startWords, revealDelay: revealDelay,
       answerTime: answerTime, eliminationTimeLimit: eliminationTimeLimit,
-      objections: maxPlayers === 2 && objectionsWanted, objectionTime: objectionTimeSeconds,
+      objections: maxPlayers === 2 && objectionsWanted, objectionTime: maxPlayers === 2 && objectionsWanted ? objectionTimeSeconds : null,
       penalizeEarlyBuzz: hostState.penalizeEarlyBuzz,
       groupMode: groupMode, minWords: hostState.minWords, maxWords: hostState.maxWords,
       minUnits: hostState.minUnits, maxUnits: hostState.maxUnits, matchListCap: matchListCap
     };
 
-    try{await fb.set(fb.ref(fb.db, 'rooms/' + roomCode), {
-      status: 'lobby',
-      gameType: 'commonphrase',
-      hostId: myId,
-      maxPlayers: maxPlayers,
-      settings: publicSettings,
-      createdAt: fb.serverTimestamp(),
-      players: {
-        [myId]: { name: hostName, joinedAt: fb.serverTimestamp() }
+    settingsStore.save();
+    setSettingsStatus("جارٍ الاتصال…", false);
+
+    const leftover = recall(HOSTED_ROOM_KEY);
+    if(leftover){ fb.remove(fb.ref(fb.db, 'rooms/' + leftover)).catch(function(){}); remember(HOSTED_ROOM_KEY, ""); }
+
+    // A code that is already taken is refused, so try another one.
+    let newCode = null, problem = null;
+    for(let attempt = 0; attempt < 5 && !newCode; attempt++){
+      const code = makeRoomCode();
+      const newRoom = fb.ref(fb.db, 'rooms/' + code);
+      try{
+        await withTimeout(fb.set(newRoom, {
+          status: 'lobby',
+          gameType: GAME_TYPE,
+          hostId: myId,
+          maxPlayers: maxPlayers,
+          settings: publicSettings,
+          createdAt: fb.serverTimestamp(),
+          players: {
+            [myId]: { name: hostName, joinedAt: fb.serverTimestamp() }
+          }
+        }), 15000);
+        newCode = code;
+      }catch(err){
+        problem = err;
+        if(!isDenied(err)){ fb.remove(newRoom).catch(function(){}); break; }
       }
-    });
-    }catch(err){console.error("Room creation failed:",err);roomCode=null;isHost=false;myIndex=null;setSettingsStatus("تعذّر إنشاء الغرفة: "+err.message,true);return;}
-    // Register server-side cleanup before allowing the host to start a game.
-    try{
-      await fb.onDisconnect(fb.ref(fb.db, 'rooms/' + roomCode)).remove();
-    }catch(err){
-      await fb.remove(fb.ref(fb.db, 'rooms/' + roomCode));
-      roomCode = null; isHost = false; myIndex = null;
-      setSettingsStatus("تعذّر إعداد التعامل مع انقطاع الاتصال. حاول إنشاء الغرفة مجددًا.", true);
-      console.error("Room disconnect setup failed:", err);
+    }
+    if(!newCode){
+      console.error("Room creation failed:", problem);
+      setSettingsStatus(isDenied(problem) ? "تعذّر إنشاء الغرفة. حاول مجددًا." : connectionErrorText(problem), true);
       return;
     }
+    setSettingsStatus("", false);
+
+    myName = hostName;
+    isHost = true;
+    myIndex = 0;
+    roomCode = newCode;
+    hostUid = myId;
+    roomMaxPlayers = maxPlayers;
+    remember(HOSTED_ROOM_KEY, newCode);
+    await announcePresence();
+    if(roomCode !== newCode) return;
 
     enterLobby();
   }
@@ -906,37 +1225,66 @@
 
   document.getElementById("join-submit-btn").addEventListener("click", joinRoom);
 
+  let joining = false;
   async function joinRoom(){
+    if(joining) return;
+    joining = true;
+    try{ await tryToJoin(); }finally{ joining = false; }
+  }
+
+  async function tryToJoin(){
     const code = document.getElementById("join-code").value.trim().toUpperCase();
     const name = (document.getElementById("join-name").value || "").trim();
     const statusEl2 = document.getElementById("join-status");
+    const refuse = function(msg){ statusEl2.textContent = msg; statusEl2.classList.add("error"); };
     statusEl2.textContent = ""; statusEl2.classList.remove("error");
 
-    if(code.length !== 4){ statusEl2.textContent = "أدخل رمز الغرفة المكوّن من أربعة أحرف."; statusEl2.classList.add("error"); return; }
-    if(!name){ statusEl2.textContent = "أدخل اسمك."; statusEl2.classList.add("error"); return; }
+    if(code.length !== 4){ refuse("أدخل رمز الغرفة المكوّن من أربعة أحرف."); return; }
+    if(!name){ refuse("أدخل اسمك."); return; }
+    joinStore.save();
+    statusEl2.textContent = "جارٍ الاتصال…";
+    let room;
     try{
       await ensureFirebaseReady();
+      const roomSnap = await withTimeout(fb.get(fb.ref(fb.db, 'rooms/' + code)), 15000);
+      room = roomSnap.val();
     }catch(err){
-      console.error("Firebase sign-in failed:", err);
-      statusEl2.textContent = "تعذّر الاتصال بفايربيس. تحقق من تفعيل تسجيل الدخول المجهول ثم حاول مجددًا.";
-      statusEl2.classList.add("error");
+      console.error("Joining failed:", err);
+      // Only its own players can read a room once the game is on.
+      refuse(isDenied(err) ? "بدأت هذه اللعبة بالفعل." : connectionErrorText(err));
       return;
     }
+    if(!room){ refuse("لم يُعثر على غرفة بهذا الرمز."); return; }
+    if(room.gameType ? room.gameType !== GAME_TYPE : GAME_TYPE !== 'minimaltest'){ refuse("هذا الرمز خاص بلعبة أخرى."); return; }
+    if(room.hostId === myId){ refuse("أُنشئت هذه الغرفة على هذا الجهاز، لذا يجب الانضمام إليها من جهاز آخر."); return; }
 
-    const roomSnap = await fb.get(fb.ref(fb.db, 'rooms/' + code));
-    if(!roomSnap.exists()){ statusEl2.textContent = "لم يُعثر على غرفة بهذا الرمز."; statusEl2.classList.add("error"); return; }
-    const room = roomSnap.val();
-    if(room.gameType !== 'commonphrase'){ statusEl2.textContent = 'هذا الرمز خاص بلعبة أخرى.'; statusEl2.classList.add('error'); return; }
-    if(room.status !== 'lobby'){ statusEl2.textContent = "بدأت هذه اللعبة بالفعل."; statusEl2.classList.add("error"); return; }
-    const currentCount = room.players ? Object.keys(room.players).length : 0;
-    if(currentCount >= room.maxPlayers){ statusEl2.textContent = "الغرفة ممتلئة."; statusEl2.classList.add("error"); return; }
+    const players = room.players || {};
+    const mine = players[myId];
+    // Someone who is already in the game is let back in.
+    if(room.status !== 'lobby' && !mine){ refuse("بدأت هذه اللعبة بالفعل."); return; }
+    if(room.status === 'lobby'){
+      const taken = Object.keys(players).filter(function(id){ return id !== myId && !seatGivenUp(players[id]); }).length;
+      if(taken >= room.maxPlayers){ refuse("الغرفة ممتلئة."); return; }
+      const mySeat = fb.ref(fb.db, 'rooms/' + code + '/players/' + myId);
+      try{
+        await withTimeout(fb.set(mySeat, { name: name, joinedAt: (mine && mine.joinedAt) || fb.serverTimestamp() }), 15000);
+      }catch(err){
+        console.error("Joining failed:", err);
+        if(!isDenied(err)) fb.remove(mySeat).catch(function(){});
+        refuse(isDenied(err) ? "بدأت هذه اللعبة بالفعل." : connectionErrorText(err));
+        return;
+      }
+    }
+    statusEl2.textContent = "";
 
     myName = name;
     isHost = false;
     roomCode = code;
-
-    await fb.set(fb.ref(fb.db, 'rooms/' + code + '/players/' + myId), { name: name, joinedAt: fb.serverTimestamp() });
-    fb.onDisconnect(fb.ref(fb.db, 'rooms/' + code + '/players/' + myId)).remove();
+    hostUid = room.hostId;
+    roomMaxPlayers = room.maxPlayers;
+    remember(LAST_ROOM_KEY, code);
+    await announcePresence();
+    if(roomCode !== code) return;
 
     enterLobby();
   }
@@ -946,57 +1294,31 @@
   // =====================================================================
 
   function enterLobby(){
+    hideStatus();
     showScreen("lobby");
     document.getElementById("lobby-room-code").textContent = roomCode;
     document.getElementById("lobby-host-controls").hidden = !isHost;
+    document.getElementById("start-game-btn").disabled = true;
 
-    fb.onValue(fb.ref(fb.db, 'rooms/' + roomCode + '/settings'), function(snap){
-      renderLobbySettings(snap.val());
-    });
-
-    fb.onValue(fb.ref(fb.db, 'rooms/' + roomCode + '/players'), function(snap){
-      const players = snap.val() || {};
-      renderLobbyRoster(players);
-    });
-
-    const lobbyCode = roomCode;
-    function roomClosed(){
-      if(roomCode !== lobbyCode) return;
-      if(isHost && hg){
-        stopRevealTimer(); stopAnswerTimer(); stopObjectionTimer(); stopObjectionCooldownTimer(); stopCountdownTimer(); stopEliminationCountdown();
-        hg = null;
-      }
-      roomCode = null; isHost = false; myIndex = null; latestState = null;
-      showScreen("landing");
-      setStatus("أنهى المضيف اللعبة أو انقطع اتصاله.", false);
-    }
-    fb.onValue(fb.ref(fb.db, 'rooms/' + lobbyCode + '/status'), function(snap){
-      if(roomCode !== lobbyCode) return;
+    listenToRoom('/settings', function(snap){ renderLobbySettings(snap.val()); });
+    listenToRoom('/players', function(snap){ playersChanged(snap.val() || {}); });
+    listenToRoom('/status', function(snap){
       if(snap.val() === 'playing' && screens.game.hidden) enterGame();
-      else if(!snap.exists() || snap.val() === 'ended'){
-        roomClosed();
-      }
-    }, function(err){
-      // Membership-based read access disappears when the room is deleted.
-      if(err.code === "PERMISSION_DENIED" || err.code === "permission-denied") roomClosed();
-      else console.error("Room status listener failed:", err);
+      else if(!snap.exists() || snap.val() === 'ended') roomLost();
     });
-
-    if(isHost){
-      document.getElementById("start-game-btn").addEventListener("click", startGameAsHost);
-    }
   }
+  document.getElementById("start-game-btn").addEventListener("click", startGameAsHost);
 
   function renderLobbySettings(settings){
     const el = document.getElementById("lobby-settings");
     if(!settings){ el.textContent = "بانتظار إعدادات الغرفة…"; return; }
     const row = function(label, value){ return '<p><strong>' + label + ':</strong> ' + escapeHTML(String(value)) + '</p>'; };
-    const yesNo = function(value){ return value ? "Yes" : "No"; };
+    const yesNo = function(value){ return value ? "نعم" : "لا"; };
     el.innerHTML = '<h3>إعداد اللعبة</h3>' +
-      row("Portion",settings.portion)+row("عدد اللاعبين",settings.maxPlayers)+
+      row("الجزء المختار",settings.portion)+row("عدد اللاعبين",settings.maxPlayers)+
       row("التلميحات",settings.groupMode==="juz"?"الجزء":"السور")+row("النقاط المطلوبة للفوز",settings.pointsToWin)+
       '<details><summary>إعدادات إضافية</summary>'+row("عدد التلميحات المعروضة أولًا",settings.startWords)+
-      row("الثواني بين كل كشف",settings.revealDelay)+row("طول العبارة",settings.minWords+"–"+settings.maxWords+" words")+
+      row("الثواني بين كل كشف",settings.revealDelay)+row("طول العبارة",settings.minWords+"–"+settings.maxWords+" كلمات")+
       row("عدد المواضع في السؤال",settings.minUnits+"–"+settings.maxUnits)+row("مهلة الإجابة (بالثواني)",settings.answerTime)+
       row("المهلة بعد الاستبعاد (بالثواني)",settings.eliminationTimeLimit)+
       (settings.maxPlayers===2?row("الاعتراضات",yesNo(settings.objections))+
@@ -1005,28 +1327,23 @@
   }
 
   function renderLobbyRoster(players){
-    const ids = Object.keys(players).sort(function(a, b){
-      return (players[a].joinedAt || 0) - (players[b].joinedAt || 0);
-    });
+    const ids = seatOrder(players);
+    const ready = ids.filter(function(id){ return !players[id].offline; }).length;
     const roster = document.getElementById("lobby-roster");
     roster.innerHTML = ids.map(function(id, idx){
       return '<div class="player-row"><span class="dot" style="background:' + PLAYER_COLORS[idx % 4] + '"></span>' +
-        escapeHTML(players[id].name) + (id === myId ? '<span class="you-tag">أنت</span>' : '') + '</div>';
+        escapeHTML(players[id].name) + (id === myId ? '<span class="you-tag">أنت</span>' : players[id].offline ? '<span class="you-tag">غير متصل</span>' : '') + '</div>';
     }).join('');
     if(isHost){
-      document.getElementById("start-game-btn").disabled = ids.length < 2;
-      document.getElementById("lobby-status").textContent = ids.length < 2 ? "يلزم لاعبان على الأقل لبدء اللعبة." : "";
+      document.getElementById("start-game-btn").disabled = ready < 2;
+      document.getElementById("lobby-status").textContent = ready < 2 ? "يلزم لاعبان على الأقل لبدء اللعبة." : "";
     }else{
       document.getElementById("lobby-status").textContent = "بانتظار المضيف ليبدأ اللعبة…";
     }
   }
 
-  document.getElementById("lobby-leave-btn").addEventListener("click", async function(){
-    if(roomCode){
-      await fb.remove(fb.ref(fb.db, 'rooms/' + roomCode + '/players/' + myId));
-      if(isHost) await fb.remove(fb.ref(fb.db, 'rooms/' + roomCode));
-    }
-    roomCode = null; isHost = false; myIndex = null;
+  document.getElementById("lobby-leave-btn").addEventListener("click", function(){
+    leaveRoom();
     showScreen("landing");
   });
 
@@ -1041,24 +1358,23 @@
   let hg = null;         // the live host-side game object
 
   async function startGameAsHost(){
-    const snap = await fb.get(fb.ref(fb.db, 'rooms/' + roomCode + '/players'));
-    const players = snap.val() || {};
-    const ids = Object.keys(players).sort(function(a, b){ return (players[a].joinedAt || 0) - (players[b].joinedAt || 0); });
-
-    const updates = {};
-    const rosterById = {};
-    ids.forEach(function(id, idx){
-      updates['players/' + id + '/index'] = idx;
-      rosterById[id] = idx;
-      if(id === myId) myIndex = idx;
+    if(!isHost || hg) return;
+    // Whoever is offline right now is left out, so nobody waits for them.
+    const ids = seatOrder(roomPlayers).filter(function(id){ return id === myId || !roomPlayers[id].offline; }).slice(0, hostState.maxPlayers);
+    if(ids.length < 2) return;
+    const players = roomPlayers;
+    const updates = { status: 'playing' };
+    Object.keys(players).forEach(function(id){
+      const seat = ids.indexOf(id);
+      if(seat === -1) updates['players/' + id] = null;
+      else updates['players/' + id + '/index'] = seat;
     });
-    await fb.update(fb.ref(fb.db, 'rooms/' + roomCode), updates);
 
     const playerCount = ids.length;
     const objectionsEnabled = playerCount === 2 && hostState.objectionsWanted;
 
     hg = {
-      players: ids.map(function(id, idx){ return { id: idx, uid: id, name: players[id].name, color: PLAYER_COLORS[idx], score: 0, eliminatedThisRound: false, eliminatedNextRound: false }; }),
+      players: ids.map(function(id, idx){ return { id: idx, uid: id, name: players[id].name, color: PLAYER_COLORS[idx], score: 0, eliminatedThisRound: false, eliminatedNextRound: false, offline: false, left: false }; }),
       pointsToWin: hostState.pointsToWin,
       startWords: hostState.startWords,
       revealDelayMs: hostState.revealDelayMs,
@@ -1074,13 +1390,85 @@
       objectionTypedCount: 0, objectionCooldownActive: false, roundOverMessage: null, winnerName: null,
       searchFailMessage: null, countdownRemaining: 0, eliminationCountdownRemaining: 0, finalMessage: null,
       revealTimerId: null, answerTimerId: null, objectionTimerId: null, objectionCooldownTimerId: null,
-      countdownTimerId: null, eliminationCountdownTimerId: null
+      countdownTimerId: null, eliminationCountdownTimerId: null, waitTimerId: null,
+      notice: null, hideAnswer: false, started: false
     };
 
+    const game = hg;
+    try{
+      await withTimeout(fb.update(roomRef(), updates), 15000);
+    }catch(err){
+      console.error("Could not start the game:", err);
+      if(hg === game){ hg = null; document.getElementById("lobby-status").textContent = "تعذّر بدء اللعبة. تحقق من الإنترنت ثم حاول مجددًا."; }
+      return;
+    }
+    if(hg !== game) return;
+    hg.started = true;
     listenForIntents();
     listenForBuzzClaims();
-    startRound();
-    await fb.update(fb.ref(fb.db, 'rooms/' + roomCode), { status: 'playing' });
+    followPlayers();
+    if(hg.phase !== "gameOver") beginCountdownThenStartRound();
+  }
+
+  // ---------- Players dropping out or leaving during the game ----------
+
+  // Whoever the round can't go on without right now.
+  function waitingFor(){
+    if(hg.phase === "answering" || hg.phase === "checking") return hg.players[hg.activeBuzzerId] || null;
+    if(hg.phase === "objecting" || hg.phase === "objectingChecking") return hg.players[hg.objectorId] || null;
+    return null;
+  }
+
+  function followPlayers(){
+    const justLeft = [];
+    let changed = false;
+    hg.players.forEach(function(p){
+      if(p.uid === myId || p.left) return;
+      const entry = roomPlayers[p.uid];
+      if(!entry){
+        p.left = true; p.offline = false; p.eliminatedThisRound = true;
+        justLeft.push(p);
+      }else if(p.offline !== !!entry.offline){
+        p.offline = !!entry.offline; changed = true;
+      }
+    });
+    if(!justLeft.length){ if(changed) syncState(); return; }
+
+    const waiting = waitingFor();
+    if(hg.players.filter(function(p){ return !p.left; }).length < 2){
+      if(hg.phase !== "gameOver"){
+        stopAllTimers();
+        hg.finalMessage = "غادر جميع اللاعبين الآخرين اللعبة."; hg.winnerName = null; hg.hideAnswer = true; hg.phase = "gameOver";
+      }
+      syncState();
+    }else if(waiting && waiting.left) cancelRound(waiting);
+    else if(hg.phase === "revealing" && hg.players.every(function(p){ return p.eliminatedThisRound; })) manualReveal();
+    else syncState();
+  }
+
+  function cancelRound(player){
+    stopAllTimers();
+    hg.notice = player.name + (player.left ? " غادر اللعبة، فلن تُحتسب تلك الجولة." : " انقطع اتصاله، فلن تُحتسب تلك الجولة.");
+    beginCountdownThenStartRound();
+  }
+
+  // Called on every change: a short grace period for a dropped answerer.
+  function watchAnswerer(){
+    const waiting = waitingFor();
+    if(!waiting || !waiting.offline){
+      if(hg.waitTimerId){ clearTimeout(hg.waitTimerId); hg.waitTimerId = null; }
+    }else if(!hg.waitTimerId){
+      hg.waitTimerId = setTimeout(function(){
+        hg.waitTimerId = null;
+        const still = waitingFor();
+        if(still && still.offline) cancelRound(still);
+      }, ANSWERER_GONE_MS);
+    }
+  }
+
+  function stopAllTimers(){
+    stopRevealTimer(); stopAnswerTimer(); stopObjectionTimer(); stopObjectionCooldownTimer(); stopCountdownTimer(); stopEliminationCountdown();
+    if(hg.waitTimerId){ clearTimeout(hg.waitTimerId); hg.waitTimerId = null; }
   }
 
   function stopRevealTimer(){ if(hg.revealTimerId){ clearInterval(hg.revealTimerId); hg.revealTimerId = null; } }
@@ -1093,6 +1481,7 @@
   }
 
   function startRound(){
+    hg.notice = null; hg.hideAnswer = false;
     resetBuzzClaim();
     stopRevealTimer();
     stopAnswerTimer();
@@ -1128,7 +1517,7 @@
     hg.skipAnswerReveal = false;
 
     hg.players.forEach(function(p){
-      p.eliminatedThisRound = p.eliminatedNextRound;
+      p.eliminatedThisRound = p.eliminatedNextRound || p.left;
       p.eliminatedNextRound = false;
     });
 
@@ -1137,6 +1526,7 @@
   }
 
   function tickReveal(){
+    if(!connected) return;
     if(hg.phase !== 'revealing')return;
     const clues=hg.currentQuestion.clues;
     if(hg.displayedWords.length<clues.length)hg.displayedWords.push(clues[hg.displayedWords.length]);
@@ -1193,6 +1583,7 @@
     syncState();
 
     hg.answerTimerId = setInterval(function(){
+      if(!connected) return;
       hg.answerRemaining--;
       if(hg.answerRemaining <= 0){
         stopAnswerTimer();
@@ -1214,8 +1605,8 @@
   // showing `message` centrally, and moving to gameOver if anyone has now
   // reached the points-to-win threshold.
   function finishExhaustedGame(){
-    const high=Math.max.apply(null,hg.players.map(function(p){return p.score;}));
-    const leaders=hg.players.filter(function(p){return p.score===high;});
+    const high=Math.max.apply(null,hg.players.filter(function(p){return !p.left;}).map(function(p){return p.score;}));
+    const leaders=hg.players.filter(function(p){return !p.left&&p.score===high;});
     hg.finalMessage='استُنفدت جميع الأسئلة. '+(leaders.length===1?leaders[0].name+' يفوز برصيد '+arabicPoints(high)+'!':'تعادل: '+leaders.map(function(p){return p.name;}).join(', ')+' ('+arabicPoints(high)+').');
     hg.phase='gameOver';hg.winnerName=leaders.length===1?leaders[0].name:null;
     syncState();
@@ -1292,6 +1683,7 @@
     syncState();
 
     hg.objectionTimerId = setInterval(function(){
+      if(!connected) return;
       hg.objectionRemaining--;
       if(hg.objectionRemaining <= 0){
         stopObjectionTimer();
@@ -1348,7 +1740,7 @@
       // ayah's text - showing the same list again at round-end would just
       // be repeating it, so skip it here.
       hg.skipAnswerReveal = true;
-      finishRound(objector.name + " اعترض اعتراضًا صحيحًا ويحصل على " + arabicPoints(awardedCount) + "!");
+      finishRound(objector.name + " اعترض اعتراضًا صحيحًا ويحصل على " + arabicPoints(awardedCount).replace("نقطتان", "نقطتين") + "!");
     }else{
       objector.score -= 1;
       buzzer.score += 1;
@@ -1372,6 +1764,7 @@
     stopEliminationCountdown();
     hg.eliminationCountdownRemaining = hg.eliminationTimeLimitSeconds;
     hg.eliminationCountdownTimerId = setInterval(function(){
+      if(!connected) return;
       hg.eliminationCountdownRemaining--;
       if(hg.eliminationCountdownRemaining <= 0){
         stopEliminationCountdown();
@@ -1395,6 +1788,7 @@
     hg.countdownRemaining = NEXT_ROUND_COUNTDOWN_SECONDS;
     syncState();
     hg.countdownTimerId = setInterval(function(){
+      if(!connected) return;
       hg.countdownRemaining--;
       if(hg.countdownRemaining <= 0){
         stopCountdownTimer();
@@ -1411,17 +1805,10 @@
   }
 
   function playAgain(){
+    if(hg.phase !== "gameOver") return;
     resetQuestionQueue();hg.finalMessage=null;hg.winnerName=null;
     hg.players.forEach(function(p){ p.score = 0; p.eliminatedThisRound = false; p.eliminatedNextRound = false; });
     beginCountdownThenStartRound();
-  }
-
-  async function endGameAsHost(){
-    stopRevealTimer();stopAnswerTimer();stopObjectionTimer();stopObjectionCooldownTimer();stopCountdownTimer();stopEliminationCountdown();
-    const code=roomCode;
-    await fb.remove(fb.ref(fb.db,'rooms/'+code));
-    hg=null;roomCode=null;isHost=false;myIndex=null;latestState=null;
-    showScreen('landing');
   }
 
   // Two-tap confirm instead of window.confirm() - see buildChangeSettingsButtonHTML.
@@ -1430,21 +1817,23 @@
   // player's client (including the host's own) renders purely from this.
   function syncState(){
     if(!hg) return;
+    watchAnswerer();
     const visible=hg.phase==="roundOver"||hg.phase==="gameOver"||(hg.phase==="checking"&&hg.revealedToBuzzer);
     const occ=hg.checkOccurrences||hg.objectionOccurrences;
-    const answerHTML=visible&&hg.currentQuestion&&!hg.skipAnswerReveal
+    const answerHTML=visible&&hg.currentQuestion&&!hg.skipAnswerReveal&&!hg.hideAnswer
       ? buildAnswerHTML(hg.currentQuestion)+(occ&&occ.totalCount>1
           ? '<p>'+occ.totalCount+' عبارات مؤهلة وافقت التلميحات عند توقف الكشف.</p>'+
             occ.matches.filter(function(m){return m!==hg.currentQuestion.entry;}).map(candidateHTML).join(''):'')
       : null;
     const payload={
       phase:hg.phase,pointsToWin:hg.pointsToWin,matchListCap:hg.matchListCap,objectionsEnabled:hg.objectionsEnabled,
-      players:hg.players.map(function(p){return {id:p.id,name:p.name,color:p.color,score:p.score,eliminatedThisRound:p.eliminatedThisRound};}),
+      players:hg.players.map(function(p){return {id:p.id,name:p.name,color:p.color,score:p.score,eliminatedThisRound:p.eliminatedThisRound,offline:p.offline,left:p.left};}),
       activeBuzzerId:hg.activeBuzzerId,objectorId:hg.objectorId,answerRemaining:hg.answerRemaining,
       objectionRemaining:hg.objectionRemaining,countdownRemaining:hg.countdownRemaining,
       eliminationCountdownRemaining:hg.eliminationCountdownRemaining,eliminationActive:!!hg.eliminationCountdownTimerId,
       objectionCooldownActive:hg.objectionCooldownActive,revealedToBuzzer:hg.revealedToBuzzer,
       objectionRevealed:hg.objectionRevealed,roundOverMessage:hg.roundOverMessage,winnerName:hg.winnerName,
+      notice:hg.notice,canPlayAgain:hg.players.filter(function(p){return !p.left;}).length>1,
       finalMessage:hg.finalMessage,searchFailMessage:hg.searchFailMessage,
       revealText:hg.displayedWords.map(clueLabel).join(' · '),answerHTML:answerHTML,
       objectionData:(hg.phase==="objectingChecking"&&hg.objectionRevealed&&hg.objectionOccurrences&&hg.objectionOccurrences.totalCount>1)
@@ -1469,7 +1858,9 @@
     // as the buzz-fairness bug. This doesn't make delivery perfectly
     // simultaneous for every guest (each has its own connection latency),
     // but it removes the host's structural, guaranteed head start.
-    fb.set(fb.ref(fb.db, 'rooms/' + roomCode + '/game'), safePayload).then(function(){
+    const code = roomCode;
+    fb.set(roomRef('/game'), safePayload).then(function(){
+      if(roomCode !== code) return;
       latestState = safePayload;
       renderGameScreen(safePayload);
     }).catch(function(err){
@@ -1478,12 +1869,13 @@
   }
 
   function listenForIntents(){
-    fb.onChildAdded(fb.ref(fb.db, 'rooms/' + roomCode + '/intents'), function(snap){
+    const code = roomCode;
+    roomListeners.push(fb.onChildAdded(roomRef('/intents'), function(snap){
       const intent = snap.val();
-      if(!intent) return;
+      if(!intent || roomCode !== code) return;
       handleIntent(intent.type, intent.playerId, intent.data);
       fb.remove(snap.ref);
-    });
+    }));
   }
 
   // Buzzing bypasses the intents queue entirely and uses a transaction
@@ -1496,11 +1888,13 @@
   // the server itself - whichever write the server actually receives
   // first wins, regardless of which device (host or guest) sent it.
   function listenForBuzzClaims(){
-    fb.onValue(fb.ref(fb.db, 'rooms/' + roomCode + '/buzzClaim'), function(snap){
+    listenToRoom('/buzzClaim', function(snap){
       const claim = snap.val();
-      if(!claim || !claim.playerId) return;
+      if(!hg || !claim || !claim.playerId) return;
       const player = hg.players.find(function(p){ return p.uid === claim.playerId; });
-      if(player) buzz(player.id);
+      // A claim that can't count must not keep everyone else from buzzing.
+      if(!player || (hg.phase === "revealing" && player.eliminatedThisRound)) resetBuzzClaim();
+      else buzz(player.id);
     });
   }
 
@@ -1527,30 +1921,23 @@
   // =====================================================================
 
   let latestState = null;
-  let myUidToIndex = {};
 
   function enterGame(){
-    const gameCode = roomCode;
     showScreen("game");
-    fb.onValue(fb.ref(fb.db, 'rooms/' + roomCode + '/players'), function(snap){
-      const players = snap.val() || {};
-      if(players[myId] && typeof players[myId].index === "number"){
-        const changed = myIndex !== players[myId].index;
-        myIndex = players[myId].index;
-        if(changed && latestState) renderGameScreen(latestState);
-      }
-    });
+    gameScreenEl.innerHTML = "";
     // The host deliberately does NOT attach this listener - it already
     // has the freshest truth locally in hg, and reading it back through
     // onValue would fire instantly from Firebase's local optimistic
     // cache, reintroducing the same head-start problem syncState()'s
     // post-acknowledgment render is specifically avoiding.
     if(!isHost){
-      fb.onValue(fb.ref(fb.db, 'rooms/' + roomCode + '/game'), function(snap){
-        if(roomCode !== gameCode) return;
-        latestState = snap.val();
-        if(latestState) renderGameScreen(latestState);
+      listenToRoom('/game', function(snap){
+        const state = cleanState(snap.val());
+        if(!state) return;
+        latestState = state;
+        renderGameScreen(state);
       });
+      watchForMissingHost();
     }
   }
 
@@ -1569,7 +1956,7 @@
     fb.runTransaction(fb.ref(fb.db, 'rooms/' + roomCode + '/buzzClaim'), function(current){
       if(current !== null) return; // already claimed - abort without overwriting
       return { playerId: myId, ts: Date.now() };
-    });
+    }, { applyLocally: false }); // otherwise the host, who listens for buzzes, would act on their own before the server has decided
   }
 
   const gameScreenEl = document.getElementById("game-screen");
@@ -1584,12 +1971,13 @@
       html += '<div class="buzz-status-note">' + escapeHTML(state.searchFailMessage) + '</div>';
       if(isHost) html += buildActionButtons(['next-round:حاول مجددًا:btn-primary']);
     }else if(state.phase === "countdown"){
+      if(state.notice) html += '<div class="win-message">' + escapeHTML(state.notice) + '</div>';
       html += '<div class="buzz-countdown">' + state.countdownRemaining + '</div><div class="buzz-status-note">استعدّ…</div>';
     }else if(state.phase === "roundOver" || state.phase === "gameOver"){
-      html += '<div class="win-message">' + (state.phase === "gameOver" ? ('\ud83c\udfc6 ' + escapeHTML(state.finalMessage || (state.winnerName+' يفوز!'))) : escapeHTML(state.roundOverMessage)) + '</div>';
+      html += '<div class="win-message">' + (state.phase === "gameOver" ? ((state.winnerName ? '\ud83c\udfc6 ' : '') + escapeHTML(state.finalMessage || (state.winnerName+' يفوز!'))) : escapeHTML(state.roundOverMessage)) + '</div>';
       if(state.answerHTML) html += state.answerHTML;
       if(isHost){
-        if(state.phase === "gameOver") html += buildActionButtons(['play-again:العب مجددًا:btn-primary']);
+        if(state.phase === "gameOver") html += buildActionButtons((state.canPlayAgain ? ['play-again:العب مجددًا:btn-primary'] : []).concat(['change-settings:تغيير الإعدادات:btn-secondary']));
         else html += buildActionButtons(['next-round:الجولة التالية \u25b6:btn-primary']);
       }
     }else if(state.phase === "revealing"){
@@ -1651,19 +2039,20 @@
     }
 
     html += '<div class="scoreboard">' + state.players.map(function(p){
-      return '<span class="score-chip' + (p.eliminatedThisRound && state.phase !== "roundOver" && state.phase !== "gameOver" ? ' eliminated' : '') + '" style="border-color:' + p.color + '">' + escapeHTML(p.name) + ': ' + p.score + '</span>';
+      return '<span class="score-chip' + ((p.left || p.eliminatedThisRound) && state.phase !== "roundOver" && state.phase !== "gameOver" ? ' eliminated' : '') + '" style="border-color:' + p.color + '">' + escapeHTML(p.name) + ': ' + p.score + (p.left ? ' (غادر)' : p.offline ? ' (غير متصل)' : '') + '</span>';
     }).join('') + '</div>';
 
-    if(state.phase !== "gameOver"){
-      html += buildEndGameButtonHTML();
-    }
+    html += buildEndGameButtonHTML();
 
+    // The screen is redrawn when someone drops out or comes back, which must
+    // not lose what the objector has ticked so far.
+    const ticks = state.phase === "objectingChecking" ? Array.from(gameScreenEl.querySelectorAll(".objection-tick")).map(function(el){ return el.checked; }) : [];
     gameScreenEl.innerHTML = html;
+    gameScreenEl.querySelectorAll(".objection-tick").forEach(function(el, i){ el.checked = !!ticks[i]; });
   }
 
   function buildRevealHTML(state){
     let html = '<div class="buzz-status-note">اعثر على العبارة المشتركة بين:</div><div class="reveal-phrase" style="direction:ltr">' + escapeHTML(state.revealText) + '</div>';
-    if(state.revealMeta) html += '<div class="reveal-meta">' + escapeHTML(state.revealMeta) + '</div>';
     return html;
   }
 
@@ -1676,7 +2065,7 @@
 
   let confirmingEndGame = false;
   function buildEndGameButtonHTML(){
-    const label = confirmingEndGame ? "اضغط مرة أخرى لتأكيد إنهاء اللعبة" : (isHost ? "إنهاء اللعبة للجميع" : "مغادرة اللعبة");
+    const label = confirmingEndGame ? (isHost ? "اضغط مرة أخرى لتأكيد إنهاء اللعبة" : "اضغط مرة أخرى لتأكيد المغادرة") : (isHost ? "إنهاء اللعبة للجميع" : "مغادرة اللعبة");
     return '<button type="button" class="end-game-link" data-action="end-game">' + label + '</button>';
   }
 
@@ -1731,21 +2120,22 @@
     else if(action === "reveal-fallback" && isHost) manualReveal();
     else if(action === "next-round" && isHost) nextRound();
     else if(action === "play-again" && isHost) playAgain();
+    else if(action === "change-settings" && isHost){
+      leaveRoom();
+      showScreen("hostSetup");
+    }
     else if(action === "end-game"){
-      if(!confirmingEndGame){ confirmingEndGame = true; renderGameScreen(latestState); return; }
-      confirmingEndGame = false;
-      if(isHost){
-        endGameAsHost().catch(function(err){ console.error("Failed to end game:", err); setStatus("تعذّر إنهاء اللعبة. حاول مجددًا.", true); });
-      }else{
-        fb.remove(fb.ref(fb.db, 'rooms/' + roomCode + '/players/' + myId));
-        roomCode = null; isHost = false; myIndex = null; latestState = null;
-        showScreen("landing");
-      }
+      if(!confirmingEndGame && latestState.phase !== "gameOver"){ confirmingEndGame = true; renderGameScreen(latestState); return; }
+      leaveRoom();
+      showScreen("landing");
     }
   });
 
   QuranPicker.wireSideMenu("commonphrase-online", "ar");
 })();
 </script>
+<div class="home-footer">
+    النص القرآني مأخوذ من <a href="https://tanzil.net/download/" target="_blank" rel="noopener">tanzil.net</a>.
+</div>
 </body>
 </html>

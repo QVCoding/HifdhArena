@@ -181,7 +181,8 @@ const QuranPicker = (function () {
     // undefined if the text is present but invalid, or an array of page
     // numbers if valid. Language-independent - no strings to translate.
     function parsePageRange(rangeText) {
-        rangeText = (rangeText || '').trim();
+        // The Arabic comma works the same as the ordinary one.
+        rangeText = (rangeText || '').replace(/،/g, ',').trim();
         if (rangeText === '') return null;
 
         // Only digits, commas, dashes and whitespace are allowed.
@@ -324,6 +325,8 @@ const QuranPicker = (function () {
     //   { key, type: 'text', id }
     //   { key, type: 'radioGroup', name }
     //   { key, type: 'checkboxGroup', class }
+    //   { key, type: 'segment', id, attr } - a .segment-btn row (id = the row,
+    //                             attr = the data-* name that tells its buttons apart)
     //   { type: 'activeTab' }   - remembers which .tab-btn/.tab-panel pair is active
     //
     // Any element that doesn't exist on the page is silently skipped, so
@@ -352,6 +355,9 @@ const QuranPicker = (function () {
                     if (boxes.length > 0) {
                         settings[field.key] = Array.from(boxes).filter(cb => cb.checked).map(cb => cb.value);
                     }
+                } else if (field.type === 'segment') {
+                    const active = document.querySelector('#' + field.id + ' .segment-btn.active');
+                    if (active) settings[field.key] = active.dataset[field.attr];
                 } else if (field.type === 'activeTab') {
                     const activeBtn = document.querySelector('.tab-btn.active');
                     if (activeBtn) settings.activeTab = activeBtn.dataset.tab;
@@ -398,6 +404,11 @@ const QuranPicker = (function () {
                         const wanted = new Set(settings[field.key]);
                         boxes.forEach(cb => { cb.checked = wanted.has(cb.value); });
                     }
+                } else if (field.type === 'segment') {
+                    // A real click, so the page updates whatever depends on the choice.
+                    document.querySelectorAll('#' + field.id + ' .segment-btn').forEach(b => {
+                        if (b.dataset[field.attr] === settings[field.key] && !b.classList.contains('active')) b.click();
+                    });
                 } else if (field.type === 'activeTab') {
                     if (typeof settings.activeTab === 'string') {
                         document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === settings.activeTab));
@@ -407,8 +418,46 @@ const QuranPicker = (function () {
             });
         }
 
-        return { save, load, apply };
+        // Restores the last visit's settings. Call once when the page opens
+        // (after its own listeners are wired), then restoreLists() once the
+        // surah and juz lists have been filled in - only the lists, so
+        // anything the person changed while the data loaded is kept.
+        function restore() {
+            const settings = load();
+            if (!settings) return;
+            apply(settings);
+            // Let the page show/hide whatever depends on these choices.
+            fields.forEach(field => {
+                let el = null;
+                if (field.type === 'checkbox') el = document.getElementById(field.id);
+                else if (field.type === 'radioGroup') el = document.querySelector('input[name="' + field.name + '"]:checked');
+                if (el) el.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+        }
+
+        function restoreLists() {
+            const settings = load();
+            if (!settings) return;
+            const lists = {};
+            fields.forEach(field => { if (field.type === 'checkboxGroup') lists[field.key] = settings[field.key]; });
+            apply(lists);
+            [['surah-select-all', 'surah-cb'], ['juz-select-all', 'juz-cb']].forEach(pair => {
+                const all = document.getElementById(pair[0]);
+                if (all) all.checked = !document.querySelector('.' + pair[1] + ':not(:checked)');
+            });
+        }
+
+        return { save, load, apply, restore, restoreLists };
     }
+
+    // The fields every app's portion picker has, for createSettingsStore.
+    const PORTION_FIELDS = [
+        { key: 'portionType', type: 'radioGroup', name: 'portion-type' },
+        { type: 'activeTab' },
+        { key: 'selectedSurahs', type: 'checkboxGroup', class: 'surah-cb' },
+        { key: 'selectedJuzs', type: 'checkboxGroup', class: 'juz-cb' },
+        { key: 'pageRange', type: 'text', id: 'page-range' }
+    ];
 
     // =====================================================================
     // Pluralisation
@@ -520,7 +569,13 @@ const QuranPicker = (function () {
           ar: { file: 'commonphrase-competitive-ar.html', label: 'العبارة المشتركة — جهاز واحد' } },
         { id: 'commonphrase-online', section: 'head-to-head',
           en: { file: 'commonphrase-online.html', label: 'Common Phrase — Online' },
-          ar: { file: 'commonphrase-online-ar.html', label: 'العبارة المشتركة — عبر الإنترنت' } }
+          ar: { file: 'commonphrase-online-ar.html', label: 'العبارة المشتركة — عبر الإنترنت' } },
+        { id: 'phraseorder-competitive', section: 'head-to-head',
+          en: { file: 'phraseorder-competitive.html', label: 'Which Comes First? — One Device' },
+          ar: { file: 'phraseorder-competitive-ar.html', label: 'أيّهما يأتي أولًا؟ — جهاز واحد' } },
+        { id: 'phraseorder-online', section: 'head-to-head',
+          en: { file: 'phraseorder-online.html', label: 'Which Comes First? — Online' },
+          ar: { file: 'phraseorder-online-ar.html', label: 'أيّهما يأتي أولًا؟ — عبر الإنترنت' } }
     ];
 
     // Theme button text, per menu language. Language names themselves
@@ -667,6 +722,7 @@ const QuranPicker = (function () {
         wireCorePickerUI,
         getFilteredByPortion,
         createSettingsStore,
+        PORTION_FIELDS,
         pluralize,
         wireSideMenu
     };

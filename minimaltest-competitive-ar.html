@@ -6,7 +6,7 @@
      theme choice doesn't flash the default gold theme first. -->
 <script>(function(){try{var t=localStorage.getItem('quranTester:theme');if(t&&t!=='gold')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>اختبار أقصر عبارة — تنافسي</title>
+<title>اختبار أقصر عبارة — جهاز واحد</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&amp;family=Spectral:wght@400;500;600&amp;display=swap" rel="stylesheet">
@@ -502,7 +502,7 @@
 <div id="app">
 
   <header id="page-header">
-    <h1>أقصر عبارة — تنافسي</h1>
+    <h1>أقصر عبارة — جهاز واحد</h1>
     <p>لعبة تنافسية على جهاز واحد، تعتمد على فكرة أقصر عبارة فريدة في الاختبار الفردي.</p>
     <p>العبوا حول جهاز واحد. تظهر كلمة أو كلمتان أولًا، ثم تُضاف الكلمات تباعًا. اضغط على منطقتك ما إن تعرف الآية.</p>
     <button type="button" class="btn-secondary" id="how-to-play-btn" style="margin-top:0.8rem;">طريقة اللعب</button>
@@ -571,7 +571,7 @@
 
       <div class="tab-panel" id="tab-page">
         <label for="page-range">نطاقات الصفحات</label>
-        <input type="text" class="wide" id="page-range" موضعholder="e.g. 1-100, 150-200">
+        <input type="text" class="wide" id="page-range" placeholder="مثال: 1-100، 150-200">
         <p class="field-help">نطاقات صفحات مفصولة بفواصل (١–٦٠٤). اترك الحقل فارغًا لتضمين جميع الصفحات.</p>
         <p class="field-error" id="page-range-error"></p>
       </div>
@@ -590,10 +590,10 @@
     <div class="field">
       <span class="field-label">أسماء اللاعبين</span>
       <div id="player-names">
-        <div class="player-name-field" data-index="1"><span class="player-swatch" style="background:var(--p1)"></span><input type="text" class="wide" id="player-name-1" موضعholder="اللاعب 1"></div>
-        <div class="player-name-field" data-index="2"><span class="player-swatch" style="background:var(--p2)"></span><input type="text" class="wide" id="player-name-2" موضعholder="اللاعب 2"></div>
-        <div class="player-name-field" data-index="3" hidden><span class="player-swatch" style="background:var(--p3)"></span><input type="text" class="wide" id="player-name-3" موضعholder="اللاعب 3"></div>
-        <div class="player-name-field" data-index="4" hidden><span class="player-swatch" style="background:var(--p4)"></span><input type="text" class="wide" id="player-name-4" موضعholder="اللاعب 4"></div>
+        <div class="player-name-field" data-index="1"><span class="player-swatch" style="background:var(--p1)"></span><input type="text" class="wide" id="player-name-1" placeholder="اللاعب 1"></div>
+        <div class="player-name-field" data-index="2"><span class="player-swatch" style="background:var(--p2)"></span><input type="text" class="wide" id="player-name-2" placeholder="اللاعب 2"></div>
+        <div class="player-name-field" data-index="3" hidden><span class="player-swatch" style="background:var(--p3)"></span><input type="text" class="wide" id="player-name-3" placeholder="اللاعب 3"></div>
+        <div class="player-name-field" data-index="4" hidden><span class="player-swatch" style="background:var(--p4)"></span><input type="text" class="wide" id="player-name-4" placeholder="اللاعب 4"></div>
       </div>
       <p class="field-help">اترك أي اسم فارغًا لاستخدام اسم افتراضي مثل «اللاعب 1».</p>
     </div>
@@ -613,7 +613,7 @@
         <label for="enable-objections">السماح بالاعتراض (للعب بلاعبين فقط)</label>
         <span class="info-icon" data-tooltip="objections-tooltip">i</span>
         <div id="objections-tooltip" class="info-tooltip">
-          يستطيع اللاعب الآخر الاعتراض بالضغط على منطقته أثناء إجابة منافسه، إذا رأى أن المقطع لا يكفي لتحديد الآية. ثم تُمنح له مهلة لذكر آيتين على الأقل ترد فيهما الكلمات المعروضة. إن صح اعتراضه، حصل على نقاط بعدد مرات ورود العبارة في الجزء المحدد. وإن كانت العبارة فريدة بالفعل، خسر نقطة وكسبها منافسه.
+          يستطيع اللاعب الآخر الاعتراض بالضغط على منطقته أثناء إجابة منافسه، إذا رأى أن المقطع لا يكفي لتحديد الآية. ثم تُمنح له مهلة لذكر آيتين على الأقل ترد فيهما الكلمات المعروضة. إن صح اعتراضه، حصل على نقطة عن كل آية صحيحة ذكرها. وإن كانت العبارة فريدة بالفعل، خسر نقطة وكسبها منافسه.
         </div>
       </div>
       <div class="range-row" id="objection-time-row" style="margin-top:10px;">
@@ -853,6 +853,7 @@
       juzLabelHTML: function(i){ return '<span>الجزء ' + i + '</span>'; }
     });
 
+    settingsStore.restoreLists();
     syncMoreSettingsUI();
     dataReady = true;
     QuranPicker.stopLoadingAnimation();
@@ -1224,7 +1225,7 @@
     const activeTab = portionType === 'select' ? document.querySelector('.tab-btn.active').dataset.tab : null;
     if(activeTab === 'page'){
       const pages = QuranPicker.parsePageRange(document.getElementById('page-range').value);
-      if(pages === undefined){ showFieldError('page-range-error', 'النطاق غير صالح.'); return; }
+      if(pages === undefined){ showFieldError('page-range-error', 'نطاق غير صالح'); return; }
     }
 
     const playerCount = getPlayerCount();
@@ -1301,6 +1302,7 @@
       countdownTimerId: null
     };
 
+    settingsStore.save();
     pageHeader.hidden = true;
     settingsPanel.hidden = true;
     arena.hidden = false;
@@ -1385,7 +1387,7 @@
   // mushaf in whole-Qur'an mode.
   // True once the currently displayed words fully span at least one ayah
   // from its own first word to its own last word (not just a fragment of
-  // one). A whole verse is always trivially موضعable from memorisation,
+  // one). A whole verse is always trivially placeable from memorisation,
   // so once one is fully visible the round ends rather than let it keep
   // growing into something that isn't really a "أقصر عبارة" anymore.
   function containsCompleteAyah(words){
@@ -1441,7 +1443,7 @@
       game.rightGlobal++;
       return true;
     };
-    const tryرجوعward = function(){
+    const tryBackward = function(){
       const prev = quranWordMap[game.leftGlobal - 1];
       if(!prev) return false;
       if(!game.portionWordNumbers.has(prev.globalWordNumber)) return false;
@@ -1452,10 +1454,10 @@
 
     let extended;
     if(game.expandNextDirection === "forward"){
-      extended = tryForward() || tryرجوعward();
+      extended = tryForward() || tryBackward();
       game.expandNextDirection = "backward";
     }else{
-      extended = tryرجوعward() || tryForward();
+      extended = tryBackward() || tryForward();
       game.expandNextDirection = "forward";
     }
 
@@ -1591,7 +1593,7 @@
   // that not enough has been shown yet to identify the ayah uniquely.
   function raiseObjection(playerId){
     if(!game.objectionsEnabled || game.phase !== "answering") return;
-    if(playerId === game.activeBuzzerId) return;
+    if(playerId === game.activeBuzzerId || game.players[playerId].eliminatedThisRound) return;
 
     stopAnswerTimer();
     game.objectorId = playerId;
@@ -1674,7 +1676,7 @@
       // ayah's text - showing the same list again at round-end would just
       // be repeating it, so skip it here.
       game.skipAnswerReveal = true;
-      finishRound(objector.name + " اعترض اعتراضًا صحيحًا ويحصل على " + arabicPoints(awardedCount) + "!");
+      finishRound(objector.name + " اعترض اعتراضًا صحيحًا ويحصل على " + arabicPoints(awardedCount).replace("نقطتان", "نقطتين") + "!");
     }else{
       objector.score -= 1;
       buzzer.score += 1;
@@ -1761,6 +1763,9 @@
     stopEliminationCountdown();
     confirmingEndGame = false;
     game = null;
+    // The winner screen covers everything, so it has to go too.
+    fullscreenCheck.className = "";
+    fcInner.innerHTML = "";
     arena.hidden = true;
     settingsPanel.hidden = false;
     pageHeader.hidden = false;
@@ -1796,7 +1801,7 @@
       let tapAction = null;
       if(game.phase === "revealing" && !player.eliminatedThisRound){
         tapAction = "buzz-zone";
-      }else if(game.phase === "answering" && game.objectionsEnabled && !game.objectionCooldownActive && player.id !== game.activeBuzzerId){
+      }else if(game.phase === "answering" && game.objectionsEnabled && !game.objectionCooldownActive && !player.eliminatedThisRound && player.id !== game.activeBuzzerId){
         tapAction = "raise-objection";
       }else if(game.phase === "objecting" && player.id === game.objectorId){
         tapAction = "finish-objecting";
@@ -2270,10 +2275,35 @@
 
   document.getElementById("start-game-btn").addEventListener("click", startGame);
 
+  // Remembers the settings of the last game for the next visit.
+  const settingsStore = QuranPicker.createSettingsStore('quranTester:minimaltest-competitive-ar', QuranPicker.PORTION_FIELDS.concat([
+    { key: 'playerCount', type: 'segment', id: 'player-count-toggle', attr: 'players' },
+    { key: 'playerName1', type: 'text', id: 'player-name-1' },
+    { key: 'playerName2', type: 'text', id: 'player-name-2' },
+    { key: 'playerName3', type: 'text', id: 'player-name-3' },
+    { key: 'playerName4', type: 'text', id: 'player-name-4' },
+    { key: 'startWords', type: 'text', id: 'start-words' },
+    { key: 'revealDelay', type: 'text', id: 'reveal-delay' },
+    { key: 'objectionTime', type: 'text', id: 'objection-time' },
+    { key: 'pointsToWin', type: 'text', id: 'points-to-win' },
+    { key: 'answerTime', type: 'text', id: 'answer-time' },
+    { key: 'eliminationTime', type: 'text', id: 'elimination-time-limit' },
+    { key: 'matchListCap', type: 'text', id: 'match-list-cap' },
+    { key: 'objections', type: 'checkbox', id: 'enable-objections' },
+    { key: 'penalizeEarlyBuzz', type: 'checkbox', id: 'penalize-early-buzz' },
+    { key: 'singleVerseOnly', type: 'checkbox', id: 'single-verse-only' },
+    { key: 'startOfAyah', type: 'checkbox', id: 'start-of-ayah' },
+    { key: 'showAyahMarker', type: 'checkbox', id: 'show-ayah-marker' }
+  ]));
+
   // ---------- Start ----------
+  settingsStore.restore();
   loadData().catch(function(){ /* status already set by loadData */ });
 
 })();
 </script>
+<div class="home-footer">
+    النص القرآني مأخوذ من <a href="https://tanzil.net/download/" target="_blank" rel="noopener">tanzil.net</a>.
+</div>
 </body>
 </html>

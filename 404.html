@@ -1,58 +1,67 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>404 - Page Not Found</title>
+    <meta charset="UTF-8">
+    <title>Page Not Found - Hifdh Arena</title>
+    <!-- Applied as early as possible, before the page paints, so a saved
+         theme choice doesn't flash the default gold theme first. -->
+    <script>(function(){try{var t=localStorage.getItem('quranTester:theme');if(t&&t!=='gold')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Spectral:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Addresses start with "/" because this page can appear at any address. -->
+    <link rel="stylesheet" href="/styles.css">
+    <style>
+        body {
+            min-height: 100vh;
+            box-sizing: border-box;
+            margin: 0;
+            padding: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
 
-  <style>
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: Arial, sans-serif;
-      text-align: center;
-      background: #f5f5f5;
-      color: #333;
-    }
+        .not-found {
+            max-width: 460px;
+        }
 
-    .container {
-      max-width: 500px;
-      padding: 30px;
-    }
+        .not-found h1 {
+            margin: 0;
+            font-size: 72px;
+            color: var(--accent);
+        }
 
-    h1 {
-      font-size: 72px;
-      margin: 0;
-    }
+        .not-found p {
+            margin: 10px 0 22px;
+            font-size: 18px;
+        }
 
-    p {
-      font-size: 18px;
-      margin: 10px 0 25px;
-    }
+        .not-found a {
+            display: inline-block;
+            margin: 4px;
+            padding: 10px 20px;
+            border: 1px solid var(--accent);
+            border-radius: 8px;
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 600;
+        }
 
-    a {
-      display: inline-block;
-      padding: 10px 18px;
-      background: #333;
-      color: white;
-      text-decoration: none;
-      border-radius: 6px;
-    }
-
-    a:hover {
-      background: #555;
-    }
-  </style>
+        .not-found a:hover {
+            background: var(--panel-alt);
+        }
+    </style>
 </head>
-
 <body>
-  <div class="container">
-    <h1>404</h1>
-    <p>Sorry, the page you're looking for doesn't exist.</p>
-    <a href="/">Go back home</a>
-  </div>
+    <main class="not-found">
+        <h1>404</h1>
+        <p>Sorry, this page doesn't exist.</p>
+        <p lang="ar" dir="rtl">عذرًا، هذه الصفحة غير موجودة.</p>
+        <a href="/">Home</a>
+        <a href="/index-ar" lang="ar">الرئيسية</a>
+    </main>
 </body>
 </html>

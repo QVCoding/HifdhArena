@@ -208,10 +208,10 @@ const Mushaf = (function () {
         // em: how wide a line is, compared with the 1405. mb: the size of the folder.
         const FOLDERS = { 1405: { mb: 48, em: 1 }, 1421: { mb: 98, em: 1.105 }, 1441: { mb: 51, em: 1.14, colours: true } };
         const PRINTS = [
-            { id: '1405', folder: '1405', name: 'Madinah 1405', note: 'The older print' },
-            { id: '1421', folder: '1421', name: 'Madinah 1421', note: 'The print after the 1405' },
-            { id: '1441', folder: '1441', name: 'Madinah 1441', note: 'The newest print' },
-            { id: '1441-tajweed', folder: '1441', name: 'Madinah 1441 with tajweed', note: 'The newest print, with the tajweed rules in colour', tajweed: true }
+            { id: '1405', folder: '1405', name: 'Madinah 1405', note: 'The older print', ar: { name: 'مصحف المدينة 1405هـ', note: 'الطبعة القديمة' } },
+            { id: '1421', folder: '1421', name: 'Madinah 1421', note: 'The print after the 1405', ar: { name: 'مصحف المدينة 1421هـ', note: 'الطبعة التي تلت طبعة 1405هـ' } },
+            { id: '1441', folder: '1441', name: 'Madinah 1441', note: 'The newest print', ar: { name: 'مصحف المدينة 1441هـ', note: 'أحدث طبعة' } },
+            { id: '1441-tajweed', folder: '1441', name: 'Madinah 1441 with tajweed', note: 'The newest print, with the tajweed rules in colour', tajweed: true, ar: { name: 'مصحف المدينة 1441هـ بالتجويد', note: 'أحدث طبعة، مع تلوين أحكام التجويد' } }
         ];
         PRINTS.forEach(p => Object.assign(p, FOLDERS[p.folder]));
         const PACKS = 62, AT_ONCE = 3, TRIES = 5;

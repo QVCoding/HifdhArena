@@ -6,7 +6,7 @@
      theme choice doesn't flash the default gold theme first. -->
 <script>(function(){try{var t=localStorage.getItem('quranTester:theme');if(t&&t!=='gold')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>اختبار العبارة المشتركة — تنافسي</title>
+<title>اختبار العبارة المشتركة — جهاز واحد</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&amp;family=Spectral:wght@400;500;600&amp;display=swap" rel="stylesheet">
@@ -578,7 +578,7 @@
 <div id="app">
 
   <header id="page-header">
-    <h1>العبارة المشتركة — تنافسي</h1>
+    <h1>العبارة المشتركة — جهاز واحد</h1>
     <p>اعثر على العبارة المشتركة بينما تظهر أسماء السور أو الأجزاء تباعًا. العب مع شخص إلى ثلاثة أشخاص آخرين على جهاز واحد.</p>
     <p>اجلسوا حول جهاز واحد واضغط على منطقتك عندما تعرف العبارة المشتركة. ينبغي للآخرين أن يصرفوا أنظارهم أثناء تحققك من الإجابة.</p>
     <button type="button" class="btn-secondary" id="how-to-play-btn" style="margin-top:0.8rem;">طريقة اللعب</button>
@@ -899,6 +899,7 @@
       juzLabelHTML: function(i){ return '<span>الجزء ' + i + '</span>'; }
     });
 
+    settingsStore.restoreLists();
     syncMoreSettingsUI();
     dataReady = true;
     QuranPicker.stopLoadingAnimation();
@@ -1248,7 +1249,7 @@
     const activeTab = portionType === 'select' ? document.querySelector('.tab-btn.active').dataset.tab : null;
     if(activeTab === 'page'){
       const pages = QuranPicker.parsePageRange(document.getElementById('page-range').value);
-      if(pages === undefined){ showFieldError('page-range-error', 'النطاق غير صالح.'); return; }
+      if(pages === undefined){ showFieldError('page-range-error', 'نطاق غير صالح'); return; }
     }
 
     const playerCount = getPlayerCount();
@@ -1315,6 +1316,7 @@
       countdownTimerId: null
     };
 
+    settingsStore.save();
     pageHeader.hidden = true;
     settingsPanel.hidden = true;
     arena.hidden = false;
@@ -1526,7 +1528,7 @@
   // that not enough has been shown yet to identify the ayah uniquely.
   function raiseObjection(playerId){
     if(!game.objectionsEnabled || game.phase !== "answering") return;
-    if(playerId === game.activeBuzzerId) return;
+    if(playerId === game.activeBuzzerId || game.players[playerId].eliminatedThisRound) return;
 
     stopAnswerTimer();
     game.objectorId = playerId;
@@ -1609,7 +1611,7 @@
       // ayah's text - showing the same list again at round-end would just
       // be repeating it, so skip it here.
       game.skipAnswerReveal = true;
-      finishRound(objector.name + " اعترض اعتراضًا صحيحًا ويحصل على " + arabicPoints(awardedCount) + "!");
+      finishRound(objector.name + " اعترض اعتراضًا صحيحًا ويحصل على " + arabicPoints(awardedCount).replace("نقطتان", "نقطتين") + "!");
     }else{
       objector.score -= 1;
       buzzer.score += 1;
@@ -1734,7 +1736,7 @@
       let tapAction = null;
       if(game.phase === "revealing" && !player.eliminatedThisRound){
         tapAction = "buzz-zone";
-      }else if(game.phase === "answering" && game.objectionsEnabled && !game.objectionCooldownActive && player.id !== game.activeBuzzerId){
+      }else if(game.phase === "answering" && game.objectionsEnabled && !game.objectionCooldownActive && !player.eliminatedThisRound && player.id !== game.activeBuzzerId){
         tapAction = "raise-objection";
       }else if(game.phase === "objecting" && player.id === game.objectorId){
         tapAction = "finish-objecting";
@@ -2183,10 +2185,37 @@
 
   document.getElementById("start-game-btn").addEventListener("click", startGame);
 
+  // Remembers the settings of the last game for the next visit.
+  const settingsStore = QuranPicker.createSettingsStore('quranTester:commonphrase-competitive-ar', QuranPicker.PORTION_FIELDS.concat([
+    { key: 'playerCount', type: 'segment', id: 'player-count-toggle', attr: 'players' },
+    { key: 'groupMode', type: 'segment', id: 'group-mode-toggle', attr: 'mode' },
+    { key: 'playerName1', type: 'text', id: 'player-name-1' },
+    { key: 'playerName2', type: 'text', id: 'player-name-2' },
+    { key: 'playerName3', type: 'text', id: 'player-name-3' },
+    { key: 'playerName4', type: 'text', id: 'player-name-4' },
+    { key: 'startWords', type: 'text', id: 'start-words' },
+    { key: 'revealDelay', type: 'text', id: 'reveal-delay' },
+    { key: 'objectionTime', type: 'text', id: 'objection-time' },
+    { key: 'pointsToWin', type: 'text', id: 'points-to-win' },
+    { key: 'answerTime', type: 'text', id: 'answer-time' },
+    { key: 'eliminationTime', type: 'text', id: 'elimination-time-limit' },
+    { key: 'matchListCap', type: 'text', id: 'match-list-cap' },
+    { key: 'minWords', type: 'text', id: 'min-words' },
+    { key: 'maxWords', type: 'text', id: 'max-words' },
+    { key: 'minUnits', type: 'text', id: 'min-units' },
+    { key: 'maxUnits', type: 'text', id: 'max-units' },
+    { key: 'objections', type: 'checkbox', id: 'enable-objections' },
+    { key: 'penalizeEarlyBuzz', type: 'checkbox', id: 'penalize-early-buzz' }
+  ]));
+
   // ---------- Start ----------
+  settingsStore.restore();
   loadData().catch(function(){ /* status already set by loadData */ });
 
 })();
 </script>
+<div class="home-footer">
+    النص القرآني مأخوذ من <a href="https://tanzil.net/download/" target="_blank" rel="noopener">tanzil.net</a>.
+</div>
 </body>
 </html>

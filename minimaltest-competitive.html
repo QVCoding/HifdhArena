@@ -6,7 +6,7 @@
      theme choice doesn't flash the default gold theme first. -->
 <script>(function(){try{var t=localStorage.getItem('quranTester:theme');if(t&&t!=='gold')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Smallest Phrase Hifdh-Tester - Competitive</title>
+<title>Smallest Phrase Hifdh-Tester - One Device</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&amp;family=Spectral:wght@400;500;600&amp;display=swap" rel="stylesheet">
@@ -502,7 +502,7 @@
 <div id="app">
 
   <header id="page-header">
-    <h1>Smallest Phrase &mdash; Competitive</h1>
+    <h1>Smallest Phrase &mdash; One Device</h1>
     <p>A local, pass-the-phone buzzer game built on the same shortest-unique-phrase engine as the single-player Smallest Phrase Tester.</p>
     <p>Sit around one device. A word or two appears, then more are added one at a time &mdash; tap anywhere in your zone the moment you know the ayah.</p>
     <button type="button" class="btn-secondary" id="how-to-play-btn" style="margin-top:0.8rem;">How To Play</button>
@@ -517,7 +517,7 @@
         <br><br>
       However, if a player buzzes whilst the shown phrase is not yet unique (it comes more than once in the Qur'an), then what happens next depends on whether there are 2 players or more:
       <br><br>
-      <b>2 players:</b> The opponent may 'object' immediately by tapping their screen. They then have a few seconds to name at least 2 places where the shown phrase comes in the Qur'an. If they are successful, then they receive points equal to the number of ayaat they recited where the phrase appears. If the phrase shown was not unique, but the player who objected did not manage to recite at least 2 ayaat, then no one gets the point. If the objection was false (the phrase was indeed unique), then the one who objected loses, and the other wins a point.
+      <b>2 players:</b> The opponent may 'object' immediately by tapping their screen. They then have a few seconds to name at least 2 places where the shown phrase comes in the Qur'an. If they are successful, then they receive points equal to the number of ayaat they recited where the phrase appears. If the phrase shown was not unique, but the player who objected did not manage to recite at least 2 ayaat, then no one gets the point. If the objection was false (the phrase was indeed unique), then the one who objected loses a point, and the other wins a point.
       <br>
       <b>3 or 4 players:</b> The point is lost, and the player who buzzed early is eliminated from the next round.
         <br><br>
@@ -613,7 +613,7 @@
         <label for="enable-objections">Allow objections (2-player games only)</label>
         <span class="info-icon" data-tooltip="objections-tooltip">i</span>
         <div id="objections-tooltip" class="info-tooltip">
-          While a player is answering, the other player can tap anywhere in their own zone to object that not enough has been revealed to identify the ayah uniquely yet. They then get their own time limit to name at least two ayahs where the shown words occur. If they're right, they score points equal to how many times the phrase occurs in the selected portion. If the phrase turns out to already be unique, the objector loses a point and their opponent automatically wins the point instead.
+          While a player is answering, the other player can tap anywhere in their own zone to object that not enough has been revealed to identify the ayah uniquely yet. They then get their own time limit to name at least two ayahs where the shown words occur. If they're right, they score one point for each ayah they named. If the phrase turns out to already be unique, the objector loses a point and their opponent automatically wins the point instead.
         </div>
       </div>
       <div class="range-row" id="objection-time-row" style="margin-top:10px;">
@@ -674,7 +674,7 @@
         <label for="show-ayah-marker">Show ayah marker while revealing</label>
         <span class="info-icon" data-tooltip="ayah-marker-tooltip">i</span>
         <div id="ayah-marker-tooltip" class="info-tooltip">
-          If selected, the ayah marker (\u06DD) is shown at the end of ayahs within the revealed words.
+          If selected, the ayah marker (۝) is shown at the end of ayahs within the revealed words.
         </div>
       </div>
 
@@ -851,6 +851,7 @@
       surahLabelHTML: function(sura){ return '<span>' + sura.index + '. </span><span class="arabic-name" dir="rtl">' + sura.name + '</span>'; }
     });
 
+    settingsStore.restoreLists();
     syncMoreSettingsUI();
     dataReady = true;
     QuranPicker.stopLoadingAnimation();
@@ -1222,7 +1223,7 @@
     const activeTab = portionType === 'select' ? document.querySelector('.tab-btn.active').dataset.tab : null;
     if(activeTab === 'page'){
       const pages = QuranPicker.parsePageRange(document.getElementById('page-range').value);
-      if(pages === undefined){ showFieldError('page-range-error', 'Invalid range.'); return; }
+      if(pages === undefined){ showFieldError('page-range-error', 'Invalid range'); return; }
     }
 
     const playerCount = getPlayerCount();
@@ -1299,6 +1300,7 @@
       countdownTimerId: null
     };
 
+    settingsStore.save();
     pageHeader.hidden = true;
     settingsPanel.hidden = true;
     arena.hidden = false;
@@ -1589,7 +1591,7 @@
   // that not enough has been shown yet to identify the ayah uniquely.
   function raiseObjection(playerId){
     if(!game.objectionsEnabled || game.phase !== "answering") return;
-    if(playerId === game.activeBuzzerId) return;
+    if(playerId === game.activeBuzzerId || game.players[playerId].eliminatedThisRound) return;
 
     stopAnswerTimer();
     game.objectorId = playerId;
@@ -1759,6 +1761,9 @@
     stopEliminationCountdown();
     confirmingEndGame = false;
     game = null;
+    // The winner screen covers everything, so it has to go too.
+    fullscreenCheck.className = "";
+    fcInner.innerHTML = "";
     arena.hidden = true;
     settingsPanel.hidden = false;
     pageHeader.hidden = false;
@@ -1794,7 +1799,7 @@
       let tapAction = null;
       if(game.phase === "revealing" && !player.eliminatedThisRound){
         tapAction = "buzz-zone";
-      }else if(game.phase === "answering" && game.objectionsEnabled && !game.objectionCooldownActive && player.id !== game.activeBuzzerId){
+      }else if(game.phase === "answering" && game.objectionsEnabled && !game.objectionCooldownActive && !player.eliminatedThisRound && player.id !== game.activeBuzzerId){
         tapAction = "raise-objection";
       }else if(game.phase === "objecting" && player.id === game.objectorId){
         tapAction = "finish-objecting";
@@ -1980,9 +1985,9 @@
     if(occ && occ.totalCount > 1){
       let html = '<div class="zone-answer">';
       if(occ.totalCount > game.matchListCap){
-        html += '<div class="buzz-status-note">Woah, comes ' + occ.totalCount + ' times, very not unique.</div>';
+        html += '<div class="buzz-status-note" dir="ltr">Woah, comes ' + occ.totalCount + ' times, very not unique.</div>';
       }else{
-        html += '<div class="buzz-status-note">This phrase wasn\u2019t unique yet when it was checked \u2014 it matched ' + occ.totalCount + ' place' + (occ.totalCount === 1 ? '' : 's') + ':</div>';
+        html += '<div class="buzz-status-note" dir="ltr">This phrase wasn\u2019t unique yet when it was checked \u2014 it matched ' + occ.totalCount + ' place' + (occ.totalCount === 1 ? '' : 's') + ':</div>';
         occ.matches.forEach(function(m){ html += buildMatchAnswerHTML(m); });
       }
       html += '</div>';
@@ -1999,7 +2004,7 @@
     let html = '<div class="buzz-status-note">This phrase occurs ' + occ.totalCount + ' time' + (occ.totalCount === 1 ? '' : 's') + ' in the selected portion.</div>';
 
     if(occ.totalCount > game.matchListCap){
-      html += '<div class="buzz-status-note">Woah, very not unique \u2014 too many to list. Use the buttons to set how many different ayahs you actually named out loud:</div>';
+      html += '<div class="buzz-status-note" dir="ltr">Woah, very not unique \u2014 too many to list. Use the buttons to set how many different ayahs you actually named out loud:</div>';
       html += '<div class="count-stepper">';
       html += '<button type="button" class="btn-secondary" data-action="objection-count-step" data-step="-10">\u221210</button>';
       html += '<button type="button" class="btn-secondary" data-action="objection-count-step" data-step="-1">\u22121</button>';
@@ -2268,10 +2273,35 @@
 
   document.getElementById("start-game-btn").addEventListener("click", startGame);
 
+  // Remembers the settings of the last game for the next visit.
+  const settingsStore = QuranPicker.createSettingsStore('quranTester:minimaltest-competitive', QuranPicker.PORTION_FIELDS.concat([
+    { key: 'playerCount', type: 'segment', id: 'player-count-toggle', attr: 'players' },
+    { key: 'playerName1', type: 'text', id: 'player-name-1' },
+    { key: 'playerName2', type: 'text', id: 'player-name-2' },
+    { key: 'playerName3', type: 'text', id: 'player-name-3' },
+    { key: 'playerName4', type: 'text', id: 'player-name-4' },
+    { key: 'startWords', type: 'text', id: 'start-words' },
+    { key: 'revealDelay', type: 'text', id: 'reveal-delay' },
+    { key: 'objectionTime', type: 'text', id: 'objection-time' },
+    { key: 'pointsToWin', type: 'text', id: 'points-to-win' },
+    { key: 'answerTime', type: 'text', id: 'answer-time' },
+    { key: 'eliminationTime', type: 'text', id: 'elimination-time-limit' },
+    { key: 'matchListCap', type: 'text', id: 'match-list-cap' },
+    { key: 'objections', type: 'checkbox', id: 'enable-objections' },
+    { key: 'penalizeEarlyBuzz', type: 'checkbox', id: 'penalize-early-buzz' },
+    { key: 'singleVerseOnly', type: 'checkbox', id: 'single-verse-only' },
+    { key: 'startOfAyah', type: 'checkbox', id: 'start-of-ayah' },
+    { key: 'showAyahMarker', type: 'checkbox', id: 'show-ayah-marker' }
+  ]));
+
   // ---------- Start ----------
+  settingsStore.restore();
   loadData().catch(function(){ /* status already set by loadData */ });
 
 })();
 </script>
+<div class="home-footer">
+    Qur'an text from <a href="https://tanzil.net/download/" target="_blank" rel="noopener">tanzil.net</a>
+</div>
 </body>
 </html>

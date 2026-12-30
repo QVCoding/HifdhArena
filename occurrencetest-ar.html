@@ -283,7 +283,7 @@
                             <label for="surah-select-all">تحديد كل السور</label>
                         </div>
                         <div class="checkbox-list" id="surah-list">
-                            <div class="list-loading">جارٍ تحميل بيانات القرآن<span class="loading-dots">.</span></div>
+                            <div class="loading-text list-loading">جارٍ تحميل بيانات القرآن<span class="loading-dots">.</span></div>
                         </div>
                     </div>
 
@@ -293,13 +293,13 @@
                             <label for="juz-select-all">تحديد كل الأجزاء</label>
                         </div>
                         <div class="checkbox-list" id="juz-list">
-                            <div class="list-loading">جارٍ تحميل بيانات القرآن<span class="loading-dots">.</span></div>
+                            <div class="loading-text list-loading">جارٍ تحميل بيانات القرآن<span class="loading-dots">.</span></div>
                         </div>
                     </div>
 
                     <div class="tab-panel" id="tab-page">
                         <label for="page-range">نطاقات الصفحات (مفصولة بفواصل، مثال: "1-100" أو "1-100، 150-200"):</label>
-                        <input type="text" id="page-range" placeholder="مثال: 1-100، 150-200، 300">
+                        <input type="text" id="page-range" placeholder="مثال: 1-100، 150-200">
                         <div class="field-error" id="page-range-error">نطاق غير صالح</div>
                     </div>
                 </div>
@@ -328,9 +328,9 @@
             </div>
 
             <div class="button-group">
-                <button id="new-question-btn" class="btn-primary" onclick="startNewQuestion()" disabled>سؤال جديد</button>
-                <span id="new-question-loading">جارٍ تحميل بيانات القرآن<span class="loading-dots">.</span></span>
-                <button id="change-settings-btn" class="btn-success" onclick="showSettings()" style="display: none;">تغيير الإعدادات</button>
+                <button id="new-question-btn" class="btn-primary" onclick="startNewQuestion()">سؤال جديد</button>
+                <span id="new-question-loading" class="loading-text">جارٍ تحميل بيانات القرآن<span class="loading-dots">.</span></span>
+                <button id="change-settings-btn" onclick="showSettings()" style="display: none;">تغيير الإعدادات</button>
             </div>
 
             <div id="error-message" class="error"></div>
@@ -340,7 +340,7 @@
                 <div id="phrase-display" class="phrase-display"></div>
                 
                 <div class="button-group">
-                    <button id="reveal-btn" class="btn-primary" onclick="revealAnswer()">إظهار الإجابة</button>
+                    <button id="reveal-btn" class="btn-success" onclick="revealAnswer()">إظهار الإجابة</button>
                     <button id="next-question-btn" class="btn-primary" onclick="startNewQuestion()" style="display: none;">سؤال جديد</button>
                 </div>
 
@@ -358,10 +358,24 @@
         let quranWords = [];
         let metadata = null;
         let currentQuestion = null;
+        let dataReady = false;
+        let dataLoadFailed = false;
+        let pendingQuestionRequested = false;
+
+        // Remembers the settings of the last test for the next visit.
+        const settingsStore = QuranPicker.createSettingsStore('quranTester:occurrencetest-ar', QuranPicker.PORTION_FIELDS.concat([
+            { key: 'minOccurrences', type: 'text', id: 'min-occurrences' },
+            { key: 'maxOccurrences', type: 'text', id: 'max-occurrences' },
+            { key: 'typeNth', type: 'checkbox', id: 'q-type-nth' },
+            { key: 'typeCount', type: 'checkbox', id: 'q-type-count' },
+            { key: 'typeSurah', type: 'checkbox', id: 'q-type-surah' },
+            { key: 'typeJuz', type: 'checkbox', id: 'q-type-juz' }
+        ]));
 
         // Load CSV file
         async function loadCSV() {
             const response = await fetch('quran_words.csv');
+            if (!response.ok) throw new Error('Could not fetch quran_words.csv (HTTP ' + response.status + ')');
             const text = await response.text();
             const lines = text.trim().split('\n');
             
@@ -415,6 +429,8 @@
                     if (occurrenceTooltip) occurrenceTooltip.classList.remove('show');
                 }
             });
+
+            settingsStore.restore();
         }
 
         // Loads the Quran data in the background. The settings screen is already visible
@@ -424,12 +440,26 @@
             try {
                 await loadCSV();
                 await loadXML();
+                // The portion picker filters by these.
+                quranWords.forEach(word => {
+                    word.juz = QuranPicker.findJuz(metadata, word.sura, word.aya);
+                    word.page = QuranPicker.findPage(metadata, word.sura, word.aya);
+                });
                 populateSurahAndJuzLists();
+                settingsStore.restoreLists();
+                dataReady = true;
 
                 QuranPicker.stopLoadingAnimation();
                 document.getElementById('new-question-btn').disabled = false;
                 document.getElementById('new-question-loading').style.display = 'none';
+
+                if (pendingQuestionRequested) {
+                    pendingQuestionRequested = false;
+                    startNewQuestion();
+                }
             } catch (error) {
+                dataLoadFailed = true;
+                document.getElementById('new-question-btn').disabled = false;
                 QuranPicker.stopLoadingAnimation();
                 const message = 'تعذّر تحميل بيانات القرآن. يُرجى إعادة تحميل الصفحة.';
                 document.querySelectorAll('.loading-text').forEach(el => {
@@ -559,21 +589,37 @@
             return Array.from(juzs);
         }
 
+        // For the "does it appear in..." questions: decides Yes or No first (half
+        // and half), then picks a surah/juz to match. If the portion only allows
+        // one of the two answers, that one is used.
+        function pickPlace(places, placesWithPhrase) {
+            const yes = places.filter(p => placesWithPhrase.has(p));
+            const no = places.filter(p => !placesWithPhrase.has(p));
+            let from = Math.random() < 0.5 ? yes : no;
+            if (from.length === 0) from = (from === yes) ? no : yes;
+            return from[Math.floor(Math.random() * from.length)];
+        }
+
+        // When only part of a surah/juz was chosen, the question has to say so:
+        // the phrase may well come in the part that was left out.
+        function portionNote(filteredWords, isInPlace) {
+            if (filteredWords.filter(isInPlace).length === quranWords.filter(isInPlace).length) return '';
+            const tab = document.querySelector('.tab-btn.active').dataset.tab;
+            return { page: ' ضمن الصفحات التي اخترتها', juz: ' ضمن الأجزاء التي اخترتها', surah: ' ضمن السور التي اخترتها' }[tab];
+        }
+
         // Generate a question
         function generateQuestion(phraseData, filteredWords, enabledTypes) {
             const occurrences = phraseData.occurrences;
-            const availableTypes = [...enabledTypes];
             
             // Filter out question types that don't make sense
             const uniqueSurahs = getUniqueSurahsInPortion(filteredWords);
             const uniqueJuzs = getUniqueJuzsInPortion(filteredWords);
             
-            if (uniqueSurahs.length <= 1) {
-                availableTypes.splice(availableTypes.indexOf('surah'), 1);
-            }
-            if (uniqueJuzs.length <= 1) {
-                availableTypes.splice(availableTypes.indexOf('juz'), 1);
-            }
+            const availableTypes = enabledTypes.filter(type =>
+                !(type === 'surah' && uniqueSurahs.length <= 1) &&
+                !(type === 'juz' && uniqueJuzs.length <= 1)
+            );
             
             if (availableTypes.length === 0) {
                 return null;
@@ -601,23 +647,22 @@
                     };
                 
                 case 'surah':
-                    // Pick a random surah from the portion
-                    const randomSurah = uniqueSurahs[Math.floor(Math.random() * uniqueSurahs.length)];
+                    const randomSurah = pickPlace(uniqueSurahs, new Set(occurrences.map(occ => occ.words[0].sura)));
                     const surahName = metadata.suras.find(s => s.index === randomSurah).name;
                     const inSurah = occurrences.some(occ => occ.words[0].sura === randomSurah);
                     return {
                         type: 'surah',
-                        question: `هل تظهر هذه العبارة في سورة ${surahName}؟`,
+                        question: `هل تظهر هذه العبارة في سورة ${surahName}${portionNote(filteredWords, w => w.sura === randomSurah)}؟`,
                         answer: inSurah,
                         filterSurah: randomSurah
                     };
                 
                 case 'juz':
-                    const randomJuz = uniqueJuzs[Math.floor(Math.random() * uniqueJuzs.length)];
+                    const randomJuz = pickPlace(uniqueJuzs, new Set(occurrences.map(occ => occ.words[0].juz)));
                     const inJuz = occurrences.some(occ => QuranPicker.findJuz(metadata, occ.words[0].sura, occ.words[0].aya) === randomJuz);
                     return {
                         type: 'juz',
-                        question: `هل تظهر هذه العبارة في الجزء ${randomJuz}؟`,
+                        question: `هل تظهر هذه العبارة في الجزء ${randomJuz}${portionNote(filteredWords, w => w.juz === randomJuz)}؟`,
                         answer: inJuz,
                         filterJuz: randomJuz
                     };
@@ -630,6 +675,20 @@
             const pageRangeError = document.getElementById('page-range-error');
             errorDiv.style.display = 'none';
             pageRangeError.style.display = 'none';
+
+            if (dataLoadFailed) {
+                errorDiv.textContent = 'تعذّر تحميل بيانات القرآن. يُرجى إعادة تحميل الصفحة.';
+                errorDiv.style.display = 'block';
+                return;
+            }
+            if (!dataReady) {
+                // Starts by itself once the data has loaded.
+                pendingQuestionRequested = true;
+                document.getElementById('new-question-btn').disabled = true;
+                document.getElementById('new-question-loading').style.display = 'inline';
+                QuranPicker.startLoadingAnimation();
+                return;
+            }
 
             // Validate the page range, but only if the page tab is actually the active selection.
             const portionType = document.querySelector('input[name="portion-type"]:checked').value;
@@ -647,6 +706,12 @@
             const minOccurrences = parseInt(document.getElementById('min-occurrences').value);
             const maxOccurrences = parseInt(document.getElementById('max-occurrences').value);
             
+            if (isNaN(minOccurrences) || isNaN(maxOccurrences)) {
+                errorDiv.textContent = 'يُرجى إدخال الحد الأدنى والحد الأقصى لعدد مرات التكرار.';
+                errorDiv.style.display = 'block';
+                return;
+            }
+
             if (minOccurrences < 1 || maxOccurrences < minOccurrences) {
                 errorDiv.textContent = 'نطاق تكرار غير صالح. يجب ألا يقل الحد الأدنى عن 1، وأن يكون الحد الأقصى أكبر من أو يساوي الحد الأدنى.';
                 errorDiv.style.display = 'block';
@@ -688,6 +753,8 @@
                 question: question,
                 filteredWords: filteredWords
             };
+
+            settingsStore.save();
 
             // Display question
             document.getElementById('question-display').textContent = question.question;
@@ -805,12 +872,18 @@
             const verseDiv = document.createElement('div');
             verseDiv.className = 'occurrence-verse';
             
-            const phraseText = occurrence.words.map(w => w.text).join(' ');
-            const verseText = verseWords.map(w => w.text).join(' ');
             
-            // Simple highlighting by replacing phrase text
-            const highlightedVerse = verseText.replace(phraseText, `<span class="phrase-highlight">${phraseText}</span>`);
-            verseDiv.innerHTML = highlightedVerse;
+            // Highlight by word position, not by text: the same phrase can come
+            // twice in one ayah, and a short word can also sit inside a longer one.
+            const firstNumber = firstWord.globalWordNumber;
+            const lastNumber = occurrence.words[occurrence.words.length - 1].globalWordNumber;
+            const joinWords = list => list.map(w => w.text).join(' ');
+            const before = joinWords(verseWords.filter(w => w.globalWordNumber < firstNumber));
+            const after = joinWords(verseWords.filter(w => w.globalWordNumber > lastNumber));
+            const highlight = document.createElement('span');
+            highlight.className = 'phrase-highlight';
+            highlight.textContent = joinWords(occurrence.words);
+            verseDiv.append(before ? before + ' ' : '', highlight, after ? ' ' + after : '');
             occDiv.appendChild(verseDiv);
 
             // Metadata
@@ -851,5 +924,8 @@
         // Initialize on page load
         window.addEventListener('DOMContentLoaded', init);
     </script>
+<div class="home-footer">
+    النص القرآني مأخوذ من <a href="https://tanzil.net/download/" target="_blank" rel="noopener">tanzil.net</a>.
+</div>
 </body>
 </html>

@@ -223,7 +223,7 @@
             </div>
 
             <div class="button-group">
-                <button class="btn-primary" id="new-question-btn" onclick="startNewQuestion()" disabled>سؤال جديد</button>
+                <button class="btn-primary" id="new-question-btn" onclick="startNewQuestion()">سؤال جديد</button>
                 <button class="btn-primary" id="new-question-btn-active" onclick="startNewQuestion()" style="display: none;">سؤال جديد</button>
                 <button class="btn-secondary" id="change-settings-btn" onclick="showSettings()" style="display: none;">تغيير الإعدادات</button>
                 <span id="new-question-loading" class="loading-text">جارٍ تحميل بيانات القرآن<span class="loading-dots">.</span></span>
@@ -394,6 +394,11 @@
         let currentQuestion = null;
         let wordStates = [];
 
+        // Remembers the settings of the last test for the next visit.
+        const settingsStore = QuranPicker.createSettingsStore('quranTester:irab', QuranPicker.PORTION_FIELDS.concat([
+            { key: 'hideIdentifyingWords', type: 'checkbox', id: 'hide-identifying-words' }
+        ]));
+
         function startNewQuestion() {
             if (dataLoadFailed) {
                 const errorDiv = document.getElementById('error-message');
@@ -439,6 +444,8 @@
                 irab: easyArr[idx],
                 revealed: false
             }));
+
+            settingsStore.save();
 
             document.getElementById('settings-panel').style.display = 'none';
             document.getElementById('change-settings-btn').style.display = 'inline-block';
@@ -546,6 +553,7 @@
         function wireStaticUI() {
             QuranPicker.wireCorePickerUI({ portionTypeName: 'portion-type' });
             QuranPicker.wireSideMenu('irab', 'ar');
+            settingsStore.restore();
         }
 
         async function loadData() {
@@ -554,6 +562,7 @@
                 await Promise.all([loadXML(), loadMarkaz()]);
                 buildAyahList();
                 populateSurahAndJuzLists();
+                settingsStore.restoreLists();
 
                 dataReady = true;
                 QuranPicker.stopLoadingAnimation();

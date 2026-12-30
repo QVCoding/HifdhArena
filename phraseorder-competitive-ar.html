@@ -1,0 +1,164 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><script>(function(){try{var t=localStorage.getItem('quranTester:theme');if(t&&t!=='gold')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>أيّهما يأتي أولًا؟ — جهاز واحد</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&amp;family=Spectral:wght@400;500;600&amp;display=swap" rel="stylesheet"><link rel="stylesheet" href="styles.css"><style>
+/* Only this game's layout; colours, fonts, inputs, buttons and picker use styles.css. */
+[hidden]{display:none!important}
+body{font-family:var(--quran-font);padding:1.5rem 1.1rem 3rem}
+#setup{max-width:700px;margin:auto}
+#page-header{margin-bottom:1.5rem;border-bottom:1px solid var(--border);padding-bottom:1.1rem}
+h1{font-size:1.6rem;margin-bottom:.6rem}
+h2{font-size:1.1rem;margin-bottom:.9rem}
+.field{margin-bottom:1.3rem}.field:last-child{margin-bottom:0}
+.player-name-field{display:flex;align-items:center;gap:.6rem;margin-bottom:.6rem}
+.player-name-field label{margin:0;white-space:nowrap}.player-name-field input{min-width:0;flex:1}
+input[type=number]{width:5.5rem}input.wide{width:100%}
+#status{color:var(--text-muted);margin:1rem 0}
+body.game-active{padding:0;overflow:hidden}
+body.game-active .side-menu-toggle,body.game-active .side-menu-overlay,body.game-active .side-menu-panel{display:none!important}
+#arena{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);background:var(--bg);z-index:1000}
+.side{min-height:0;display:flex;flex-direction:column;padding:10px;gap:6px}
+.top{transform:rotate(180deg)}
+/* Players can touch the screen at the same moment: don't let that zoom, scroll or select text. */
+#arena,#arena *{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+/* Each player has their own score and clock facing them; the buttons are shared, in the middle. */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;height:2.6rem;flex:none;padding:0 4px}
+.bar header{font-weight:600;line-height:1.2;min-width:0;flex:0 1 auto;max-width:55%}
+.bar .name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .now{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0;flex:1 1 0}
+.clock{font-size:1.7rem;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;color:var(--accent)}
+.clock:empty,.message:empty{display:none}
+#middle{display:grid;grid-template-columns:6.4rem minmax(0,1fr) 6.4rem;align-items:center;gap:6px;padding:4px 10px;height:3.4rem;box-sizing:border-box;background:var(--panel-alt);border-top:2px solid var(--accent);border-bottom:2px solid var(--accent)}
+#middle button{height:100%;font-size:.85rem;line-height:1.2;padding:2px 8px;box-sizing:border-box}
+#next{grid-column:2;justify-self:center;min-width:8rem}
+#end{grid-column:3;font-size:.8rem!important;white-space:normal}
+#end.confirming{border-color:var(--danger);color:var(--danger)}
+#middle.finished{display:flex;justify-content:center;gap:10px}#middle.finished button{padding:4px 16px}
+.winner{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0;text-align:center}
+.winner-title{font-size:1.5rem;line-height:1.25;font-weight:700;color:var(--accent);overflow-wrap:anywhere}
+.winner-score{font-size:.95rem;overflow-wrap:anywhere}
+.side.won{background:var(--accent-soft)}
+.message{text-align:end;margin:0;min-width:0;line-height:1.25;max-height:2.5em;overflow:hidden;overflow-wrap:anywhere;font-size:clamp(14px,3.4vw,18px);font-weight:600}
+.choices{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;direction:ltr}
+.choice{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;min-width:0;gap:4px}
+.choice button{width:100%;height:100%;font-family:var(--quran-font);font-size:clamp(20px,5vw,34px);line-height:1.8;white-space:normal;overflow:hidden;padding:6px 8px;border-width:2px}
+.choice button span{display:block}
+.choice button:disabled{opacity:1}
+/* A phone keeps the last tapped button "hovered", which looked like a hint in the next round. */
+.choice button:hover:not(.correct):not(.wrong){border-color:var(--border);color:var(--text)}
+.choice .correct{border-color:var(--success);background:var(--success);color:var(--success-text)}
+.choice .wrong{border-color:var(--danger);background:var(--danger-bg);color:var(--danger)}
+.location{height:3.3rem;font-size:clamp(11px,2.8vw,14px);text-align:center;line-height:1.3;direction:rtl;color:var(--text-muted)}
+.location .surah-name{display:block;font-family:var(--quran-font);font-size:1.15rem;line-height:1.6;font-weight:700;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.modal-overlay{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:1.2rem}
+.modal-box{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:1.4rem;max-width:480px;width:100%;max-height:80vh;overflow:auto;position:relative}
+.modal-close{position:absolute;top:.6rem;right:.8rem;background:none;border:none;font-size:1.6rem;line-height:1;color:var(--text-muted);padding:.2rem .4rem}
+@media(max-height:600px){.side{padding:4px 6px;gap:3px}.bar{height:2.3rem}#middle{height:3rem;padding:2px 6px}#end{font-size:.75rem!important}.location{height:2.7rem}.location .surah-name{font-size:1rem;line-height:1.5}.winner{gap:3px;padding:0}.winner-title{font-size:1.2rem}}
+@media(max-width:350px){#middle{grid-template-columns:5.3rem minmax(0,1fr) 5.3rem}.location{height:3.6rem}.location .surah-name{font-size:.9rem}}
+</style></head><body><main id="setup"><header id="page-header"><h1>أيّهما يأتي أولًا؟</h1><button type="button" class="btn-secondary" id="how-to-play-btn">طريقة اللعب</button></header>
+<section class="container"><h2>إعداد اللعبة</h2>
+    <div class="field">
+      <label><strong>اختر الجزء المراد اختباره:</strong></label>
+      <div style="margin-top: 10px;">
+        <input type="radio" id="entire-quran" name="portion-type" value="entire" checked>
+        <label for="entire-quran" style="display: inline; font-weight: normal;">القرآن كاملًا (الافتراضي)</label>
+      </div>
+      <div style="margin-top: 5px;">
+        <input type="radio" id="select-portion" name="portion-type" value="select">
+        <label for="select-portion" style="display: inline; font-weight: normal;">اختيار جزء محدد</label>
+      </div>
+    </div>
+
+    <div id="filter-options" class="filter-options-box" style="display: none;">
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-tab="surah">السورة</button>
+        <button type="button" class="tab-btn" data-tab="juz">الجزء</button>
+        <button type="button" class="tab-btn" data-tab="page">الصفحة</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-surah">
+        <div class="select-all-row">
+          <input type="checkbox" id="surah-select-all" checked>
+          <label for="surah-select-all">تحديد جميع السور</label>
+        </div>
+        <div class="checkbox-list" id="surah-list"><div class="list-loading">جارٍ تحميل بيانات القرآن<span class="loading-dots">.</span></div></div>
+      </div>
+
+      <div class="tab-panel" id="tab-juz">
+        <div class="select-all-row">
+          <input type="checkbox" id="juz-select-all" checked>
+          <label for="juz-select-all">تحديد جميع الأجزاء</label>
+        </div>
+        <div class="checkbox-list" id="juz-list"><div class="list-loading">جارٍ تحميل بيانات القرآن<span class="loading-dots">.</span></div></div>
+      </div>
+
+      <div class="tab-panel" id="tab-page">
+        <label for="page-range">نطاقات الصفحات</label>
+        <input type="text" class="wide" id="page-range" placeholder="مثال: 1-100، 150-200">
+        <p class="field-help">نطاقات صفحات مفصولة بفواصل (1-604). اترك الحقل فارغًا لتضمين جميع الصفحات.</p>
+        <p class="field-error" id="page-range-error"></p>
+      </div>
+    </div>
+
+<div class="field"><label>اللاعبان</label><div class="player-name-field"><label for="name0">اللاعب 1</label><input type="text" id="name0" maxlength="24" value="اللاعب 1"></div><div class="player-name-field"><label for="name1">اللاعب 2</label><input type="text" id="name1" maxlength="24" value="اللاعب 2"></div></div>
+<div class="field"><label for="target">النقاط المطلوبة للفوز</label><input id="target" type="number" min="1" max="100" value="10" required></div>
+<div class="field"><label for="round-time">مدة الجولة (بالثواني)</label><input id="round-time" type="number" min="1" max="300" value="10" required></div>
+<p id="status" role="status">جارٍ تحميل البيانات…</p><button type="button" class="btn-primary" id="start" disabled>ابدأ اللعبة</button></section></main>
+<div id="how-to-play-modal" class="modal-overlay" hidden><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="help-title"><button type="button" class="modal-close" id="how-to-play-close" aria-label="إغلاق">&times;</button><h2 id="help-title">طريقة اللعب</h2><p>اجلسا متقابلين عند طرفي الجهاز. اضغط على العبارة التي تأتي أولًا في القرآن. أول ضغطة تحسم الجولة: الإجابة الصحيحة تكسبك نقطة، والخاطئة تمنح منافسك نقطة. وإذا انتهى الوقت فلا نقاط لأحد. يفوز أول من يبلغ عدد النقاط المطلوب.</p><p>لا تتكرر العبارتان معًا في اللعبة الواحدة. وإذا كان الجزء المختار صغيرًا ونفدت عباراته، فاز صاحب النقاط الأعلى.</p></div></div>
+<div id="arena" hidden><section class="side top" data-player="0"><div class="bar"><header><span class="name"></span><span class="score"></span></header><div class="now"><p class="message" aria-live="polite"></p><span class="clock"></span></div></div><div class="winner" hidden><div class="winner-title"></div><div class="winner-score"></div></div><div class="choices"><div class="choice"><button type="button" data-choice="0" dir="rtl" disabled><span></span></button><div class="location" data-reference="0"></div></div><div class="choice"><button type="button" data-choice="1" dir="rtl" disabled><span></span></button><div class="location" data-reference="1"></div></div></div></section><div id="middle"><button type="button" class="btn-primary" id="next" hidden>الجولة التالية</button><button type="button" class="btn-secondary" id="end">إنهاء اللعبة</button><button type="button" class="btn-primary" id="play-again" hidden>العب مجددًا</button><button type="button" class="btn-secondary" id="change-settings" hidden>تغيير الإعدادات</button></div><section class="side" data-player="1"><div class="bar"><header><span class="name"></span><span class="score"></span></header><div class="now"><p class="message" aria-live="polite"></p><span class="clock"></span></div></div><div class="winner" hidden><div class="winner-title"></div><div class="winner-score"></div></div><div class="choices"><div class="choice"><button type="button" data-choice="0" dir="rtl" disabled><span></span></button><div class="location" data-reference="0"></div></div><div class="choice"><button type="button" data-choice="1" dir="rtl" disabled><span></span></button><div class="location" data-reference="1"></div></div></div></section></div><script src="quran-picker.js"></script><script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id),all=s=>document.querySelectorAll(s);
+const t={ready:'جاهز',error:'تعذّر تحميل البيانات. حدّث الصفحة للمحاولة مجددًا.',empty:'اختر نطاقًا يحتوي على عبارتين فريدتين غير متداخلتين.',end:'إنهاء اللعبة',confirmEnd:'اضغط مجددًا للإنهاء',timeout:'انتهى الوقت — لا نقاط',point:'النقطة لـ',count:'استعدّ'};
+let words=[],keys=[],index=new Map(),pool=[],pair=[],scores=[0,0],names=[],target=10,roundSeconds=10,phase='setup',timer=null,deadline=0,used=new Set(),metadata=null,finishedAt=0,confirming=false,confirmingAt=0,confirmTimer=null;
+// Use the same initial-shaddah comparison rule as Minimal Test.
+const normalize=s=>s.length>=2&&s.charCodeAt(1)===0x651?s[0]+s.slice(2):s;
+function minimal(start){let candidates=index.get(keys[start]).slice(),length=1;while(candidates.length>1){if(start+length>=words.length)return null;const key=words[start+length].text;candidates=candidates.filter(i=>words[i+length]?.text===key);length++;}return candidates.length===1?{start,end:start+length-1,text:words.slice(start,start+length).map(w=>w.text).join(' ')}:null;}
+function overlap(a,b){return a.start<=b.end&&b.start<=a.end;}
+function draw(){for(let tries=0;tries<1000;tries++){const a=pool[Math.floor(Math.random()*pool.length)],b=pool[Math.floor(Math.random()*pool.length)];if(overlap(a,b))continue;const key=[a.start,b.start].sort((x,y)=>x-y).join(':');if(used.has(key))continue;used.add(key);return Math.random()<.5?[a,b]:[b,a];}for(const a of pool)for(const b of pool){const key=[a.start,b.start].sort((x,y)=>x-y).join(':');if(!overlap(a,b)&&!used.has(key)){used.add(key);return Math.random()<.5?[a,b]:[b,a];}}return null;}
+// Keeps a name's own direction inside a sentence of the other direction.
+function iso(n){return '\u2068'+n+'\u2069';}
+function message(s){document.querySelectorAll('.message').forEach(e=>e.textContent=s);}
+function headers(){all('.side').forEach((e,i)=>{e.querySelector('.name').textContent=names[i];e.querySelector('.score').textContent='\u2066'+scores[i]+' / '+target+'\u2069';});}
+function clock(s){all('.clock').forEach(e=>e.textContent=s);}
+function showNext(on){$('next').hidden=!on;}
+function showFinished(on){$('middle').classList.toggle('finished',on);$('end').hidden=on;$('play-again').hidden=$('change-settings').hidden=!on;if(on)showNext(false);}
+// Shrinks long phrases until they fit, as scrolling a phrase would count as choosing it.
+function fit(){const list=[...all('[data-choice]')];list.forEach(b=>b.style.fontSize='');if($('arena').hidden)return;let size=parseFloat(getComputedStyle(list[0]).fontSize);const tooBig=()=>list.some(b=>{const c=getComputedStyle(b);return b.firstChild.offsetHeight>b.clientHeight-parseFloat(c.paddingTop)-parseFloat(c.paddingBottom)||b.firstChild.scrollWidth>b.firstChild.clientWidth;});while(size>9&&tooBig()){size--;list.forEach(b=>b.style.fontSize=size+'px');}}
+function buttons(enabled){document.querySelectorAll('[data-choice]').forEach(b=>b.disabled=!enabled);}
+function location(e,p){const first=words[p.start],last=words[p.end],name=n=>metadata.suras.find(s=>s.index===n).name;e.textContent='';const title=document.createElement('span');title.className='surah-name';title.dir='rtl';[first.sura,last.sura].filter((n,i,a)=>a.indexOf(n)===i).forEach((n,i)=>{if(i)title.append(' – ');const b=document.createElement('bdi');b.dir='rtl';b.lang='ar';b.textContent=name(n);title.append(b);});e.append(title,first.sura+':'+first.aya+(first.sura!==last.sura||first.aya!==last.aya?' – '+last.sura+':'+last.aya:'')+' · '+(first.page===last.page?'الصفحة '+first.page:'الصفحات '+first.page+'–'+last.page));}
+// The winner screen, shown to both players. The last round's answer stays underneath.
+function finish(){phase='finished';finishedAt=performance.now();cancelEnd();clock('');showFinished(true);const draw=scores[0]===scores[1],best=scores[0]>scores[1]?0:1;all('.side').forEach((e,i)=>{e.classList.toggle('won',!draw&&i===best);e.querySelector('.bar').hidden=true;e.querySelector('.winner').hidden=false;e.querySelector('.winner-title').textContent=draw?'تعادل!':'🏆 فاز '+iso(names[best])+'!';e.querySelector('.winner-score').textContent=iso(names[0])+' '+scores[0]+' – '+scores[1]+' '+iso(names[1]);});fit();}
+function settle(player,choice){if(phase!=='live')return;if(player!==null&&performance.now()>=deadline){player=null;choice=null;}phase='reveal';clearInterval(timer);buttons(false);const correct=pair[0].start<pair[1].start?0:1;let winner=null;if(player!==null){winner=choice===correct?player:1-player;scores[winner]++;}headers();message(winner===null?t.timeout:t.point+iso(names[winner]));document.querySelectorAll('[data-choice]').forEach(b=>{const c=Number(b.dataset.choice);const side=Number(b.closest('.side').dataset.player);b.classList.toggle('correct',c===correct&&(winner===null||side===winner));b.classList.toggle('wrong',side===player&&c===choice&&c!==correct);});document.querySelectorAll('.location').forEach(e=>location(e,pair[Number(e.dataset.reference)]));clock('');if(winner!==null&&scores[winner]>=target)finish();else showNext(true);}
+function round(){clearInterval(timer);const nextPair=draw();if(!nextPair){finish();return;}pair=nextPair;phase='countdown';showNext(false);buttons(false);document.querySelectorAll('.location').forEach(e=>e.textContent='');document.querySelectorAll('[data-choice]').forEach(b=>{b.classList.remove('correct','wrong');b.firstChild.textContent='';});message(t.count);deadline=performance.now()+3000;timer=setInterval(()=>{const left=deadline-performance.now();clock(String(Math.max(1,Math.ceil(left/1000))));if(left<=0){clearInterval(timer);document.querySelectorAll('[data-choice]').forEach(b=>b.firstChild.textContent=pair[Number(b.dataset.choice)].text);fit();phase='live';message('');buttons(true);deadline=performance.now()+roundSeconds*1000;clock(String(roundSeconds));timer=setInterval(()=>{const remaining=deadline-performance.now();clock(String(Math.max(0,Math.ceil(remaining/1000))));if(remaining<=0)settle(null,null);},50);}},50);}
+// A new game with the same players and settings.
+function newGame(){scores=[0,0];used.clear();cancelEnd();showFinished(false);headers();all('.side').forEach(e=>{e.classList.remove('won');e.querySelector('.bar').hidden=false;e.querySelector('.winner').hidden=true;});round();}
+function cancelEnd(){clearTimeout(confirmTimer);confirming=false;$('end').textContent=t.end;$('end').classList.remove('confirming');}
+// Two taps, as in the other one-device games; a quick double tap doesn't count.
+function requestEnd(){if(confirming){if(performance.now()-confirmingAt>400)stop();return;}confirming=true;confirmingAt=performance.now();$('end').textContent=t.confirmEnd;$('end').classList.add('confirming');confirmTimer=setTimeout(cancelEnd,4000);}
+function stop(){clearInterval(timer);cancelEnd();phase='setup';$('status').textContent=t.ready;$('arena').hidden=true;$('setup').hidden=false;document.body.classList.remove('game-active');exitFullscreenIfActive();}
+function requestFullscreenIfPossible(){const el=document.documentElement,fn=el.requestFullscreen||el.webkitRequestFullscreen||el.msRequestFullscreen;if(fn){try{const result=fn.call(el);if(result?.catch)result.catch(()=>{});}catch(e){}}}
+function exitFullscreenIfActive(){if(!(document.fullscreenElement||document.webkitFullscreenElement||document.msFullscreenElement))return;const fn=document.exitFullscreen||document.webkitExitFullscreen||document.msExitFullscreen;if(fn){try{const result=fn.call(document);if(result?.catch)result.catch(()=>{});}catch(e){}}}
+const help=$('how-to-play-modal');
+function closeHelp(){help.hidden=true;$('how-to-play-btn').focus();}
+$('how-to-play-btn').onclick=()=>{help.hidden=false;$('how-to-play-close').focus();};
+$('how-to-play-close').onclick=closeHelp;
+help.onclick=e=>{if(e.target===help)closeHelp();};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!help.hidden)closeHelp();});
+$('end').onclick=requestEnd;
+$('next').onclick=()=>{if(phase==='reveal'){cancelEnd();round();}};
+// The short wait stops a late tap from landing on these buttons.
+const afterFinish=fn=>()=>{if(phase==='finished'&&performance.now()-finishedAt>800)fn();};
+$('play-again').onclick=afterFinish(newGame);$('change-settings').onclick=afterFinish(stop);
+window.addEventListener('resize',fit);if(document.fonts)document.fonts.addEventListener?.('loadingdone',fit);
+document.querySelectorAll('[data-choice]').forEach(b=>b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();if(performance.now()>=deadline&&phase==='live')settle(null,null);else settle(Number(b.closest('.side').dataset.player),Number(b.dataset.choice));}));
+document.querySelectorAll('[data-choice]').forEach(b=>b.addEventListener('click',e=>{if(e.detail===0)settle(Number(b.closest('.side').dataset.player),Number(b.dataset.choice));}));
+$('start').onclick=()=>{const n=Number($('target').value),seconds=Number($('round-time').value);if(!Number.isInteger(seconds)||seconds<1||seconds>300){$('round-time').reportValidity();return;}if(!Number.isInteger(n)||n<1||n>100){$('target').reportValidity();return;}const selected=QuranPicker.getFilteredByPortion(words,{portionTypeName:'portion-type'}),allowed=new Set(selected.map(w=>w.globalWordNumber));pool=[];for(let i=0;i<words.length;i++){if(!allowed.has(words[i].globalWordNumber))continue;const p=minimal(i);if(p&&words.slice(p.start,p.end+1).every(w=>allowed.has(w.globalWordNumber)))pool.push(p);}if(pool.length<2||!pool.some(a=>pool.some(b=>!overlap(a,b)))){$('status').textContent=t.empty;return;}settingsStore.save();requestFullscreenIfPossible();document.body.classList.add('game-active');roundSeconds=seconds;target=n;names=[$('name0').value.trim()||'اللاعب 1',$('name1').value.trim()||'اللاعب 2'];$('setup').hidden=true;$('arena').hidden=false;newGame();};
+QuranPicker.wireCorePickerUI({portionTypeName:'portion-type'});QuranPicker.wireSideMenu('phraseorder-competitive','ar');
+// Remembers the settings of the last game for the next visit.
+const settingsStore=QuranPicker.createSettingsStore('quranTester:phraseorder-competitive-ar',QuranPicker.PORTION_FIELDS.concat(['name0','name1','target','round-time'].map(id=>({key:id,type:'text',id}))));
+settingsStore.restore();
+(async()=>{try{const response=await fetch('quran_words.csv');if(!response.ok)throw Error(response.status);words=(await response.text()).trim().split('\n').map(line=>{const p=line.replace(/\r$/,'').split(',');return {globalWordNumber:Number(p[0]),sura:Number(p[1]),aya:Number(p[2]),wordInAya:Number(p[3]),text:p.slice(4).join(',')};});metadata=await QuranPicker.loadMetadataXML('app_quran_metadata.xml');words.forEach((w,i)=>{w.juz=QuranPicker.findJuz(metadata,w.sura,w.aya);w.page=QuranPicker.findPage(metadata,w.sura,w.aya);keys[i]=normalize(w.text);if(!index.has(keys[i]))index.set(keys[i],[]);index.get(keys[i]).push(i);});QuranPicker.populateSurahAndJuzLists(metadata,{juzLabelHTML:n=>'<span>'+ 'الجزء '+n+'</span>'});settingsStore.restoreLists();$('status').textContent=t.ready;$('start').disabled=false;}catch(e){console.error(e);$('status').textContent=t.error;}})();
+})();
+
+</script><div class="home-footer">
+    النص القرآني مأخوذ من <a href="https://tanzil.net/download/" target="_blank" rel="noopener">tanzil.net</a>.
+</div>
+</body></html>

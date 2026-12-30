@@ -101,6 +101,8 @@
   .btn:hover{border-color:var(--accent);}
   .btn-primary{background:var(--accent);color:#1a1408;border-color:var(--accent);font-weight:600;}
   .btn-primary:hover{filter:brightness(1.08);}
+  .btn-success{background:var(--success);color:var(--success-text);border-color:var(--success);font-weight:600;}
+  .btn-success:hover{filter:brightness(1.08);}
   .btn:disabled{opacity:0.5;cursor:not-allowed;}
   .btn-row{display:flex;gap:0.75rem;flex-wrap:wrap;align-items:center;margin-top:1.5rem;}
   #quiz-panel .btn-row{justify-content:center;}
@@ -261,8 +263,8 @@
   <div id="top-actions" hidden>
     <p class="quiz-meta" id="pool-count-info"></p>
     <div class="top-actions-buttons">
-      <button type="button" class="btn" id="change-settings">Change settings</button>
-      <button type="button" class="btn btn-primary" id="new-question-top" hidden>New question</button>
+      <button type="button" class="btn btn-primary" id="new-question-top" hidden>New Question</button>
+      <button type="button" class="btn" id="change-settings">Change Settings</button>
     </div>
   </div>
 
@@ -369,8 +371,8 @@
       </div>
     </div>
     <div class="btn-row">
-      <button type="button" class="btn btn-primary" id="reveal-answer">Reveal answer</button>
-      <button type="button" class="btn btn-primary" id="new-question" hidden>New question</button>
+      <button type="button" class="btn btn-success" id="reveal-answer">Reveal Answer</button>
+      <button type="button" class="btn btn-primary" id="new-question" hidden>New Question</button>
     </div>
   </section>
 
@@ -615,7 +617,7 @@
       const s = suraMeta.get(idx);
       const label = document.createElement("label");
       label.innerHTML = '<input type="checkbox" class="surah-cb" value="' + idx + '" checked>' +
-        '<span class="arabic-name" dir="rtl">' + s.name + '</span>';
+        '<span>' + idx + '. </span><span class="arabic-name" dir="rtl">' + s.name + '</span>';
       surahList.appendChild(label);
     });
 
@@ -631,6 +633,7 @@
     document.getElementById("page-ranges-help").textContent =
       "Comma-separated page ranges (1-" + pageCount + "). Leave blank to include every page.";
 
+    settingsStore.restoreLists();
     syncMoreSettingsUI();
     updateUnitCountLabels();
 
@@ -679,34 +682,11 @@
   });
 
   // ---------- Page range parsing ----------
+  // Same rules as every other app: see QuranPicker.parsePageRange.
   function parsePageRanges(str){
-    str = str.trim();
-    if(str === "") return null; // null = no restriction
-    const pages = new Set();
-    const parts = str.split(",");
-    for(let part of parts){
-      part = part.trim();
-      if(part === "") continue;
-      const rangeMatch = part.match(/^(\d+)\s*-\s*(\d+)$/);
-      const singleMatch = part.match(/^(\d+)$/);
-      if(rangeMatch){
-        let a = parseInt(rangeMatch[1], 10), b = parseInt(rangeMatch[2], 10);
-        if(a > b){ const t = a; a = b; b = t; }
-        if(a < 1 || b > pageCount){
-          throw new Error("Pages must be between 1 and " + pageCount + ".");
-        }
-        for(let p = a; p <= b; p++) pages.add(p);
-      }else if(singleMatch){
-        const p = parseInt(singleMatch[1], 10);
-        if(p < 1 || p > pageCount){
-          throw new Error("Pages must be between 1 and " + pageCount + ".");
-        }
-        pages.add(p);
-      }else{
-        throw new Error('Could not understand page range "' + part + '". Use formats like "1-100" or "150".');
-      }
-    }
-    return pages;
+    const pages = QuranPicker.parsePageRange(str);
+    if(pages === undefined) throw new Error('Invalid range');
+    return pages === null ? null : new Set(pages); // null = no restriction
   }
 
   // Live validation: clear the error the moment the person edits the field again (rather
@@ -1101,6 +1081,7 @@
       return;
     }
 
+    settingsStore.save();
     questionQueue = buildRemainingQueue(getGroupByMode());
     lastShownIndex = -1;
 
@@ -1110,6 +1091,21 @@
     topActions.hidden = false;
     showQuestion();
   }
+
+  // ---------- Remembering the last test's settings ----------
+  const settingsStore = QuranPicker.createSettingsStore('quranTester:commonphrase', [
+    { key: 'groupBy', type: 'segment', id: 'group-by-toggle', attr: 'groupby' },
+    { type: 'activeTab' },
+    { key: 'selectedSurahs', type: 'checkboxGroup', class: 'surah-cb' },
+    { key: 'selectedJuzs', type: 'checkboxGroup', class: 'juz-cb' },
+    { key: 'pageRange', type: 'text', id: 'page-ranges' },
+    { key: 'minWords', type: 'text', id: 'min-words' },
+    { key: 'maxWords', type: 'text', id: 'max-words' },
+    { key: 'minUnits', type: 'text', id: 'min-surahs' },
+    { key: 'maxUnits', type: 'text', id: 'max-surahs' },
+    { key: 'minSimilar', type: 'text', id: 'min-similar' },
+    { key: 'maxSimilar', type: 'text', id: 'max-similar' }
+  ]);
 
   // ---------- Wire up buttons ----------
   // Tabs and the surah/juz select-all checkboxes are wired by the shared
@@ -1141,9 +1137,13 @@
   });
 
   // ---------- Start ----------
+  settingsStore.restore();
   loadData().catch(function(){ /* status already set by loadData */ });
 
 })();
 </script>
+<div class="home-footer">
+    Qur'an text from <a href="https://tanzil.net/download/" target="_blank" rel="noopener">tanzil.net</a>
+</div>
 </body>
 </html>

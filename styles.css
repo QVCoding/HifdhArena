@@ -375,6 +375,13 @@ button:disabled {
     justify-content: center;
 }
 
+/* Page titles beside the menu button wrap before they reach it. */
+@media (max-width: 860px) {
+    header h1 {
+        padding-inline-end: 50px;
+    }
+}
+
 .side-menu-toggle:hover {
     border-color: var(--accent);
 }
@@ -566,6 +573,10 @@ button:disabled {
 
 .home-footer a:hover {
     color: var(--accent);
+}
+
+body.game-active .home-footer {
+    display: none;
 }
 
 /* =====================================================================

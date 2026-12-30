@@ -630,7 +630,9 @@
                 await loadXML();
                 precomputeJuzAndPage();
                 populateSurahAndJuzLists();
-                applySavedSettings(settingsStore.load());
+                // Only the lists, which didn't exist until now: everything else was
+                // restored when the page opened, and may have been changed since.
+                settingsStore.restoreLists();
 
                 dataReady = true;
                 QuranPicker.stopLoadingAnimation();

@@ -119,6 +119,7 @@
   .scoreboard{ display:flex; flex-wrap:wrap; gap:0.4rem; justify-content:center; }
   .score-chip{ font-size:0.78rem; padding:0.25rem 0.6rem; border-radius:999px; border:1px solid var(--border); background:var(--panel-alt); white-space:nowrap; }
   .score-chip.eliminated{ text-decoration:line-through; color:var(--text-muted); }
+  .connection-notice{ margin:0 0 1rem; padding:0.6rem 0.8rem; border:1px solid var(--border); border-radius:8px; background:var(--panel-alt); text-align:center; font-size:0.9rem; }
   .win-message{ font-size:1.1rem; font-weight:700; color:var(--accent); }
 
   .modal-overlay{
@@ -167,7 +168,7 @@
         <br><br>
       However, if a player buzzes whilst the shown phrase is not yet unique (it comes more than once in the Qur'an), then what happens next depends on whether there are 2 players or more:
       <br><br>
-      <b>2 players:</b> The opponent may 'object' immediately by tapping their screen. They then have a few seconds to name at least 2 places where the shown phrase comes in the Qur'an. If they are successful, then they receive points equal to the number of ayaat they recited where the phrase appears. If the phrase shown was not unique, but the player who objected did not manage to recite at least 2 ayaat, then no one gets the point. If the objection was false (the phrase was indeed unique), then the one who objected loses, and the other wins a point.
+      <b>2 players:</b> The opponent may 'object' immediately by tapping their screen. They then have a few seconds to name at least 2 places where the shown phrase comes in the Qur'an. If they are successful, then they receive points equal to the number of ayaat they recited where the phrase appears. If the phrase shown was not unique, but the player who objected did not manage to recite at least 2 ayaat, then no one gets the point. If the objection was false (the phrase was indeed unique), then the one who objected loses a point, and the other wins a point.
       <br>
       <b>3 or 4 players:</b> The point is lost, and the player who buzzed early is eliminated from the next round.
         <br><br>
@@ -204,7 +205,7 @@
     </div>
     <div class="field">
       <span class="field-label">Your Name</span>
-      <input type="text" class="wide" id="join-name" placeholder="Your name">
+      <input type="text" class="wide" id="join-name" maxlength="40" placeholder="Your name">
     </div>
     <p class="settings-status" id="join-status"></p>
     <div class="button-group">
@@ -271,7 +272,7 @@
 
     <div class="field">
       <span class="field-label">Your Name</span>
-      <input type="text" class="wide" id="host-name" placeholder="Your name">
+      <input type="text" class="wide" id="host-name" maxlength="40" placeholder="Your name">
     </div>
 
     <div class="field">
@@ -354,6 +355,7 @@
   </section>
 
   <!-- ================= Lobby ================= -->
+  <p id="connection-notice" class="connection-notice" role="status" hidden></p>
   <section id="screen-lobby" class="panel" hidden>
     <h2>Waiting for Players</h2>
     <div class="room-code" id="lobby-room-code">----</div>
@@ -375,12 +377,6 @@
 <script type="module">
   // Firebase - modular CDN import, no bundler/npm needed. Pinned to the
   // version the console registered this app with.
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
-  import {
-    getDatabase, ref, set, get, update, remove, push, onValue, onChildAdded,
-    serverTimestamp, onDisconnect, runTransaction
-  } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-database.js";
-  import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyDxvhV0iL8JOeDlQI59-LfY2TBWRNwDDHY",
@@ -392,7 +388,26 @@
     appId: "1:423141219944:web:3522d3373e2f169743e5dd"
   };
 
-  window.fbReady = (async function(){
+  const CDN = "https://www.gstatic.com/firebasejs/12.19.0/";
+  let attempt = null;
+  let failedDownloads = 0;
+
+  async function signIn(){
+    let libs;
+    try{
+      libs = await Promise.all([
+        import(CDN + "firebase-app.js"), import(CDN + "firebase-database.js"), import(CDN + "firebase-auth.js")
+      ]);
+    }catch(err){
+      // Some browsers don't download a failed file again until the page is refreshed.
+      failedDownloads++;
+      const problem = new Error("Could not load Firebase: " + err.message);
+      problem.needsRefresh = failedDownloads > 2;
+      throw problem;
+    }
+    const { initializeApp } = libs[0];
+    const { getDatabase, ref, set, get, update, remove, push, onValue, onChildAdded, serverTimestamp, onDisconnect, runTransaction } = libs[1];
+    const { getAuth, signInAnonymously } = libs[2];
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const userCredential = await signInAnonymously(auth);
@@ -404,7 +419,14 @@
     // converting the whole thing to a module.
     window.fb = { db, ref, set, get, update, remove, push, onValue, onChildAdded, serverTimestamp, onDisconnect, runTransaction, authUserId };
     return window.fb;
-  })();
+  }
+
+  // One attempt at a time; after a failure the next call starts a new one.
+  window.connectFirebase = function(){
+    if(!attempt) attempt = signIn().catch(function(err){ attempt = null; throw err; });
+    return attempt;
+  };
+  window.connectFirebase().catch(function(err){ console.warn("Not connected yet:", err); });
 </script>
 
 <script src="quran-picker.js"></script>
@@ -431,15 +453,7 @@
   let isHost = false;
   let myIndex = null;
 
-  async function ensureFirebaseReady(){
-    if(!fb){
-      fb = await window.fbReady;
-    }
-    if(!myId){
-      myId = fb.authUserId || getOrCreateDeviceId();
-    }
-    return fb;
-  }
+  let roomMaxPlayers = 2;
 
   // ---------- DOM refs ----------
   const statusEl = document.getElementById("status");
@@ -466,7 +480,12 @@
   howToPlayModal.addEventListener("click", function(e){ if(e.target === howToPlayModal) howToPlayModal.hidden = true; });
 
   document.getElementById("choose-host").addEventListener("click", function(){ showScreen("hostSetup"); ensureQuranDataLoading(); });
-  document.getElementById("choose-join").addEventListener("click", function(){ showScreen("join"); });
+  document.getElementById("choose-join").addEventListener("click", function(){
+    showScreen("join");
+    // After a dropped game or a refresh, the same code gets you back in.
+    const codeEl = document.getElementById("join-code");
+    if(!codeEl.value) codeEl.value = recall(LAST_ROOM_KEY);
+  });
   document.getElementById("join-back-btn").addEventListener("click", function(){ showScreen("landing"); });
   document.getElementById("host-back-btn").addEventListener("click", function(){ showScreen("landing"); });
 
@@ -540,6 +559,7 @@
     QuranPicker.populateSurahAndJuzLists(metadata, {
       surahLabelHTML: function(sura){ return '<span>' + sura.index + '. </span><span class="arabic-name" dir="rtl">' + sura.name + '</span>'; }
     });
+    settingsStore.restoreLists();
   }
 
   // ---------- Host settings UI wiring ----------
@@ -578,6 +598,27 @@
     document.getElementById("objection-time-row").style.display = e.target.checked ? "flex" : "none";
   });
   QuranPicker.wireCorePickerUI({ portionTypeName: 'portion-type' });
+
+  // Remembers the settings of the last room, and the names, for the next visit.
+  const settingsStore = QuranPicker.createSettingsStore('quranTester:minimaltest-online', QuranPicker.PORTION_FIELDS.concat([
+    { key: 'playerCount', type: 'segment', id: 'player-count-toggle', attr: 'players' },
+    { key: 'hostName', type: 'text', id: 'host-name' },
+    { key: 'startWords', type: 'text', id: 'start-words' },
+    { key: 'revealDelay', type: 'text', id: 'reveal-delay' },
+    { key: 'objectionTime', type: 'text', id: 'objection-time' },
+    { key: 'pointsToWin', type: 'text', id: 'points-to-win' },
+    { key: 'answerTime', type: 'text', id: 'answer-time' },
+    { key: 'eliminationTime', type: 'text', id: 'elimination-time-limit' },
+    { key: 'matchListCap', type: 'text', id: 'match-list-cap' },
+    { key: 'objections', type: 'checkbox', id: 'enable-objections' },
+    { key: 'penalizeEarlyBuzz', type: 'checkbox', id: 'penalize-early-buzz' },
+    { key: 'singleVerseOnly', type: 'checkbox', id: 'single-verse-only' },
+    { key: 'startOfAyah', type: 'checkbox', id: 'start-of-ayah' },
+    { key: 'showAyahMarker', type: 'checkbox', id: 'show-ayah-marker' }
+  ]));
+  const joinStore = QuranPicker.createSettingsStore('quranTester:minimaltest-online-join', [{ key: 'name', type: 'text', id: 'join-name' }]);
+  settingsStore.restore();
+  joinStore.restore();
 
   const INT_RE = /^\d+$/;
   const NUM_RE = /^\d+(\.\d+)?$/;
@@ -799,15 +840,262 @@
     if(occ && occ.totalCount > 1){
       let html = '<div class="zone-answer">';
       if(occ.totalCount > gameState.matchListCap){
-        html += '<div class="buzz-status-note">Woah, comes ' + occ.totalCount + ' times, very not unique.</div>';
+        html += '<div class="buzz-status-note" dir="ltr">Woah, comes ' + occ.totalCount + ' times, very not unique.</div>';
       }else{
-        html += '<div class="buzz-status-note">This phrase wasn\u2019t unique yet when it was checked \u2014 it matched ' + occ.totalCount + ' place' + (occ.totalCount === 1 ? '' : 's') + ':</div>';
+        html += '<div class="buzz-status-note" dir="ltr">This phrase wasn\u2019t unique yet when it was checked \u2014 it matched ' + occ.totalCount + ' place' + (occ.totalCount === 1 ? '' : 's') + ':</div>';
         occ.matches.forEach(function(m){ html += buildMatchAnswerHTML(m); });
       }
       html += '</div>';
       return html;
     }
     return '<div class="zone-answer">' + buildAnswerHTML(gameState.currentQuestion) + '</div>';
+  }
+
+  // =====================================================================
+  // Connection, leaving and coming back (the same code in both online games)
+  //
+  // A dropped connection never removes a player. The server marks their
+  // entry in the room with an "offline" time instead, and their own device
+  // clears it as soon as it is back, so they keep their place and score.
+  // =====================================================================
+
+  const GAME_TYPE = 'minimaltest';
+  const HOST_GONE_MS = 60000;      // how long guests wait for a dropped host
+  const ANSWERER_GONE_MS = 15000;  // how long a round waits for whoever is answering
+  const LAST_ROOM_KEY = 'quranTester:' + GAME_TYPE + '-online:room';
+  const HOSTED_ROOM_KEY = 'quranTester:' + GAME_TYPE + '-online:hosted';
+
+  let connected = false;
+  let connectionWatched = false;
+  let connectionWaiters = [];
+  let serverTimeOffset = 0;
+  let roomPlayers = {};
+  let roomListeners = [];
+  let hostUid = null;
+  let hostGoneTimerId = null;
+
+  function remember(key, value){
+    try{ if(value) localStorage.setItem(key, value); else localStorage.removeItem(key); }catch(e){}
+  }
+  function recall(key){
+    try{ return localStorage.getItem(key) || ""; }catch(e){ return ""; }
+  }
+  function withTimeout(promise, ms){
+    return new Promise(function(resolve, reject){
+      const id = setTimeout(function(){ reject(new Error("Timed out")); }, ms);
+      promise.then(function(v){ clearTimeout(id); resolve(v); }, function(e){ clearTimeout(id); reject(e); });
+    });
+  }
+  function isDenied(err){
+    return /permission.?denied/i.test(((err && err.code) || "") + " " + ((err && err.message) || ""));
+  }
+  function connectionErrorText(err){
+    return err && err.needsRefresh ? "Couldn't connect. Check your internet, then refresh the page." : "Couldn't connect. Check your internet and try again.";
+  }
+
+  // Signs in, then waits for a live connection. Can be called again after a
+  // failure: every attempt really tries again.
+  async function ensureFirebaseReady(){
+    if(!fb) fb = await withTimeout(window.connectFirebase(), 20000);
+    if(!myId) myId = fb.authUserId || getOrCreateDeviceId();
+    if(!connectionWatched){
+      connectionWatched = true;
+      fb.onValue(fb.ref(fb.db, '.info/serverTimeOffset'), function(snap){ serverTimeOffset = snap.val() || 0; });
+      fb.onValue(fb.ref(fb.db, '.info/connected'), function(snap){
+        connected = snap.val() === true;
+        if(connected){
+          connectionWaiters.forEach(function(resolve){ resolve(); });
+          connectionWaiters = [];
+          announcePresence();
+          watchForMissingHost();
+        }
+        updateConnectionNotice();
+      });
+    }
+    if(!connected) await withTimeout(new Promise(function(resolve){ connectionWaiters.push(resolve); }), 10000);
+    return fb;
+  }
+
+  function roomRef(path){ return fb.ref(fb.db, 'rooms/' + roomCode + (path || '')); }
+
+  // Tells the room this device is here, and asks the server to mark it as
+  // offline if the connection drops.
+  function announcePresence(){
+    if(!roomCode) return Promise.resolve();
+    const mark = roomRef('/players/' + myId + '/offline');
+    return fb.onDisconnect(mark).set(fb.serverTimestamp()).then(function(){
+      return fb.set(mark, null);
+    }).catch(function(err){ console.error("Could not update presence:", err); });
+  }
+
+  function listenToRoom(path, handler){
+    const code = roomCode;
+    roomListeners.push(fb.onValue(roomRef(path), function(snap){
+      if(roomCode === code) handler(snap);
+    }, function(err){
+      if(roomCode !== code) return;
+      if(isDenied(err)) roomLost(); else console.error("Room listener failed:", err);
+    }));
+  }
+
+  function forgetRoom(){
+    roomListeners.forEach(function(stop){ stop(); });
+    roomListeners = [];
+    if(hostGoneTimerId){ clearTimeout(hostGoneTimerId); hostGoneTimerId = null; }
+    if(hg){ stopAllTimers(); hg = null; }
+    roomCode = null; isHost = false; myIndex = null; latestState = null;
+    roomPlayers = {}; hostUid = null; confirmingEndGame = false;
+    remember(LAST_ROOM_KEY, "");
+    updateConnectionNotice();
+  }
+
+  // Leaving on purpose: the host closes the room for everyone, anyone else
+  // only gives up their own place.
+  function leaveRoom(){
+    if(!roomCode) return;
+    const target = isHost ? roomRef() : roomRef('/players/' + myId);
+    if(isHost) remember(HOSTED_ROOM_KEY, "");
+    forgetRoom();
+    fb.remove(target).catch(function(err){ console.error("Failed to leave the room:", err); });
+  }
+
+  function backToLanding(message){
+    forgetRoom();
+    showScreen("landing");
+    if(message) setStatus(message, false); else hideStatus();
+  }
+
+  // The room can't be read any more: either it is gone, or the game started
+  // while this device was away.
+  function roomLost(){
+    const code = roomCode;
+    backToLanding("The host ended the game.");
+    fb.get(fb.ref(fb.db, 'rooms/' + code)).catch(function(err){
+      if(!roomCode && isDenied(err)) setStatus("That game has already started.", false);
+    });
+  }
+
+  function hostIsOffline(){
+    const host = roomPlayers[hostUid];
+    return !isHost && !!hostUid && (!host || !!host.offline);
+  }
+
+  // Guests only: once a game is on, a host who stays away ends it. In the
+  // lobby everyone can simply wait or leave.
+  function watchForMissingHost(){
+    const waiting = !!roomCode && connected && hostIsOffline() && !screens.game.hidden;
+    if(!waiting){
+      if(hostGoneTimerId){ clearTimeout(hostGoneTimerId); hostGoneTimerId = null; }
+      return;
+    }
+    if(hostGoneTimerId) return;
+    const since = (roomPlayers[hostUid] && roomPlayers[hostUid].offline) || 0;
+    const away = since ? Date.now() + serverTimeOffset - since : 0;
+    hostGoneTimerId = setTimeout(function(){
+      hostGoneTimerId = null;
+      if(!roomCode || !connected || !hostIsOffline()) return;
+      leaveRoom();
+      backToLanding("The host left, so the game has ended.");
+    }, Math.max(1000, Math.min(HOST_GONE_MS, HOST_GONE_MS - away)));
+  }
+
+  function updateConnectionNotice(){
+    const el = document.getElementById("connection-notice");
+    const text = !roomCode ? "" : !connected ? "You’ve lost the connection. Trying to reconnect…" : hostIsOffline() ? "The host has lost the connection. Waiting for them to come back…" : "";
+    el.textContent = text;
+    el.hidden = !text;
+  }
+
+  function seatOrder(players){
+    return Object.keys(players).sort(function(a, b){
+      return (players[a].joinedAt || 0) - (players[b].joinedAt || 0) || (a < b ? -1 : 1);
+    });
+  }
+  // Someone who has been offline for a while doesn't hold a seat in the lobby.
+  function seatGivenUp(player){
+    return !!player.offline && Date.now() + serverTimeOffset - player.offline > HOST_GONE_MS;
+  }
+
+  // Host only. Two people can take the last seat at the same moment, so the
+  // host's device decides: the first to join stay.
+  function keepRoomToLimit(){
+    const ids = seatOrder(roomPlayers).filter(function(id){ return id !== myId; });
+    const extra = ids.length + 1 - hostState.maxPlayers;
+    if(extra <= 0) return;
+    const gone = ids.filter(function(id){ return seatGivenUp(roomPlayers[id]); });
+    const others = ids.filter(function(id){ return gone.indexOf(id) === -1; }).reverse();
+    gone.concat(others).slice(0, extra).forEach(function(id){ fb.remove(roomRef('/players/' + id)); });
+  }
+
+  function playersChanged(players){
+    roomPlayers = players;
+    const mine = players[myId];
+    if(!mine){
+      if(!isHost && Object.keys(players).length){
+        const full = Object.keys(players).length >= roomMaxPlayers;
+        backToLanding(!screens.game.hidden ? "That game has already started." : full ? "That room is full." : "You're no longer in that room. You can join again with the code.");
+      }
+      return; // an empty list means the room is gone, which the status listener handles
+    }
+    // An old connection can be declared dead after the new one is already up.
+    if(mine.offline && connected) fb.set(roomRef('/players/' + myId + '/offline'), null);
+    if(typeof mine.index === "number" && mine.index !== myIndex){
+      myIndex = mine.index;
+      if(latestState && !screens.game.hidden) renderGameScreen(latestState);
+    }
+    if(screens.game.hidden){
+      if(isHost && !hg) keepRoomToLimit();
+      renderLobbyRoster(roomPlayers); // may just have changed
+    }
+    if(isHost && hg && hg.started) followPlayers();
+    watchForMissingHost();
+    updateConnectionNotice();
+  }
+
+  // Closing or reloading the page. A guest in the middle of a game keeps
+  // their place and can come back with the same code.
+  window.addEventListener("pagehide", function(){
+    if(!roomCode || (!isHost && !screens.game.hidden)) return;
+    const code = roomCode, wasHost = isHost;
+    leaveRoom();
+    // The page may close before that gets through. If so, guests are told
+    // once the host has been gone for a minute, and the leftover room is
+    // deleted when this device next creates one.
+    remember(wasHost ? HOSTED_ROOM_KEY : LAST_ROOM_KEY, code);
+    showScreen("landing");
+  });
+
+  // ---------- Safety: whatever arrives from the room is shown as plain data ----------
+  const SAFE_TAGS = ["DIV", "P", "SPAN", "STRONG", "MARK", "BR", "DETAILS", "SUMMARY"];
+  function safeHTML(html){
+    const box = new DOMParser().parseFromString("<body>" + String(html || ""), "text/html").body;
+    Array.from(box.querySelectorAll("*")).forEach(function(el){
+      if(SAFE_TAGS.indexOf(el.tagName) === -1){ el.remove(); return; }
+      Array.from(el.attributes).forEach(function(a){
+        const fine = (a.name === "class" && /^[\w\- ]*$/.test(a.value)) || (a.name === "dir" && /^(rtl|ltr|auto)$/.test(a.value));
+        if(!fine) el.removeAttribute(a.name);
+      });
+    });
+    return box.innerHTML;
+  }
+  function cleanState(raw){
+    if(!raw || !raw.players) return null;
+    const num = function(v){ return Number(v) || 0; };
+    const state = Object.assign({}, raw);
+    ["answerRemaining", "objectionRemaining", "countdownRemaining", "eliminationCountdownRemaining", "matchListCap", "pointsToWin"].forEach(function(k){ state[k] = num(raw[k]); });
+    state.players = Object.values(raw.players).slice(0, 4).map(function(p, i){
+      return { id: i, name: String(p.name), color: PLAYER_COLORS[i], score: num(p.score), eliminatedThisRound: !!p.eliminatedThisRound, offline: !!p.offline, left: !!p.left };
+    });
+    ["activeBuzzerId", "objectorId"].forEach(function(k){ state[k] = state.players[raw[k]] ? num(raw[k]) : null; });
+    if(((state.phase === "answering" || state.phase === "checking") && state.activeBuzzerId === null) ||
+       ((state.phase === "objecting" || state.phase === "objectingChecking") && state.objectorId === null)) return null;
+    state.answerHTML = raw.answerHTML ? safeHTML(raw.answerHTML) : null;
+    if(raw.objectionData){
+      const d = raw.objectionData;
+      state.objectionData = { totalCount: num(d.totalCount), overCap: !!d.overCap,
+        uniqueAyahs: Object.values(d.uniqueAyahs || {}).map(function(a){ return { sura: num(a.sura), aya: num(a.aya), verseText: String(a.verseText), surahName: String(a.surahName) }; }) };
+    }
+    return state;
   }
 
   // =====================================================================
@@ -823,16 +1111,25 @@
     return code;
   }
 
+  let creatingRoom = false;
   async function createRoom(){
+    if(creatingRoom) return;
+    creatingRoom = true;
+    try{ await openNewRoom(); }finally{ creatingRoom = false; }
+  }
+
+  async function openNewRoom(){
     clearFieldErrors();
     setSettingsStatus("", false);
+    setSettingsStatus("Connecting…", false);
     try{
       await ensureFirebaseReady();
     }catch(err){
       console.error("Firebase sign-in failed:", err);
-      setSettingsStatus("Could not connect to Firebase. Check that Anonymous Auth is enabled, then try again.", true);
+      setSettingsStatus(connectionErrorText(err), true);
       return;
     }
+    setSettingsStatus("", false);
 
     const hostName = (document.getElementById("host-name").value || "").trim() || "Host";
     const pointsToWin = validatePositiveNumber(document.getElementById("points-to-win"), "points-error", 1, true);
@@ -843,7 +1140,9 @@
     const matchListCap = validatePositiveNumber(document.getElementById("match-list-cap"), "match-list-cap-error", 1, true);
     const maxPlayers = getMaxPlayers();
     const objectionsWanted = document.getElementById("enable-objections").checked;
-    let objectionTimeSeconds = null;
+    // The field is only shown for 2-player rooms, but a bigger room can still
+    // end up starting with two players.
+    let objectionTimeSeconds = Math.max(1, parseInt(document.getElementById("objection-time").value, 10) || 8);
     if(maxPlayers === 2 && objectionsWanted){
       objectionTimeSeconds = validatePositiveNumber(document.getElementById("objection-time"), "timing-error", 1, true);
       if(objectionTimeSeconds === null) return;
@@ -853,7 +1152,7 @@
     const activeTab = portionType === 'select' ? document.querySelector('.tab-btn.active').dataset.tab : null;
     if(activeTab === 'page'){
       const pages = QuranPicker.parsePageRange(document.getElementById('page-range').value);
-      if(pages === undefined){ showFieldError('page-range-error', 'Invalid range.'); return; }
+      if(pages === undefined){ showFieldError('page-range-error', 'Invalid range'); return; }
     }
 
     if(pointsToWin === null || startWords === null || revealDelay === null || answerTime === null || eliminationTimeLimit === null || matchListCap === null) return;
@@ -866,11 +1165,6 @@
     const portionWordNumbers = new Set(getFilteredWords().map(function(w){ return w.globalWordNumber; }));
     const testResult = generateQuestion(questionSettings);
     if(!testResult.ok){ setSettingsStatus(testResult.message, true); return; }
-
-    myName = hostName;
-    isHost = true;
-    myIndex = 0;
-    roomCode = makeRoomCode();
 
     hostState = {
       pointsToWin: pointsToWin, startWords: startWords, revealDelayMs: revealDelay * 1000,
@@ -886,23 +1180,57 @@
       portion: portionType === "entire" ? "Entire Qur’an" : activeTab === "page" ? "Pages: " + (document.getElementById("page-range").value.trim() || "all") : (activeTab === "juz" ? "Juz: " + selectedJuz.join(", ") : "Surahs: " + selectedSurahs.join(", ")),
       maxPlayers: maxPlayers, pointsToWin: pointsToWin, startWords: startWords, revealDelay: revealDelay,
       answerTime: answerTime, eliminationTimeLimit: eliminationTimeLimit,
-      objections: maxPlayers === 2 && objectionsWanted, objectionTime: objectionTimeSeconds,
+      objections: maxPlayers === 2 && objectionsWanted, objectionTime: maxPlayers === 2 && objectionsWanted ? objectionTimeSeconds : null,
       penalizeEarlyBuzz: hostState.penalizeEarlyBuzz,
       singleVerseOnly: questionSettings.singleVerseOnly, startOfAyah: questionSettings.startOfAyah,
       showAyahMarker: hostState.showAyahMarker, matchListCap: matchListCap
     };
 
-    await fb.set(fb.ref(fb.db, 'rooms/' + roomCode), {
-      status: 'lobby',
-      hostId: myId,
-      maxPlayers: maxPlayers,
-      settings: publicSettings,
-      createdAt: fb.serverTimestamp(),
-      players: {
-        [myId]: { name: hostName, joinedAt: fb.serverTimestamp() }
+    settingsStore.save();
+    setSettingsStatus("Connecting…", false);
+
+    const leftover = recall(HOSTED_ROOM_KEY);
+    if(leftover){ fb.remove(fb.ref(fb.db, 'rooms/' + leftover)).catch(function(){}); remember(HOSTED_ROOM_KEY, ""); }
+
+    // A code that is already taken is refused, so try another one.
+    let newCode = null, problem = null;
+    for(let attempt = 0; attempt < 5 && !newCode; attempt++){
+      const code = makeRoomCode();
+      const newRoom = fb.ref(fb.db, 'rooms/' + code);
+      try{
+        await withTimeout(fb.set(newRoom, {
+          status: 'lobby',
+          gameType: GAME_TYPE,
+          hostId: myId,
+          maxPlayers: maxPlayers,
+          settings: publicSettings,
+          createdAt: fb.serverTimestamp(),
+          players: {
+            [myId]: { name: hostName, joinedAt: fb.serverTimestamp() }
+          }
+        }), 15000);
+        newCode = code;
+      }catch(err){
+        problem = err;
+        if(!isDenied(err)){ fb.remove(newRoom).catch(function(){}); break; }
       }
-    });
-    fb.onDisconnect(fb.ref(fb.db, 'rooms/' + roomCode + '/players/' + myId)).remove();
+    }
+    if(!newCode){
+      console.error("Room creation failed:", problem);
+      setSettingsStatus(isDenied(problem) ? "The room couldn't be created. Please try again." : connectionErrorText(problem), true);
+      return;
+    }
+    setSettingsStatus("", false);
+
+    myName = hostName;
+    isHost = true;
+    myIndex = 0;
+    roomCode = newCode;
+    hostUid = myId;
+    roomMaxPlayers = maxPlayers;
+    remember(HOSTED_ROOM_KEY, newCode);
+    await announcePresence();
+    if(roomCode !== newCode) return;
 
     enterLobby();
   }
@@ -913,36 +1241,66 @@
 
   document.getElementById("join-submit-btn").addEventListener("click", joinRoom);
 
+  let joining = false;
   async function joinRoom(){
+    if(joining) return;
+    joining = true;
+    try{ await tryToJoin(); }finally{ joining = false; }
+  }
+
+  async function tryToJoin(){
     const code = document.getElementById("join-code").value.trim().toUpperCase();
     const name = (document.getElementById("join-name").value || "").trim();
     const statusEl2 = document.getElementById("join-status");
+    const refuse = function(msg){ statusEl2.textContent = msg; statusEl2.classList.add("error"); };
     statusEl2.textContent = ""; statusEl2.classList.remove("error");
 
-    if(code.length !== 4){ statusEl2.textContent = "Enter the 4-letter room code."; statusEl2.classList.add("error"); return; }
-    if(!name){ statusEl2.textContent = "Enter your name."; statusEl2.classList.add("error"); return; }
+    if(code.length !== 4){ refuse("Enter the 4-letter room code."); return; }
+    if(!name){ refuse("Enter your name."); return; }
+    joinStore.save();
+    statusEl2.textContent = "Connecting…";
+    let room;
     try{
       await ensureFirebaseReady();
+      const roomSnap = await withTimeout(fb.get(fb.ref(fb.db, 'rooms/' + code)), 15000);
+      room = roomSnap.val();
     }catch(err){
-      console.error("Firebase sign-in failed:", err);
-      statusEl2.textContent = "Could not connect to Firebase. Check that Anonymous Auth is enabled, then try again.";
-      statusEl2.classList.add("error");
+      console.error("Joining failed:", err);
+      // Only its own players can read a room once the game is on.
+      refuse(isDenied(err) ? "That game has already started." : connectionErrorText(err));
       return;
     }
+    if(!room){ refuse("No room found with that code."); return; }
+    if(room.gameType ? room.gameType !== GAME_TYPE : GAME_TYPE !== 'minimaltest'){ refuse("That code is for a different game."); return; }
+    if(room.hostId === myId){ refuse("You made this room on this device, so another device has to join it."); return; }
 
-    const roomSnap = await fb.get(fb.ref(fb.db, 'rooms/' + code));
-    if(!roomSnap.exists()){ statusEl2.textContent = "No room found with that code."; statusEl2.classList.add("error"); return; }
-    const room = roomSnap.val();
-    if(room.status !== 'lobby'){ statusEl2.textContent = "That game has already started."; statusEl2.classList.add("error"); return; }
-    const currentCount = room.players ? Object.keys(room.players).length : 0;
-    if(currentCount >= room.maxPlayers){ statusEl2.textContent = "That room is full."; statusEl2.classList.add("error"); return; }
+    const players = room.players || {};
+    const mine = players[myId];
+    // Someone who is already in the game is let back in.
+    if(room.status !== 'lobby' && !mine){ refuse("That game has already started."); return; }
+    if(room.status === 'lobby'){
+      const taken = Object.keys(players).filter(function(id){ return id !== myId && !seatGivenUp(players[id]); }).length;
+      if(taken >= room.maxPlayers){ refuse("That room is full."); return; }
+      const mySeat = fb.ref(fb.db, 'rooms/' + code + '/players/' + myId);
+      try{
+        await withTimeout(fb.set(mySeat, { name: name, joinedAt: (mine && mine.joinedAt) || fb.serverTimestamp() }), 15000);
+      }catch(err){
+        console.error("Joining failed:", err);
+        if(!isDenied(err)) fb.remove(mySeat).catch(function(){});
+        refuse(isDenied(err) ? "That game has already started." : connectionErrorText(err));
+        return;
+      }
+    }
+    statusEl2.textContent = "";
 
     myName = name;
     isHost = false;
     roomCode = code;
-
-    await fb.set(fb.ref(fb.db, 'rooms/' + code + '/players/' + myId), { name: name, joinedAt: fb.serverTimestamp() });
-    fb.onDisconnect(fb.ref(fb.db, 'rooms/' + code + '/players/' + myId)).remove();
+    hostUid = room.hostId;
+    roomMaxPlayers = room.maxPlayers;
+    remember(LAST_ROOM_KEY, code);
+    await announcePresence();
+    if(roomCode !== code) return;
 
     enterLobby();
   }
@@ -952,34 +1310,20 @@
   // =====================================================================
 
   function enterLobby(){
+    hideStatus();
     showScreen("lobby");
     document.getElementById("lobby-room-code").textContent = roomCode;
     document.getElementById("lobby-host-controls").hidden = !isHost;
+    document.getElementById("start-game-btn").disabled = true;
 
-    fb.onValue(fb.ref(fb.db, 'rooms/' + roomCode + '/settings'), function(snap){
-      renderLobbySettings(snap.val());
-    });
-
-    fb.onValue(fb.ref(fb.db, 'rooms/' + roomCode + '/players'), function(snap){
-      const players = snap.val() || {};
-      renderLobbyRoster(players);
-    });
-
-    const lobbyCode = roomCode;
-    fb.onValue(fb.ref(fb.db, 'rooms/' + lobbyCode + '/status'), function(snap){
-      if(roomCode !== lobbyCode) return;
+    listenToRoom('/settings', function(snap){ renderLobbySettings(snap.val()); });
+    listenToRoom('/players', function(snap){ playersChanged(snap.val() || {}); });
+    listenToRoom('/status', function(snap){
       if(snap.val() === 'playing' && screens.game.hidden) enterGame();
-      else if(!snap.exists() || snap.val() === 'ended'){
-        roomCode = null; isHost = false; myIndex = null; latestState = null;
-        showScreen("landing");
-        setStatus("The host ended the game.", false);
-      }
+      else if(!snap.exists() || snap.val() === 'ended') roomLost();
     });
-
-    if(isHost){
-      document.getElementById("start-game-btn").addEventListener("click", startGameAsHost);
-    }
   }
+  document.getElementById("start-game-btn").addEventListener("click", startGameAsHost);
 
   function renderLobbySettings(settings){
     const el = document.getElementById("lobby-settings");
@@ -1000,28 +1344,23 @@
   }
 
   function renderLobbyRoster(players){
-    const ids = Object.keys(players).sort(function(a, b){
-      return (players[a].joinedAt || 0) - (players[b].joinedAt || 0);
-    });
+    const ids = seatOrder(players);
+    const ready = ids.filter(function(id){ return !players[id].offline; }).length;
     const roster = document.getElementById("lobby-roster");
     roster.innerHTML = ids.map(function(id, idx){
       return '<div class="player-row"><span class="dot" style="background:' + PLAYER_COLORS[idx % 4] + '"></span>' +
-        escapeHTML(players[id].name) + (id === myId ? '<span class="you-tag">you</span>' : '') + '</div>';
+        escapeHTML(players[id].name) + (id === myId ? '<span class="you-tag">you</span>' : players[id].offline ? '<span class="you-tag">offline</span>' : '') + '</div>';
     }).join('');
     if(isHost){
-      document.getElementById("start-game-btn").disabled = ids.length < 2;
-      document.getElementById("lobby-status").textContent = ids.length < 2 ? "Need at least 2 players to start." : "";
+      document.getElementById("start-game-btn").disabled = ready < 2;
+      document.getElementById("lobby-status").textContent = ready < 2 ? "Need at least 2 players to start." : "";
     }else{
-      document.getElementById("lobby-status").textContent = "Waiting for the host to start the game\u2026";
+      document.getElementById("lobby-status").textContent = "Waiting for the host to start the game…";
     }
   }
 
-  document.getElementById("lobby-leave-btn").addEventListener("click", async function(){
-    if(roomCode){
-      await fb.remove(fb.ref(fb.db, 'rooms/' + roomCode + '/players/' + myId));
-      if(isHost) await fb.remove(fb.ref(fb.db, 'rooms/' + roomCode));
-    }
-    roomCode = null; isHost = false; myIndex = null;
+  document.getElementById("lobby-leave-btn").addEventListener("click", function(){
+    leaveRoom();
     showScreen("landing");
   });
 
@@ -1036,24 +1375,23 @@
   let hg = null;         // the live host-side game object
 
   async function startGameAsHost(){
-    const snap = await fb.get(fb.ref(fb.db, 'rooms/' + roomCode + '/players'));
-    const players = snap.val() || {};
-    const ids = Object.keys(players).sort(function(a, b){ return (players[a].joinedAt || 0) - (players[b].joinedAt || 0); });
-
-    const updates = {};
-    const rosterById = {};
-    ids.forEach(function(id, idx){
-      updates['players/' + id + '/index'] = idx;
-      rosterById[id] = idx;
-      if(id === myId) myIndex = idx;
+    if(!isHost || hg) return;
+    // Whoever is offline right now is left out, so nobody waits for them.
+    const ids = seatOrder(roomPlayers).filter(function(id){ return id === myId || !roomPlayers[id].offline; }).slice(0, hostState.maxPlayers);
+    if(ids.length < 2) return;
+    const players = roomPlayers;
+    const updates = { status: 'playing' };
+    Object.keys(players).forEach(function(id){
+      const seat = ids.indexOf(id);
+      if(seat === -1) updates['players/' + id] = null;
+      else updates['players/' + id + '/index'] = seat;
     });
-    await fb.update(fb.ref(fb.db, 'rooms/' + roomCode), updates);
 
     const playerCount = ids.length;
     const objectionsEnabled = playerCount === 2 && hostState.objectionsWanted;
 
     hg = {
-      players: ids.map(function(id, idx){ return { id: idx, uid: id, name: players[id].name, color: PLAYER_COLORS[idx], score: 0, eliminatedThisRound: false, eliminatedNextRound: false }; }),
+      players: ids.map(function(id, idx){ return { id: idx, uid: id, name: players[id].name, color: PLAYER_COLORS[idx], score: 0, eliminatedThisRound: false, eliminatedNextRound: false, offline: false, left: false }; }),
       pointsToWin: hostState.pointsToWin,
       startWords: hostState.startWords,
       revealDelayMs: hostState.revealDelayMs,
@@ -1071,15 +1409,87 @@
       phase: "revealing", activeBuzzerId: null, revealedToBuzzer: false, answerRemaining: 0, checkOccurrences: null,
       objectorId: null, objectionRemaining: 0, objectionOccurrences: null, objectionRevealed: false,
       objectionTypedCount: 0, objectionCooldownActive: false, roundOverMessage: null, winnerName: null,
-      searchFailMessage: null, countdownRemaining: 0, eliminationCountdownRemaining: 0,
+      searchFailMessage: null, countdownRemaining: 0, eliminationCountdownRemaining: 0, finalMessage: null,
       revealTimerId: null, answerTimerId: null, objectionTimerId: null, objectionCooldownTimerId: null,
-      countdownTimerId: null, eliminationCountdownTimerId: null
+      countdownTimerId: null, eliminationCountdownTimerId: null, waitTimerId: null,
+      notice: null, hideAnswer: false, started: false
     };
 
-    await fb.update(fb.ref(fb.db, 'rooms/' + roomCode), { status: 'playing' });
+    const game = hg;
+    try{
+      await withTimeout(fb.update(roomRef(), updates), 15000);
+    }catch(err){
+      console.error("Could not start the game:", err);
+      if(hg === game){ hg = null; document.getElementById("lobby-status").textContent = "The game couldn’t start. Check your internet and try again."; }
+      return;
+    }
+    if(hg !== game) return;
+    hg.started = true;
     listenForIntents();
     listenForBuzzClaims();
-    startRound();
+    followPlayers();
+    if(hg.phase !== "gameOver") beginCountdownThenStartRound();
+  }
+
+  // ---------- Players dropping out or leaving during the game ----------
+
+  // Whoever the round can't go on without right now.
+  function waitingFor(){
+    if(hg.phase === "answering" || hg.phase === "checking") return hg.players[hg.activeBuzzerId] || null;
+    if(hg.phase === "objecting" || hg.phase === "objectingChecking") return hg.players[hg.objectorId] || null;
+    return null;
+  }
+
+  function followPlayers(){
+    const justLeft = [];
+    let changed = false;
+    hg.players.forEach(function(p){
+      if(p.uid === myId || p.left) return;
+      const entry = roomPlayers[p.uid];
+      if(!entry){
+        p.left = true; p.offline = false; p.eliminatedThisRound = true;
+        justLeft.push(p);
+      }else if(p.offline !== !!entry.offline){
+        p.offline = !!entry.offline; changed = true;
+      }
+    });
+    if(!justLeft.length){ if(changed) syncState(); return; }
+
+    const waiting = waitingFor();
+    if(hg.players.filter(function(p){ return !p.left; }).length < 2){
+      if(hg.phase !== "gameOver"){
+        stopAllTimers();
+        hg.finalMessage = "Everyone else has left the game."; hg.winnerName = null; hg.hideAnswer = true; hg.phase = "gameOver";
+      }
+      syncState();
+    }else if(waiting && waiting.left) cancelRound(waiting);
+    else if(hg.phase === "revealing" && hg.players.every(function(p){ return p.eliminatedThisRound; })) manualReveal();
+    else syncState();
+  }
+
+  function cancelRound(player){
+    stopAllTimers();
+    hg.notice = player.name + (player.left ? " left the game, so that round doesn’t count." : " lost the connection, so that round doesn’t count.");
+    beginCountdownThenStartRound();
+  }
+
+  // Called on every change: a short grace period for a dropped answerer.
+  function watchAnswerer(){
+    const waiting = waitingFor();
+    if(!waiting || !waiting.offline){
+      if(hg.waitTimerId){ clearTimeout(hg.waitTimerId); hg.waitTimerId = null; }
+    }else if(!hg.waitTimerId){
+      hg.waitTimerId = setTimeout(function(){
+        hg.waitTimerId = null;
+        const still = waitingFor();
+        if(still && still.offline) cancelRound(still);
+      }, ANSWERER_GONE_MS);
+    }
+  }
+
+  function stopAllTimers(){
+    stopRevealTimer(); stopAnswerTimer(); stopObjectionTimer(); stopObjectionCooldownTimer(); stopCountdownTimer(); stopEliminationCountdown();
+    if(hg.waitTimerId){ clearTimeout(hg.waitTimerId); hg.waitTimerId = null; }
   }
 
   function stopRevealTimer(){ if(hg.revealTimerId){ clearInterval(hg.revealTimerId); hg.revealTimerId = null; } }
@@ -1094,6 +1504,7 @@
   }
 
   function startRound(){
+    hg.notice = null; hg.hideAnswer = false;
     stopRevealTimer(); stopAnswerTimer(); stopObjectionTimer(); stopObjectionCooldownTimer(); stopCountdownTimer(); stopEliminationCountdown();
     resetBuzzClaim();
 
@@ -1116,7 +1527,7 @@
     hg.checkOccurrences = null; hg.objectorId = null; hg.objectionRemaining = 0;
     hg.objectionOccurrences = null; hg.objectionRevealed = false; hg.objectionTypedCount = 0;
     hg.objectionCooldownActive = false; hg.roundOverMessage = null;
-    hg.players.forEach(function(p){ p.eliminatedThisRound = p.eliminatedNextRound; p.eliminatedNextRound = false; });
+    hg.players.forEach(function(p){ p.eliminatedThisRound = p.eliminatedNextRound || p.left; p.eliminatedNextRound = false; });
 
     if(endRoundIfCompleteAyahShown()) return;
     hg.revealTimerId = setInterval(tickReveal, hg.revealDelayMs);
@@ -1132,6 +1543,7 @@
   }
 
   function tickReveal(){
+    if(!connected) return;
     const phraseWords = hg.currentQuestion.uniquePhrase.words;
     if(hg.displayedWords.length < phraseWords.length){
       hg.displayedWords.push(phraseWords[hg.displayedWords.length]);
@@ -1196,6 +1608,7 @@
     }, 300);
     syncState();
     hg.answerTimerId = setInterval(function(){
+      if(!connected) return;
       hg.answerRemaining--;
       if(hg.answerRemaining <= 0){
         stopAnswerTimer(); hg.phase = "checking"; hg.revealedToBuzzer = false;
@@ -1237,6 +1650,7 @@
     stopEliminationCountdown();
     hg.eliminationCountdownRemaining = hg.eliminationTimeLimitSeconds;
     hg.eliminationCountdownTimerId = setInterval(function(){
+      if(!connected) return;
       hg.eliminationCountdownRemaining--;
       if(hg.eliminationCountdownRemaining <= 0){
         stopEliminationCountdown(); stopRevealTimer(); stopAnswerTimer();
@@ -1255,6 +1669,7 @@
     hg.objectorId = playerId; hg.objectionRemaining = hg.objectionTimeSeconds; hg.phase = "objecting";
     syncState();
     hg.objectionTimerId = setInterval(function(){
+      if(!connected) return;
       hg.objectionRemaining--;
       if(hg.objectionRemaining <= 0){ stopObjectionTimer(); hg.phase = "objectingChecking"; hg.objectionRevealed = false; }
       syncState();
@@ -1297,20 +1712,18 @@
     hg.phase = "countdown"; hg.countdownRemaining = NEXT_ROUND_COUNTDOWN_SECONDS;
     syncState();
     hg.countdownTimerId = setInterval(function(){
+      if(!connected) return;
       hg.countdownRemaining--;
       if(hg.countdownRemaining <= 0){ stopCountdownTimer(); startRound(); return; }
       syncState();
     }, 1000);
   }
   function nextRound(){ if(hg.phase === "roundOver" || hg.phase === "searchFailed") beginCountdownThenStartRound(); }
-  function playAgain(){ hg.players.forEach(function(p){ p.score = 0; }); beginCountdownThenStartRound(); }
-
-  async function endGameAsHost(){
-    stopRevealTimer(); stopAnswerTimer(); stopObjectionTimer(); stopObjectionCooldownTimer(); stopCountdownTimer(); stopEliminationCountdown();
-    const code = roomCode;
-    await fb.remove(fb.ref(fb.db, 'rooms/' + code));
-    hg = null; roomCode = null; isHost = false; myIndex = null; latestState = null;
-    showScreen("landing");
+  function playAgain(){
+    if(hg.phase !== "gameOver") return;
+    hg.finalMessage = null; hg.winnerName = null;
+    hg.players.forEach(function(p){ p.score = 0; p.eliminatedNextRound = false; });
+    beginCountdownThenStartRound();
   }
 
   // Serialises the host's in-memory game object into plain, display-ready
@@ -1318,12 +1731,13 @@
   // player's client (including the host's own) renders purely from this.
   function syncState(){
     if(!hg) return;
+    watchAnswerer();
     const payload = {
       phase: hg.phase,
       pointsToWin: hg.pointsToWin,
       matchListCap: hg.matchListCap,
       objectionsEnabled: hg.objectionsEnabled,
-      players: hg.players.map(function(p){ return { id: p.id, name: p.name, color: p.color, score: p.score, eliminatedThisRound: p.eliminatedThisRound }; }),
+      players: hg.players.map(function(p){ return { id: p.id, name: p.name, color: p.color, score: p.score, eliminatedThisRound: p.eliminatedThisRound, offline: p.offline, left: p.left }; }),
       activeBuzzerId: hg.activeBuzzerId,
       objectorId: hg.objectorId,
       answerRemaining: hg.answerRemaining,
@@ -1336,12 +1750,12 @@
       objectionRevealed: hg.objectionRevealed,
       roundOverMessage: hg.roundOverMessage,
       winnerName: hg.winnerName,
+      finalMessage: hg.finalMessage,
+      notice: hg.notice,
+      canPlayAgain: hg.players.filter(function(p){ return !p.left; }).length > 1,
       searchFailMessage: hg.searchFailMessage,
       revealText: hg.displayedWords && hg.displayedWords.length ? buildPhraseText(hg.displayedWords, hg.showAyahMarker) : "",
-      revealMeta: (hg.displayedWords && !hg.objectionsEnabled)
-        ? (hg.displayedWords.length <= hg.phraseTotal ? (hg.displayedWords.length + ' of ' + hg.phraseTotal + ' words shown') : (hg.displayedWords.length + ' words shown (extra context added)'))
-        : null,
-      answerHTML: (hg.phase === "roundOver" || hg.phase === "gameOver" || (hg.phase === "checking" && hg.revealedToBuzzer)) ? buildAnswerBlockHTML(hg) : null,
+      answerHTML: (hg.currentQuestion && !hg.hideAnswer) && (hg.phase === "roundOver" || hg.phase === "gameOver" || (hg.phase === "checking" && hg.revealedToBuzzer)) ? buildAnswerBlockHTML(hg) : null,
       objectionData: (hg.phase === "objectingChecking" && hg.objectionRevealed && hg.objectionOccurrences && hg.objectionOccurrences.totalCount > 1)
         ? {
             totalCount: hg.objectionOccurrences.totalCount,
@@ -1368,7 +1782,9 @@
     // as the buzz-fairness bug. This doesn't make delivery perfectly
     // simultaneous for every guest (each has its own connection latency),
     // but it removes the host's structural, guaranteed head start.
-    fb.set(fb.ref(fb.db, 'rooms/' + roomCode + '/game'), safePayload).then(function(){
+    const code = roomCode;
+    fb.set(roomRef('/game'), safePayload).then(function(){
+      if(roomCode !== code) return;
       latestState = safePayload;
       renderGameScreen(safePayload);
     }).catch(function(err){
@@ -1377,12 +1793,13 @@
   }
 
   function listenForIntents(){
-    fb.onChildAdded(fb.ref(fb.db, 'rooms/' + roomCode + '/intents'), function(snap){
+    const code = roomCode;
+    roomListeners.push(fb.onChildAdded(roomRef('/intents'), function(snap){
       const intent = snap.val();
-      if(!intent) return;
+      if(!intent || roomCode !== code) return;
       handleIntent(intent.type, intent.playerId, intent.data);
       fb.remove(snap.ref);
-    });
+    }));
   }
 
   // Buzzing bypasses the intents queue entirely and uses a transaction
@@ -1395,28 +1812,29 @@
   // the server itself - whichever write the server actually receives
   // first wins, regardless of which device (host or guest) sent it.
   function listenForBuzzClaims(){
-    fb.onValue(fb.ref(fb.db, 'rooms/' + roomCode + '/buzzClaim'), function(snap){
+    listenToRoom('/buzzClaim', function(snap){
       const claim = snap.val();
-      if(!claim || !claim.playerId) return;
+      if(!hg || !claim || !claim.playerId) return;
       const player = hg.players.find(function(p){ return p.uid === claim.playerId; });
-      if(player) buzz(player.id);
+      // A claim that can't count must not keep everyone else from buzzing.
+      if(!player || (hg.phase === "revealing" && player.eliminatedThisRound)) resetBuzzClaim();
+      else buzz(player.id);
     });
   }
 
+  // Only the player whose turn it is can move the game on.
   function handleIntent(type, playerUid, data){
+    if(!hg) return;
     const player = hg.players.find(function(p){ return p.uid === playerUid; });
-    const playerId = player ? player.id : null;
-    if(type === "raise-objection") raiseObjection(playerId);
-    else if(type === "finish-objecting") finishObjecting();
-    else if(type === "check-answer") checkAnswer();
-    else if(type === "mark-correct") markCorrect();
-    else if(type === "mark-wrong") markWrong();
-    else if(type === "check-objection") checkObjection();
-    else if(type === "confirm-objection") confirmObjection(data && data.claimedCount);
-    else if(type === "reveal-fallback" && playerUid === myId) manualReveal();
-    else if(type === "next-round" && playerUid === myId) nextRound();
-    else if(type === "play-again" && playerUid === myId) playAgain();
-
+    if(!player || player.left) return;
+    const id = player.id;
+    if(type === "raise-objection" && hg.phase === "answering" && id !== hg.activeBuzzerId) raiseObjection(id);
+    else if(type === "finish-objecting" && hg.phase === "objecting" && id === hg.objectorId) finishObjecting();
+    else if(type === "check-answer" && hg.phase === "checking" && id === hg.activeBuzzerId) checkAnswer();
+    else if(type === "mark-correct" && hg.phase === "checking" && id === hg.activeBuzzerId && hg.revealedToBuzzer) markCorrect();
+    else if(type === "mark-wrong" && hg.phase === "checking" && id === hg.activeBuzzerId && hg.revealedToBuzzer) markWrong();
+    else if(type === "check-objection" && hg.phase === "objectingChecking" && id === hg.objectorId) checkObjection();
+    else if(type === "confirm-objection" && hg.phase === "objectingChecking" && id === hg.objectorId && hg.objectionRevealed) confirmObjection(data && data.claimedCount);
   }
 
   // =====================================================================
@@ -1424,28 +1842,23 @@
   // =====================================================================
 
   let latestState = null;
-  let myUidToIndex = {};
 
   function enterGame(){
     showScreen("game");
-    fb.onValue(fb.ref(fb.db, 'rooms/' + roomCode + '/players'), function(snap){
-      const players = snap.val() || {};
-      if(players[myId] && typeof players[myId].index === "number"){
-        const changed = myIndex !== players[myId].index;
-        myIndex = players[myId].index;
-        if(changed && latestState) renderGameScreen(latestState);
-      }
-    });
+    gameScreenEl.innerHTML = "";
     // The host deliberately does NOT attach this listener - it already
     // has the freshest truth locally in hg, and reading it back through
     // onValue would fire instantly from Firebase's local optimistic
     // cache, reintroducing the same head-start problem syncState()'s
     // post-acknowledgment render is specifically avoiding.
     if(!isHost){
-      fb.onValue(fb.ref(fb.db, 'rooms/' + roomCode + '/game'), function(snap){
-        latestState = snap.val();
-        if(latestState) renderGameScreen(latestState);
+      listenToRoom('/game', function(snap){
+        const state = cleanState(snap.val());
+        if(!state) return;
+        latestState = state;
+        renderGameScreen(state);
       });
+      watchForMissingHost();
     }
   }
 
@@ -1464,7 +1877,7 @@
     fb.runTransaction(fb.ref(fb.db, 'rooms/' + roomCode + '/buzzClaim'), function(current){
       if(current !== null) return; // already claimed - abort without overwriting
       return { playerId: myId, ts: Date.now() };
-    });
+    }, { applyLocally: false }); // otherwise the host, who listens for buzzes, would act on their own before the server has decided
   }
 
   const gameScreenEl = document.getElementById("game-screen");
@@ -1478,12 +1891,13 @@
       html += '<div class="buzz-status-note">' + escapeHTML(state.searchFailMessage) + '</div>';
       if(isHost) html += buildActionButtons(['next-round:Try Again:btn-primary']);
     }else if(state.phase === "countdown"){
+      if(state.notice) html += '<div class="win-message">' + escapeHTML(state.notice) + '</div>';
       html += '<div class="buzz-countdown">' + state.countdownRemaining + '</div><div class="buzz-status-note">Get ready\u2026</div>';
     }else if(state.phase === "roundOver" || state.phase === "gameOver"){
-      html += '<div class="win-message">' + (state.phase === "gameOver" ? ('\ud83c\udfc6 ' + escapeHTML(state.winnerName) + ' wins!') : escapeHTML(state.roundOverMessage)) + '</div>';
+      html += '<div class="win-message">' + (state.phase === "gameOver" ? ((state.winnerName ? '\ud83c\udfc6 ' : '') + escapeHTML(state.finalMessage || (state.winnerName + ' wins!'))) : escapeHTML(state.roundOverMessage)) + '</div>';
       if(state.answerHTML) html += state.answerHTML;
       if(isHost){
-        if(state.phase === "gameOver") html += buildActionButtons(['play-again:Play Again:btn-primary']);
+        if(state.phase === "gameOver") html += buildActionButtons((state.canPlayAgain ? ['play-again:Play Again:btn-primary'] : []).concat(['change-settings:Change Settings:btn-secondary']));
         else html += buildActionButtons(['next-round:Next Round \u25b6:btn-primary']);
       }
     }else if(state.phase === "revealing"){
@@ -1545,19 +1959,20 @@
     }
 
     html += '<div class="scoreboard">' + state.players.map(function(p){
-      return '<span class="score-chip' + (p.eliminatedThisRound && state.phase !== "roundOver" && state.phase !== "gameOver" ? ' eliminated' : '') + '" style="border-color:' + p.color + '">' + escapeHTML(p.name) + ': ' + p.score + '</span>';
+      return '<span class="score-chip' + ((p.left || p.eliminatedThisRound) && state.phase !== "roundOver" && state.phase !== "gameOver" ? ' eliminated' : '') + '" style="border-color:' + p.color + '">' + escapeHTML(p.name) + ': ' + p.score + (p.left ? ' (left)' : p.offline ? ' (offline)' : '') + '</span>';
     }).join('') + '</div>';
 
-    if(state.phase !== "gameOver"){
-      html += buildEndGameButtonHTML();
-    }
+    html += buildEndGameButtonHTML();
 
+    // The screen is redrawn when someone drops out or comes back, which must
+    // not lose what the objector has ticked so far.
+    const ticks = state.phase === "objectingChecking" ? Array.from(gameScreenEl.querySelectorAll(".objection-tick")).map(function(el){ return el.checked; }) : [];
     gameScreenEl.innerHTML = html;
+    gameScreenEl.querySelectorAll(".objection-tick").forEach(function(el, i){ el.checked = !!ticks[i]; });
   }
 
   function buildRevealHTML(state){
     let html = '<div class="reveal-phrase">' + escapeHTML(state.revealText) + '</div>';
-    if(state.revealMeta) html += '<div class="reveal-meta">' + escapeHTML(state.revealMeta) + '</div>';
     return html;
   }
 
@@ -1570,14 +1985,14 @@
 
   let confirmingEndGame = false;
   function buildEndGameButtonHTML(){
-    const label = confirmingEndGame ? "Tap again to confirm ending the game" : (isHost ? "End game for everyone" : "Leave game");
+    const label = confirmingEndGame ? (isHost ? "Tap again to confirm ending the game" : "Tap again to leave the game") : (isHost ? "End game for everyone" : "Leave game");
     return '<button type="button" class="end-game-link" data-action="end-game">' + label + '</button>';
   }
 
   function buildObjectionCheckHTML(occData){
     let html = '<div class="buzz-status-note">This phrase occurs ' + occData.totalCount + ' time' + (occData.totalCount === 1 ? '' : 's') + ' in the selected portion.</div>';
     if(occData.overCap){
-      html += '<div class="buzz-status-note">Woah, very not unique \u2014 too many to list. Use the buttons to set how many different ayahs you actually named out loud:</div>';
+      html += '<div class="buzz-status-note" dir="ltr">Woah, very not unique \u2014 too many to list. Use the buttons to set how many different ayahs you actually named out loud:</div>';
       html += '<div class="count-stepper">';
       html += '<button type="button" class="btn-secondary" data-action="objection-count-step" data-step="-10">\u221210</button>';
       html += '<button type="button" class="btn-secondary" data-action="objection-count-step" data-step="-1">\u22121</button>';
@@ -1638,21 +2053,22 @@
     else if(action === "reveal-fallback" && isHost) manualReveal();
     else if(action === "next-round" && isHost) nextRound();
     else if(action === "play-again" && isHost) playAgain();
+    else if(action === "change-settings" && isHost){
+      leaveRoom();
+      showScreen("hostSetup");
+    }
     else if(action === "end-game"){
-      if(!confirmingEndGame){ confirmingEndGame = true; renderGameScreen(latestState); return; }
-      confirmingEndGame = false;
-      if(isHost){
-        endGameAsHost().catch(function(err){ console.error("Failed to end game:", err); setStatus("Could not end the game. Please try again.", true); });
-      }else{
-        fb.remove(fb.ref(fb.db, 'rooms/' + roomCode + '/players/' + myId));
-        roomCode = null; isHost = false; myIndex = null; latestState = null;
-        showScreen("landing");
-      }
+      if(!confirmingEndGame && latestState.phase !== "gameOver"){ confirmingEndGame = true; renderGameScreen(latestState); return; }
+      leaveRoom();
+      showScreen("landing");
     }
   });
 
   QuranPicker.wireSideMenu("minimaltest-online", "en");
 })();
 </script>
+<div class="home-footer">
+    Qur'an text from <a href="https://tanzil.net/download/" target="_blank" rel="noopener">tanzil.net</a>
+</div>
 </body>
 </html>

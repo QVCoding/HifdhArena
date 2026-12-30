@@ -6,7 +6,7 @@
          theme choice doesn't flash the default gold theme first. -->
     <script>(function(){try{var t=localStorage.getItem('quranTester:theme');if(t&&t!=='gold')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smallest Test</title>
+    <title>Smallest Phrase Hifdh-Tester</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Spectral:wght@400;500;600&display=swap" rel="stylesheet">
@@ -242,7 +242,7 @@
                         <label for="page-range">Page ranges</label>
                         <input type="text" id="page-range" placeholder="e.g. 1-100, 150-200">
                         <p class="field-help">Comma-separated page ranges (1-604). Leave blank to include every page.</p>
-                        <div id="page-range-error" class="field-error">Invalid Range</div>
+                        <div id="page-range-error" class="field-error">Invalid range</div>
                     </div>
                 </div>
 
@@ -629,7 +629,9 @@
                 await loadXML();
                 precomputeJuzAndPage();
                 populateSurahAndJuzLists();
-                applySavedSettings(settingsStore.load());
+                // Only the lists, which didn't exist until now: everything else was
+                // restored when the page opened, and may have been changed since.
+                settingsStore.restoreLists();
 
                 dataReady = true;
                 QuranPicker.stopLoadingAnimation();

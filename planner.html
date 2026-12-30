@@ -15,8 +15,8 @@
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="Hifdh Planner">
     <meta name="twitter:card" content="summary_large_image">
-    <!-- All wording is in STRINGS below. An Arabic page can use this same file:
-         add an ar set of wording and change the page language, title and description. -->
+    <!-- All wording is in STRINGS below, in English and Arabic. planner-ar.html is this same
+         file, apart from the page language, title and description above. Change both together. -->
     <!-- Applied as early as possible, before the page paints, so a saved
          theme choice doesn't flash the default gold theme first. -->
     <script>(function(){try{var t=localStorage.getItem('quranTester:theme');if(t&&t!=='gold')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
@@ -297,7 +297,9 @@
         // PART 1 - WORDING
         // =============================================================
         // {x} marks a value that is filled in. Entries with one/two/few/...
-        // are plural forms, used by QuranPicker.pluralize.
+        // are plural forms, used by QuranPicker.pluralize. In the Arabic, {x*} puts a
+        // dual in the form it has after a preposition (يومين for يومان), and \u2066 ...
+        // \u2069 keep examples such as 1-100, 150-200 reading from left to right.
 
         const STRINGS = {
             en: {
@@ -461,6 +463,168 @@
                 resetLinkText: 'Your private links will also stop working, and the online copy will be deleted. Other devices using the link keep the copy they already have.',
                 resetYes: 'Yes, reset', resetOffline: 'The online copy could not be deleted. Check your connection and try again, or reset this device only and leave the links working.', resetHere: 'Reset this device only',
                 storageError: 'This browser is not letting the page save. Download a backup so you do not lose your plan.', printDay: 'Day', printWork: 'Work', printTick: 'Done'
+            },
+            ar: {
+                title: 'مخطّط الحفظ', subtitle: 'خطّط لحفظك ومراجعتك وختمتك يومًا بيوم.',
+                otherLanguage: 'English', loading: 'جارٍ تحميل بيانات القرآن', loadError: 'تعذّر تحميل بيانات القرآن. تحقّق من اتصالك ثم أعد تحميل الصفحة.',
+                today: 'اليوم', plan: 'الخطة كاملة', more: 'المزيد', settings: 'الإعدادات',
+                mem: 'الحفظ', rec: 'المحفوظ حديثًا', rev: 'المراجعة', kh: 'الختمة',
+                pages: { one: 'صفحة واحدة', two: 'صفحتان', few: '{n} صفحات', many: '{n} صفحة', other: '{n} صفحة' },
+                days: { one: 'يوم واحد', two: 'يومان', few: '{n} أيام', many: '{n} يومًا', other: '{n} يوم' }, minutes: { one: 'دقيقة واحدة', two: 'دقيقتان', few: '{n} دقائق', many: '{n} دقيقة', other: '{n} دقيقة' }, hours: { one: 'ساعة', two: 'ساعتان', few: '{n} ساعات', many: '{n} ساعة', other: '{n} ساعة' }, hoursMinutes: '{h} و{minutes}',
+                ayahs: { one: 'آية واحدة', two: 'آيتان', few: '{n} آيات', many: '{n} آية', other: '{n} آية' }, page: 'الصفحة {p}', pagesList: 'الصفحات {p}', comma: '، ',
+
+                back: 'رجوع', nextStep: 'التالي', done: 'تم', change: 'تغيير', none: 'لا يوجد', stepOf: 'الخطوة {n} من {all}', allOptions: 'كل الخيارات',
+                stepGoal: 'ماذا تريد أن تفعل؟', stepGoalHelp: 'اختر واحدًا أو أكثر.',
+                goalMemHelp: 'حفظ صفحات جديدة', goalRevHelp: 'تثبيت ما تحفظه من قبل', goalKhHelp: 'قراءة بقية القرآن مع ذلك', goalKhOnly: 'قراءة القرآن من أوله إلى آخره',
+                needGoal: 'اختر واحدًا على الأقل.',
+                aloneTitle: 'الحفظ دون مراجعة ليس فكرة جيدة.', aloneText: 'هل تريد المتابعة فعلًا؟', aloneYes: 'نعم، أراجع خارج هذا التطبيق', aloneBack: 'العودة وإضافة المراجعة',
+                stepMem: 'ماذا تريد أن تحفظ؟', stepMemHelp: 'اختر ما لم تحفظه بعد فقط.',
+                stepRev: 'ما الذي حفظته من قبل؟', stepRevHelp: 'هذا ما ستراجعه.', stepRevOnly: 'ماذا تريد أن تراجع؟',
+                nothingYet: 'لم أحفظ شيئًا بعد', nothingYetHelp: 'ستراجع الصفحات الجديدة كلما حفظتها.', newPages: 'الصفحات الجديدة',
+                stepKh: 'ماذا تريد أن تقرأ؟', stepKhHelp: 'لختمتك.',
+                placeTitle: 'أين وصلت؟', placeStart: 'في البداية', placeAt: 'عند صفحة أو آية…', placeLabel: 'الصفحة أو الآية (مثل 153 أو 8:41)',
+                placeHelpRev: 'هذا أول ما ستراجعه، وما قبله يُعدّ منجزًا حتى الدورة التالية.', placeHelpKh: 'هذا أول ما ستقرؤه، وما قبله يُعدّ مقروءًا.',
+                placeText: 'من {x}', placePageText: 'من الصفحة {x}', errPlace: 'اكتب رقم صفحة من 1 إلى 604، أو آية مثل 8:41.', errPlacePage: 'هذه الصفحة ليست ضمن ما اخترته.', errPlaceAyah: 'هذه الآية ليست ضمن ما اخترته.',
+                stepPace: 'كم تريد أن تنجز كل يوم؟', stepPaceHelp: 'يمكنك تغيير ذلك متى شئت.',
+                allIn: 'المقدار كاملًا خلال', allEvery: 'المقدار كاملًا مرة كل', finishIn: 'الانتهاء خلال', finishBy: 'الانتهاء بحلول', firstRoundBy: 'إنهاء الدورة الأولى بحلول', aDay: '{x} يوميًا', fitsIn: 'ما يتّسع له وقتك اليومي ({x})',
+                khWithMem: 'تنتهي مع الحفظ', khWithRev: 'تنتهي مع المراجعة', khWithRest: 'تنتهي مع بقية الخطة', khLong: 'تنتهي بقية خطتك قبل مرور {x*}، لذلك تمتد ختمتك على {x*} ليبقى كل يوم خفيفًا.',
+                setInstead: 'أو حدّده حسب {x}', setOther: 'التحديد بطريقة أخرى', setBy: 'التحديد حسب', wayDays: 'عدد الأيام', wayPages: 'عدد الصفحات يوميًا', wayAyahs: 'عدد الآيات يوميًا', wayEnd: 'تاريخ الانتهاء', or: 'أو',
+                paceMore: 'خيارات أخرى للوتيرة', paceMoreHelp: 'مجموع الوقت اليومي، وتاريخ البداية، وهل تنتهي الخطة', restOf: 'بقية القرآن',
+                askNameTitle: 'هل تريد تسمية هذه الخطة؟', nameLabel: 'اسم الخطة (اختياري)', namePlaceholder: 'مثل: جزء عمّ قبل رمضان', nameSave: 'حفظ الاسم', nameSkip: 'تخطٍّ',
+
+                setGoal: 'أهدافي', setPortions: 'المقادير', setPace: 'الوتيرة والانتهاء', setOff: 'أيام الراحة', setSpeed: 'السرعة', setShow: 'التواريخ والعرض', setMushaf: 'المصحف', setName: 'اسم الخطة',
+                lineWrong: 'يحتاج إلى تصحيح', offCount: { one: 'فترة راحة واحدة', two: 'فترتا راحة', few: '{n} فترات راحة', many: '{n} فترة راحة', other: '{n} فترة راحة' }, recText: 'آخر {x*}', hijriOn: 'التاريخ الهجري ظاهر', hijriOff: 'التاريخ الهجري مخفي', advancedText: 'الترتيب والتقسيم والحدود', advancedTextMem: 'التقسيم والحدود', splitText: 'التقسيم حسب {x}',
+                paceTextTime: '{x} يوميًا', paceTextAmount: '({x} يوميًا)', paceTextEnd: 'حتى {x}', paceTextEvery: '(المقدار كاملًا كل {x*})', paceTextDays: 'خلال {x*}',
+
+                moreSettings: 'تغيير أي شيء في خطتك', moreLink: 'افتح خطتك على أجهزة أخرى أو شاركها', morePrintTitle: 'الطباعة', morePrint: 'قائمة فيها مربع لكل يوم تضع فيه علامة عند الإنجاز', moreCalendarTitle: 'إضافة إلى التقويم', moreCalendar: 'ضع الأيام القادمة في تطبيق التقويم لديك', moreBackup: 'تنزيل أو استعادة', moreReset: 'حذف الخطة والبدء من جديد',
+
+                portions: 'المقادير',
+                khAll: 'تضمين كل شيء، حتى ما أحفظه أو أراجعه', khAllHelp: 'في العادة تتجاوز الختمة هذه المقادير لأنك تمرّ عليها أصلًا.', khLeft: 'المتبقي للقراءة: {x}',
+                overlapTitle: 'هذه المقادير متداخلة', overlapText: 'اخترت {x} ({pages}) للحفظ وللمراجعة معًا. إن تركته كذلك فسيعدّه المخطّط محفوظًا من قبل، وستقتصر على مراجعته.',
+                fromMem: 'إزالته من الحفظ', fromRev: 'إزالته من المراجعة', andMore: 'وغيرها',
+                entire: 'القرآن كاملًا',
+                tabSurah: 'السورة', tabJuz: 'الجزء', tabPage: 'الصفحة أو الآية',
+                allSurahs: 'تحديد كل السور', allJuzs: 'تحديد كل الأجزاء',
+                pageLabel: 'نطاقات الصفحات (مثل \u20661-100\u2069 أو \u20661-100, 150-200\u2069):', pageError: 'نطاق غير صالح. الصفحات من 1 إلى 604.',
+                ayahLabel: 'الآيات (مثل \u20662:1-2:141, 18:1-10\u2069) أو سور كاملة (مثل \u206636, 67\u2069):', ayahError: 'آيات غير صالحة. اكتبها هكذا: \u20662:1-2:141\u2069',
+                tabsHelp: 'يمكنك الجمع بين التبويبات، وكل ما تختاره في أيٍّ منها يُحتسب.',
+                chosen: 'المختار: {x}', nothing: 'لم تختر شيئًا بعد',
+
+                totalSwitch: 'تحديد مجموع الوقت لكل يوم', totalHelp: 'اكتب عدد دقائقك، ويوزّع المخطّط العمل عليها.', totalTitle: 'مجموع الوقت كل يوم', totalOff: 'إيقاف هذا الخيار',
+                endsTitle: 'هل تنتهي هذه الخطة؟', endsYes: 'تنتهي عند الإتمام', endsNo: 'تستمر',
+                endsHelpRev: 'تبدأ من جديد بعد كل دورة إلى أن توقفها.', endsHelpMem: 'تحفظ الصفحات الجديدة مرة واحدة، وتستمر في مراجعتها إلى أن تتوقف.',
+                endsHelpBoth: 'تبدأ المراجعة من جديد بعد كل دورة إلى أن توقفها.', endsHelpKh: 'تبدأ الختمة من جديد كلما انتهت إلى أن توقفها.', endsHelpMemKh: 'تبدأ الختمة من جديد كلما انتهت، وتستمر في مراجعة الصفحات الجديدة إلى أن تتوقف.',
+                endsHelpAll: 'تبدأ المراجعة والختمة من جديد كلما انتهتا إلى أن توقفهما.',
+                endsStop: 'يمكنك تغيير ذلك لاحقًا من الإعدادات.',
+                roundEndHelp: 'هذا التاريخ للدورة الأولى، وكل دورة بعدها تستغرق المدة نفسها.',
+                groupRepeat: 'ما الذي يستمر', repeatLabel: 'البدء من جديد بعد كل دورة', repeatBoth: 'المراجعة والختمة', repeatRev: 'المراجعة فقط', repeatKh: 'الختمة فقط',
+                repeatRevHelp: 'تُقرأ الختمة مرة واحدة.', repeatKhOnce: 'تتم المراجعة مرة واحدة.', repeatKhHelp: 'تتوقف المراجعة بعد أن تمر آخر الصفحات التي تحفظها بدورة منها.',
+                timeKeeps: { rev: 'تبقى المراجعة على الوتيرة أدناه.', kh: 'تبقى الختمة على الوتيرة أدناه.', both: 'تبقى المراجعة والختمة على الوتيرة أدناه.' }, timeRest: { mem: 'ويأخذ الحفظ الوقت الباقي.', kh: 'وتأخذ الختمة الوقت الباقي.' },
+                timeFits: 'يحسب المخطّط عدد الصفحات المناسب لهذا الوقت.', timeSpeed: 'يمكنك تغيير دقائق الصفحة من «السرعة».',
+                startLabel: 'تاريخ البداية',
+                lenDays: 'عدد من الأيام', lenEnd: 'الانتهاء في تاريخ محدد', lenAmount: 'مقدار ثابت كل يوم', lenPlan: 'الانتهاء في اليوم نفسه', lenEvery: 'مرة كل عدد من الأيام',
+                fieldEnd: 'تاريخ الانتهاء',
+                keepNew: 'الاستمرار في مراجعة الصفحات بعد أن يمضي وقت على حفظها', keepNewHelp: 'من دون هذا الخيار تُراجَع الصفحة المحفوظة في أيامها الأولى فقط.',
+
+                reset: 'استعادة الإعدادات الأصلية', advanced: 'خيارات متقدمة',
+                groupMem: 'الحفظ', groupRev: 'المراجعة', groupKh: 'الختمة',
+                speedMem: 'حفظ الصفحة: {n} د', speedRev: 'مراجعة الصفحة: {n} د', speedRead: 'قراءة الصفحة: {n} د', speedRec: 'المحفوظ حديثًا: {n} د', speedKh: 'الختمة: {n} د', speedHelp: 'عدد الدقائق لكل صفحة، وبه يحسب المخطّط وقتك اليومي.', changeSpeed: 'تغيير السرعة', groupDates: 'موعد انتهاء الخطة',
+                order: 'الترتيب', orderMushaf: 'ترتيب المصحف', orderJuz: 'من الجزء الأخير', orderSura: 'من السورة الأخيرة', orderCustom: 'ترتيبي الخاص للسور',
+                customLabel: 'أرقام السور بالترتيب (مثل \u206667, 36, 78-114\u2069)', customHelp: 'تأتي بقية السور بعدها بترتيب المصحف.',
+                whichOrder: 'بأي ترتيب؟', orderFront: 'من الأول', orderBack: 'من الآخر، سورة بعد سورة', orderOwn: 'ترتيبي الخاص', orderTowards: '{order}: من {a} إلى {b}', orderHelp: 'تُحفظ كل سورة من أول آية فيها إلى آخرها مهما كان الترتيب.', orderMore: 'ترتيبات أخرى',
+                orderTap: 'اضغط على السور بالترتيب الذي تريده، واضغط على السورة مرة أخرى لإزالة رقمها. السور التي لا رقم لها تأتي بعدها بترتيب المصحف.', orderType: 'أو اكتب أرقام السور بالترتيب (مثل \u206667, 36, 78-114\u2069)',
+                measure: 'التقسيم بالتساوي حسب', measurePage: 'الصفحات', measureWord: 'عدد الكلمات', measureAyah: 'عدد الآيات',
+                snap: 'ينتهي كل يوم عند', snapAyah: 'أقرب آية', snapPage: 'نهاية صفحة', snapSura: 'نهاية السورة إن كانت قريبة',
+                min: 'الحد الأدنى كل يوم', max: 'الحد الأقصى كل يوم', noLimit: 'بلا حد', limitHelp: 'الحدود بالصفحات، أو بالآيات عند التقسيم حسب الآيات. قد يغيّر الحد تاريخ الانتهاء.',
+                offHelp: 'اضغط على أي قسم لتختار أيام راحته أو أيامه الخفيفة. إذا حددت تاريخ انتهاء أو عددًا من الأيام فستزيد الأيام الأخرى قليلًا، وإذا حددت مقدارًا يوميًا ثابتًا فسيتأخر الانتهاء.', everyDay: 'كل يوم', weekPart: '{size}: {days}', w0: 'متوقف', w05: 'نصف المقدار', w1: 'المعتاد', w15: 'مرة ونصف', w2: 'الضعف',
+                recUnit: 'راجع كل يوم أيضًا', unitPages: 'آخر الصفحات المحفوظة', unitDays: 'محفوظ الأيام الأخيرة', recCountPages: 'عدد الصفحات', recCountDays: 'عدد الأيام',
+                recHelpPages: 'راجع كل يوم آخر {x*} من حفظك، مهما استغرق حفظها من أيام.', recHelpDays: 'راجع كل يوم كل ما حفظته في آخر {x*}. يعتمد المقدار على وتيرتك.', recHelpOff: 'هذا متوقف. اكتب رقمًا أكبر من 0 لاستخدامه.', recPace: 'بوتيرتك الحالية، يعادل ذلك نحو {x*} يوميًا.',
+                addNew: 'إضافة الصفحات المحفوظة حديثًا إلى دورة المراجعة التالية', fullRound: 'استمرار الخطة حتى تكتمل آخر دورة مراجعة', rounds: 'عدد المرات',
+                khRepeat: 'البدء من جديد بعد كل ختمة حتى نهاية الخطة',
+                endMode: 'تنتهي الخطة', endAuto: 'عند إتمام كل شيء', endDate: 'في تاريخ محدد',
+                offTitle: 'تواريخ الراحة (سفر، اختبارات، إجازات)', offFrom: 'من', offTo: 'إلى (اختياري)', offPart: 'الراحة من', offAll: 'كل شيء', offLine: '{dates}: {part}', add: 'إضافة', remove: 'حذف',
+                showNames: 'طريقة عرض المقدار', namesBoth: 'الأرقام وأسماء السور', namesNumbers: 'الأرقام فقط', namesNames: 'أسماء السور فقط',
+                showPages: 'أرقام الصفحات', showMinutes: 'الوقت التقديري', hijriTitle: 'التاريخ الهجري (اختياري)', showHijri: 'عرض التاريخ الهجري', hijriShift: 'عدد أيام تعديل التاريخ الهجري', hijriWay: 'اتجاه التعديل', hijriLater: 'تقديم (زيادة أيام)', hijriEarlier: 'تأخير (إنقاص أيام)',
+                mushaf: 'فتح المصحف', readSoFar: 'الصفحات المقروءة: {n} من {total}', seconds: { one: 'ثانية واحدة', two: 'ثانيتان', few: '{n} ثوانٍ', many: '{n} ثانية', other: '{n} ثانية' },
+                mushafShow: 'إظهار المصحف', mushafShowHelp: 'يُفتح من رمز الكتاب في زاوية المخطّط.',
+                mushafSecs: 'تُحتسب الصفحة مقروءة بعد (بالثواني)', mushafCount: 'الصفحات التي تُحتسب', mushafToday: 'صفحات خطة اليوم', mushafAny: 'الصفحات في أي موضع من خطتي', mushafNone: 'لا شيء، سأسجّل إنجازي بنفسي',
+                mushafHelpToday: 'يُسجَّل العمل منجزًا تلقائيًا بعد قراءة كل صفحاته في اليوم نفسه.', mushafHelpAny: 'يُسجَّل العمل منجزًا تلقائيًا بعد قراءة كل صفحاته، حتى لو كان مقررًا ليوم آخر.', mushafHelpNone: 'لا يُسجَّل شيء تلقائيًا.',
+                mushafHelp: 'عند إخفاء الكلمات تُحتسب الصفحة للمراجعة لا للختمة. أما الحفظ فلا يُسجَّل إلا بتأكيدك، هنا أو في المصحف.',
+                mushafText: 'تُحتسب الصفحة بعد {x*}', mushafTextNone: 'لا تُحتسب الصفحات', mushafFiles: 'مصحفك',
+                mushafUsing: 'تستخدم الآن: {name}.', mushafUsingOnline: 'تقرأ الآن عبر الإنترنت: {name}.', mushafNoneChosen: 'لم تختر مصحفًا بعد.',
+                mushafAll: 'المنزَّل على هذا الجهاز: {names} (نحو {mb} م.ب).', mushafNoFiles: 'لا يوجد مصحف منزَّل على هذا الجهاز.',
+                mushafChoose: 'اختيار مصحف', mushafChange: 'تغيير أو تنزيل أو حذف',
+                hijriMonths: ['محرّم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوّال', 'ذو القعدة', 'ذو الحجة'],
+                hijriDate: '{d} {month} {y}هـ', hijriUnavailable: 'لا يستطيع هذا المتصفح عرض التاريخ الهجري.',
+                hijriToday: 'يظهر اليوم بتاريخ {date}. إن خالف ذلك التاريخ في بلدك فعدّله هنا.',
+
+                make: 'أنشئ خطتي', update: 'حدّث خطتي', cancel: 'إلغاء',
+                previewTitle: 'خطتك', previewDates: 'المدة: {days}، وتنتهي في {date}', previewLoad: 'نحو {avg*} يوميًا، و{max*} على الأكثر', previewPages: 'المجموع نحو {x*} يوميًا', barText: '{avg} يوميًا، حتى {date}', barEmpty: 'اختر المقادير', previewPart: '{part}: {total}، بمعدل {each*} تقريبًا يوميًا', previewRec: '{part}: نحو {each*} يوميًا', previewTimes: '{part}: نحو {each*} يوميًا، وعدد مرات المرور على المقدار كاملًا نحو {n}',
+                previewForever: 'تستمر بلا تاريخ انتهاء', previewUntil: 'ينتهي الحفظ في {date}. وحتى ذلك الحين نحو {avg*} يوميًا، و{max*} على الأكثر', previewAfter: 'وبعد ذلك نحو {avg*} يوميًا', previewRound: '{part}: {total} في كل دورة، بمعدل {each*} تقريبًا يوميًا. تنتهي الدورة الأولى في {date}', previewOnce: '{part}: {total}، بمعدل {each*} تقريبًا يوميًا، حتى {date}', barForever: '{avg} يوميًا، بلا تاريخ انتهاء',
+                errNumber: 'اكتب رقمًا من {min} إلى {max}.', errWhole: 'اكتب رقمًا صحيحًا بلا كسور.', errLimit: 'اكتب رقمًا من {min} إلى {max}، أو اترك الخانة فارغة.', errDate: 'اختر تاريخًا.',
+                errPast: 'اختر تاريخًا خلال السنة الماضية أو بعدها.', errFar: 'اختر تاريخًا خلال السنوات العشر القادمة.', errBeforeStart: 'هذا قبل تاريخ البداية.', errMinMax: 'هذا أكبر من «الحد الأقصى كل يوم».',
+                errSuras: 'اكتب أرقام سور من 1 إلى 114، مثل \u206667, 36\u2069 أو \u206678-114\u2069.', errNoDays: 'كل الأيام متوقفة، فلن يُنجز هذا أبدًا. اترك يومًا واحدًا على الأقل.',
+                errOffFrom: 'اختر أول تاريخ للراحة.', errOffOrder: 'تاريخ «إلى» يسبق تاريخ «من».', errOffBefore: 'هذه التواريخ قبل بداية خطتك.', offAlready: 'هذه الراحة مضافة من قبل.', offAfter: 'تمت الإضافة. تنتهي خطتك قبل ذلك، فلن يتغيّر شيء الآن.',
+                needFix: 'صحّح ما هو معلَّم بالأحمر.', barNothing: 'لا شيء للتخطيط', warnHeavy: 'أثقل يوم يستغرق نحو {x*}. لتخفيفه، زد عدد الأيام أو قلّل الصفحات.',
+                needMem: 'اختر ما تريد حفظه.', needRev: 'اختر ما تريد مراجعته.', needKh: 'اختر ما تريد قراءته للختمة.', needValid: 'تحقّق من نطاقات الصفحات والآيات.',
+                nothingLeft: 'سبق أن حفظت كل ما اخترته. ارجع واختر شيئًا جديدًا، أو ألغِ اختيار الحفظ.',
+                emptyPlan: 'لا يوجد ما يمكن تخطيطه بهذه الإعدادات. تحقّق من المقادير والتواريخ وأيام الراحة.',
+                warnOverlap: 'اخترت {x*} للحفظ وللمراجعة معًا، وستقتصر على مراجعة هذا المقدار. يمكنك تغيير ذلك من «المقادير».', warnShort: 'لا يكفي المجموع اليومي في بعض الأيام (العدد: {x}). جرّب وقتًا أكثر أو دورات أطول أو ختمة أبعد.',
+                warnUnfinished: 'المقدار الذي لن يكتمل قبل تاريخ الانتهاء: {x}.', warnRound: 'تنتهي الخطة قبل اكتمال مراجعتك، والمقدار الذي لن يُراجَع: {x}.', warnRoundDate: 'تنتهي الخطة قبل اكتمال مراجعتك، والمقدار الذي لن يُراجَع: {x}. اختر تاريخ انتهاء أبعد أو دورة أقصر.', finishRound: 'إكمال مراجعتي', roundCut: 'تنتهي خطتك قبل اكتمال مراجعتك، والمقدار الذي لن يُراجَع: {x}.',
+                warnLong: 'هذه الخطة أطول من عشر سنوات، لذا تظهر السنوات العشر الأولى فقط.', previewLong: 'أكثر من عشر سنوات', barLong: '{avg} يوميًا، لأكثر من عشر سنوات', previewTail: 'ينتهي الحفظ في {date}، والأيام التي بعده لإكمال آخر دورة مراجعة.',
+                khNone: 'لم يبقَ شيء تقرؤه للختمة، لأنك تحفظه أو تراجعه كله.', khInclude: 'قراءته للختمة أيضًا', khNoneShort: 'لم يبقَ شيء للقراءة',
+
+                keepNote: 'يبقى ما أنجزته محفوظًا.',
+
+                dayNumber: 'اليوم رقم {n}', about: 'نحو {x*}', previous: 'اليوم السابق', next: 'اليوم التالي', goToday: 'الذهاب إلى اليوم الحالي',
+                nothingToday: 'لا شيء مقرر لهذا اليوم.', beforeStart: 'تبدأ خطتك في {date}.', planOver: 'وصلت إلى نهاية هذه الخطة.', planOverButton: 'خطّط لما بعدها',
+                allDone: 'أنجزت الكل', moved: 'نُقل إلى أيام لاحقة', skipped: 'تم تخطّيه', edited: 'عدّلته بنفسك',
+                doMore: 'إنجاز المزيد اليوم', moreTitle: 'إنجاز المزيد اليوم', moreHelp: 'اختر إلى أين وصلت بعد ما كان مقررًا لليوم.', moreNext: 'التالي: {x}', moreFar: 'إلى أين وصلت؟', moreNone: 'لا زيادة',
+                moreUpTo: { one: 'حتى {x} (قبل الموعد بيوم واحد)', two: 'حتى {x} (قبل الموعد بيومين)', few: 'حتى {x} (قبل الموعد بـ{n} أيام)', many: 'حتى {x} (قبل الموعد بـ{n} يومًا)', other: 'حتى {x} (قبل الموعد بـ{n} يوم)' }, moreOther: 'حتى آية أخرى', moreAyah: 'حتى أي آية؟ (مثل 67:20)', moreError: 'هذه الآية ليست ضمن العمل القادم. اكتبها هكذا: 67:20.', moreSave: 'حفظ ما أنجزته', moreWait: 'سجّل أولًا إنجاز ما حان موعده، ثم يمكنك إضافة المزيد.',
+                aheadShort: 'أنت متقدّم على خطتك. هل تريد تغييرها؟', aheadSee: 'عرض الخيارات', aheadKeep: 'إبقاؤها كما هي', aheadTick: 'هذا أكثر من المقرر. سجّله عند إنجازه، ثم اختر ما تريد فعله ببقية خطتك.',
+                aheadTitle: 'أنت متقدّم على خطتك', aheadText: 'ماذا تريد أن تفعل بالعمل الإضافي الذي أنجزته؟',
+                earlierPlan: 'الانتهاء مبكرًا', lighterPlan: 'تخفيف الأيام القادمة', breakPlan: 'أخذ استراحة', aheadBreakHelp: 'تبقى خطتك كما هي، ويُحتسب لك ما أنجزته مسبقًا من عمل الأيام القادمة.',
+                aheadOutcome: 'نحو {min*} يوميًا من الآن. تنتهي الخطة في {date}.', aheadPart: 'موعد انتهاء {part}: {date}.', aheadLeft: 'المقدار الذي سيبقى بلا مراجعة عند انتهاء الخطة: {x}.', aheadFinished: 'بهذا تكتمل خطتك.',
+                earlierRound: 'بدء الدورة التالية مبكرًا', earlierMem: 'إنهاء الحفظ مبكرًا', earlierBoth: 'إنهاء الحفظ وهذه الدورة مبكرًا', lighterRound: 'تخفيف بقية هذه الدورة',
+                aheadForever: 'نحو {min*} يوميًا حتى ذلك الحين.', aheadRoundDone: 'أتممت هذه الدورة. العمل التالي في {date}.', finishes: 'موعد انتهاء {part}: {date}.', roundFinishes: '{part}: تنتهي هذه الدورة في {date}.',
+                partDone: { mem: 'اكتمل الحفظ', rev: 'اكتملت المراجعة', round: 'اكتملت دورة المراجعة رقم {n}', kh: 'اكتملت الختمة' }, partOver: { mem: 'انتهى الحفظ', rev: 'انتهت المراجعة', round: 'انتهت دورة المراجعة رقم {n}', kh: 'انتهت الختمة' },
+                partLast: { mem: 'آخر يوم للحفظ', rev: 'آخر يوم للمراجعة', round: 'آخر يوم في دورة المراجعة رقم {n}', kh: 'آخر يوم للختمة' }, memorised: 'أتممت حفظ {x*}.',
+                nextToday: 'تبدأ التالية اليوم.', nextTomorrow: 'تبدأ التالية غدًا.', nextOn: 'تبدأ التالية في {date}.', nowJust: 'يقتصر عملك من اليوم على {x}.', justParts: { mem: 'الحفظ', rev: 'المراجعة', kh: 'الختمة' }, listAnd: '{a} و{b}', wholeQuran: 'القرآن كاملًا',
+                changeToday: 'تغيير اليوم الحالي', changeDay: 'تغيير هذا اليوم', editDay: 'تغيير خطة هذا اليوم',
+                editHelp: 'اكتب الآيات هكذا: \u20662:1-2:20, 3:5-3:9\u2069. اترك الخانة فارغة لعدم وضع شيء. تتعدّل الأيام القادمة وفق تغييرك.',
+                noteSaved: 'تم الحفظ.', noteHeavy: 'أصبح أثقل يوم لديك نحو {x*}. لتخفيفه، غيّر تاريخ الانتهاء من الإعدادات.', noteKnown: 'سبق أن حفظت {x}.', noteOutside: '{part}: {x} خارج المقدار الذي اخترته.',
+                leaveTitle: 'المغادرة دون حفظ؟', leaveText: 'لم يُحفظ ما غيّرته هنا.', leaveStay: 'متابعة التعديل', leaveGo: 'المغادرة دون حفظ',
+                note: 'ملاحظة', saveDay: 'حفظ هذا اليوم', auto: 'التراجع عن تعديلاتي', dayOff: 'اجعله يوم راحة', dayOn: 'اجعله يومًا عاديًا',
+                progress: 'التقدّم', progressPart: '{part}: {done} من {total*}', progressTimes: '{part}، مجموع المرات ({n}): {done} من {total*}',
+                progressRound: '{part}، الدورة {n}: اكتمل {percent}% ({done} من {total*})',
+                heavyToday: 'هذا أكثر بكثير من يومك المعتاد، وهو نحو {x*}.', skipNote: 'الحفظ الجديد الذي فاتك ولن يدخل في هذه الخطة: {x}.',
+                missedTitle: { one: 'لديك عمل غير مكتمل من يوم واحد.', two: 'لديك عمل غير مكتمل من يومين.', few: 'لديك عمل غير مكتمل من {n} أيام.', many: 'لديك عمل غير مكتمل من {n} يومًا.', other: 'لديك عمل غير مكتمل من {n} يوم.' }, missedAsk: 'ماذا تريد أن تفعل؟',
+                did: 'أنجزته ونسيت تسجيله', spread: 'توزيعه مع إبقاء تاريخ الانتهاء', move: 'إبقاء المقدار اليومي وتأخير الانتهاء', skip: 'تخطّيه',
+                outcome: 'اليوم: {min}. الانتهاء: {date}.', outcomeForever: 'اليوم: {min}.',
+                spreadRound: 'تعويضه ضمن هذه الدورة', moveRound: 'المتابعة من حيث توقفت',
+
+                earlier: 'عرض أيام سابقة', later: 'عرض أيام أخرى', moreDays: 'هذه الخطة مستمرة، وتُضاف أيام أخرى مع مرور الوقت.', stDone: 'تم', stPart: 'تم بعضه', stMissed: 'لم يتم',
+                savedHere: 'تُحفظ خطتك في هذا المتصفح تلقائيًا. قد تمسح المتصفحات البيانات المحفوظة، فاحتفظ أيضًا برابط خاص أو نسخة احتياطية.',
+                askReady: 'خطتك جاهزة.', askSafe: 'حافظ على خطتك.', askText: 'هي محفوظة على هذا الجهاز فقط. أنشئ رابطًا خاصًا لتبقى منها نسخة على الإنترنت وتفتحها على أجهزتك الأخرى.',
+                askCreate: 'إنشاء رابطي', askNo: 'ليس الآن', askMade: 'رابطك الخاص جاهز.', askKeep: 'احفظه في مكان آمن. كل من يملكه يستطيع تغيير خطتك.',
+                askFind: 'ستجده لاحقًا في «المزيد»، ومعه رابط للعرض فقط للمعلّم أو أحد الوالدين.', askDone: 'تم',
+                linkNotMade: 'تعذّر إنشاء الرابط. تحقّق من اتصالك ثم حاول مرة أخرى.',
+                linkTitle: 'رابط خاص', linkIntro: 'أنشئ رابطًا لفتح هذه الخطة وتحديثها على أي جهاز من دون حساب.',
+                linkCreate: 'إنشاء رابطي الخاص', linkEdit: 'رابطك. كل من يملكه يستطيع تغيير الخطة، فأبقه خاصًا بك:', linkView: 'رابط للعرض فقط، للمعلّم أو أحد الوالدين:',
+                copy: 'نسخ', copied: 'تم النسخ', linkOff: 'إيقاف الرابطين', linkOffSure: 'اضغط مرة أخرى لإيقاف الرابطين', linkWorking: 'جارٍ الاتصال…',
+                linkSaved: 'النسخة المرتبطة محدّثة.', linkFailed: 'تعذّر تحديث النسخة المرتبطة. ما زالت خطتك محفوظة على هذا الجهاز، وستُعاد المحاولة عند التغيير التالي.',
+                linkNone: 'هذا الرابط لم يعد يعمل أو كُتب بشكل غير صحيح.', linkNoConnection: 'تعذّر فتح الخطة المرتبطة. تحقّق من اتصالك ثم أعد تحميل الصفحة.',
+                conflict: 'تغيّرت هذه الخطة على جهاز آخر أيضًا.', useTheirs: 'استخدام النسخة الأخرى', useMine: 'إبقاء هذه النسخة',
+                replace: 'يفتح هذا الرابط خطة غير المحفوظة في هذا المتصفح، وفتحها يستبدل المحفوظة.', replaceOpen: 'فتح الخطة المرتبطة', backupFirst: 'تنزيل خطتي الحالية أولًا', stay: 'البقاء على خطتي',
+                viewing: 'أنت تعرض خطة مشتركة، ولا يمكن تغييرها من هذا الرابط.', linkEnded: 'أُوقف الرابط الخاص من جهاز آخر. ما زالت خطتك محفوظة هنا.',
+                printTitle: 'الطباعة أو الحفظ بصيغة PDF', printHelp: 'في نافذة الطباعة، اختر «الحفظ كملف PDF» للاحتفاظ بملف.', printAll: 'الخطة كاملة', printRest: 'من اليوم', rangeLabel: 'المدة القادمة', rangeDays: 'الأيام الـ{n} القادمة', print: 'طباعة',
+                icsHelp: 'يضيف الأيام القادمة إلى تطبيق التقويم لديك. لن يتحدّث إن غيّرت الخطة لاحقًا.', ics: 'تنزيل ملف التقويم',
+                backupTitle: 'النسخة الاحتياطية', backup: 'تنزيل نسخة احتياطية', restore: 'استعادة نسخة احتياطية', restoreBad: 'هذا الملف ليس نسخة احتياطية من المخطّط.', restoreEmpty: 'لا توجد خطة في هذه النسخة الاحتياطية.', backupHelp: 'النسخة الاحتياطية ملف فيه خطتك وكل ما أنجزته.',
+                restoreTitle: 'استعادة هذه النسخة الاحتياطية؟', restoreText: 'ستحل محل خطتك الحالية وسجل إنجازك، ولا يمكن التراجع عن ذلك.', restoreLinkText: 'سيعرض رابطك الخاص الخطة المستعادة أيضًا.', restoreYes: 'نعم، استعادة', backupCurrent: 'تنزيل خطتي الحالية أولًا',
+                resetPlan: 'إعادة ضبط المخطّط', resetTitle: 'إعادة ضبط المخطّط؟', resetPlanText: 'يحذف هذا خطتك وسجل إنجازك وكل إعداداتك، ولا يمكن التراجع عن ذلك.',
+                resetLinkText: 'سيتوقف رابطاك الخاصان أيضًا، وتُحذف النسخة المحفوظة على الإنترنت. تحتفظ الأجهزة الأخرى التي تستخدم الرابط بالنسخة الموجودة لديها.',
+                resetYes: 'نعم، إعادة الضبط', resetOffline: 'تعذّر حذف النسخة المحفوظة على الإنترنت. تحقّق من اتصالك ثم حاول مرة أخرى، أو أعد ضبط هذا الجهاز فقط واترك الرابطين يعملان.', resetHere: 'إعادة ضبط هذا الجهاز فقط',
+                storageError: 'لا يسمح هذا المتصفح للصفحة بالحفظ. نزّل نسخة احتياطية حتى لا تفقد خطتك.', printDay: 'اليوم', printWork: 'العمل', printTick: 'تم'
             }
         };
 
@@ -1889,7 +2053,8 @@
         let editing = false;        // whether that day's edit form is open
         let listFrom = null, listTo = null;
 
-        const HAS_MUSHAF = typeof Mushaf !== 'undefined' && LANG === 'en';      // mushaf.js, which the planner can do without
+        const HAS_MUSHAF = typeof Mushaf !== 'undefined';      // mushaf.js, which the planner can do without
+        const MUSHAF_PAGE = LANG === 'ar' ? 'mushaf-ar.html' : 'mushaf.html';
 
         const byId = id => document.getElementById(id);
         const today = () => Engine.toDay(new Date());
@@ -1898,9 +2063,11 @@
         function escapeHTML(text) {
             return String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         }
+        // Arabic only: "two days" is يومان, but يومين after a preposition.
+        function afterPreposition(text) { return String(text).replace(/(صفحت|دقيقت|ساعت|آيت|ثانيت|يوم)ان(?![\u0621-\u064A])/g, '$1ين'); }
         function t(key, values) {
             let text = T[key];
-            if (values) Object.keys(values).forEach(k => { text = text.split('{' + k + '}').join(values[k]); });
+            if (values) Object.keys(values).forEach(k => { text = text.split('{' + k + '}').join(values[k]).split('{' + k + '*}').join(afterPreposition(values[k])); });
             return text;
         }
         function count(key, n) { return QuranPicker.pluralize(n, T[key], LANG); }
@@ -1908,7 +2075,7 @@
         function duration(minutes) {
             const total = Math.round(minutes), h = Math.floor(total / 60), m = total % 60;
             if (h === 0) return count('minutes', total);
-            return m === 0 ? count('hours', h) : t('hoursMinutes', { h: count('hours', h), m: m });
+            return m === 0 ? count('hours', h) : t('hoursMinutes', { h: count('hours', h), m: m, minutes: count('minutes', m) });
         }
         function round(n) { return n >= 10 ? Math.round(n) : Math.round(n * 10) / 10 || (n > 0 ? 0.1 : 0); }
         function formatDate(day, options) {
@@ -2623,7 +2790,11 @@
             byId('kh-plan-text').textContent = mem ? T.khWithMem : draft.mem.on ? T.khWithRest : T.khWithRev;
         }
         // The word after a number, such as "days" or "pages a day".
-        function unitOf(key, n) { return count(key, n).replace(/^\S+\s/, ''); }
+        function unitOf(key, n) {
+            // In Arabic the words for one and two have no number in them.
+            if (LANG === 'ar' && n === 1) return T[key].one.split(' ')[0];
+            return count(key, LANG === 'ar' && n === 2 ? 3 : n).replace(/^\S+\s/, '');
+        }
         // The sentence on each card, and the other ways to set it.
         function showPace(p, ways) {
             const track = draft[p], unit = track.measure === 'ayah' ? 'ayahs' : 'pages', again = p === 'rev' || p === 'kh' && draft.forever;
@@ -2637,7 +2808,7 @@
             const others = ['days', 'amount', 'end'].filter(way => way !== track.len).map(way => names[way]);
             const last = others.pop();
             // "On the same day" does not fit in the list of ways, so the link is then more general.
-            putHTML(byId('setup').querySelector('[data-action="other-way"][data-part="' + p + '"]'), ways ? t('setInstead', { x: others.join(T.comma) + ' ' + T.or + ' ' + last }) : T.setOther);
+            putHTML(byId('setup').querySelector('[data-action="other-way"][data-part="' + p + '"]'), ways ? t('setInstead', { x: others.join(LANG === 'ar' ? ' ' + T.or + ' ' : T.comma) + ' ' + T.or + ' ' + last }) : T.setOther);
         }
 
                 // After the end of a plan: whether the same things were chosen again, so that nothing is left to do.
@@ -3087,12 +3258,14 @@
             return selectionText(sel);
         }
         function selectionText(sel) {
-            const list = numbers => Engine.toRanges(numbers.slice().sort((a, b) => a - b)).map(r => r[0] === r[1] ? r[0] : r[0] + '–' + r[1]).join(T.comma);
+            const list = numbers => Engine.toRanges(numbers.slice().sort((a, b) => a - b)).map(r => r[0] === r[1] ? r[0] : ltr(r[0] + '–' + r[1])).join(T.comma);
+            // In Arabic, ranges still read from left to right.
+            const ltr = x => LANG === 'ar' ? '\u2066' + x + '\u2069' : x;
             const parts = [];
             if (sel.juzs.length) parts.push(T.tabJuz + ' ' + list(sel.juzs));
             if (sel.suras.length) parts.push(T.tabSurah + ' ' + (sel.suras.length === 1 ? afterName(quran.suras[sel.suras[0] - 1].name) : list(sel.suras)));
-            if (sel.pages.trim()) parts.push(t('pagesList', { p: sel.pages.trim() }));
-            if (sel.ayahs.trim()) parts.push(sel.ayahs.trim());
+            if (sel.pages.trim()) parts.push(t('pagesList', { p: ltr(sel.pages.trim()) }));
+            if (sel.ayahs.trim()) parts.push(ltr(sel.ayahs.trim()));
             const text = parts.join(T.comma);
             return !text ? T.nothing : text.length <= 60 ? text : count('pages', round(Engine.sizeOf(quran, Engine.toRanges(Engine.flagged(Engine.selected(quran, sel))))));
         }
@@ -3274,6 +3447,7 @@
             byId('mushaf-link').hidden = !HAS_MUSHAF || setupOpen || readOnly || !plan.cfg.show.mushaf.on;
             byId('mushaf-link').setAttribute('aria-label', T.mushaf);
             byId('mushaf-link').title = T.mushaf;
+            byId('mushaf-link').href = MUSHAF_PAGE + '#planner';
             byId('screens').innerHTML = names.map(s => '<button type="button" data-action="screen" data-screen="' + s + '"' + (s === (readOnly && moreOpen ? 'plan' : screen) ? ' aria-current="page"' : '') + '>' + T[s] + '</button>').join('');
             document.body.classList.toggle('has-tabs', !setupOpen);
             document.body.classList.toggle('has-plan', !!plan);
@@ -3789,7 +3963,7 @@
         }
 
         // ---------- The mushaf ----------
-        // mushaf.html notes the pages read. Here they tick the work they complete.
+        // The mushaf page notes the pages read. Here they tick the work they complete.
         const pageOf = i => quran.ayahs[i].page;
         // Returns whether the plan changed.
         function applyMushaf() {
@@ -3828,9 +4002,10 @@
         async function showMushafFiles() {
             const here = await Mushaf.Files.have(), F = Mushaf.Files, now = F.print();
             if (!byId('mushaf-files')) return;
+            const nameOf = p => LANG === 'ar' ? p.ar.name : p.name;
             const using = now && (here[now.folder].done || F.isOnline());
-            const list = F.PRINTS.filter(p => here[p.folder].done).map(p => p.name), mb = Object.keys(here).filter(k => here[k].done).reduce((sum, k) => sum + F.PRINTS.find(p => p.folder === k).mb, 0);
-            byId('mushaf-files').textContent = (using ? t(here[now.folder].done ? 'mushafUsing' : 'mushafUsingOnline', { name: now.name }) : T.mushafNoneChosen) + ' ' + (list.length ? t('mushafAll', { names: list.join(', '), mb: mb }) : T.mushafNoFiles);
+            const list = F.PRINTS.filter(p => here[p.folder].done).map(nameOf), mb = Object.keys(here).filter(k => here[k].done).reduce((sum, k) => sum + F.PRINTS.find(p => p.folder === k).mb, 0);
+            byId('mushaf-files').textContent = (using ? t(here[now.folder].done ? 'mushafUsing' : 'mushafUsingOnline', { name: nameOf(now) }) : T.mushafNoneChosen) + ' ' + (list.length ? t('mushafAll', { names: list.join(T.comma), mb: mb }) : T.mushafNoFiles);
             byId('mushaf-buttons').innerHTML = '<div class="button-group">' + button('mushaf-choose', using ? T.mushafChange : T.mushafChoose, 'small-btn') + '</div>';
         }
 
@@ -4184,7 +4359,7 @@
                 }
                 resetPlanner();
             },
-            'mushaf-choose': () => { location.href = 'mushaf.html#choose'; },
+            'mushaf-choose': () => { location.href = MUSHAF_PAGE + '#choose'; },
             'reset-here': () => resetPlanner(),
             'open-linked': () => { setNotice('replace', null); const x = waiting; waiting = null; if (x) { forgetReading(); Cloud.adopt(x.remote, x.id); goTo('today'); } },
             'stay': () => { setNotice('replace', null); waiting = null; history.replaceState(null, '', location.pathname); LinkBox.show(); }
@@ -4264,7 +4439,19 @@
             }
         }
 
+        // Arabic keyboards write ١٢٣ and ، so boxes for pages and ayahs turn them into 123 and a comma.
+        function plainNumbers(e) {
+            const el = e.target;
+            if (!el.matches('input[type="text"][dir="ltr"]')) return;
+            const text = el.value.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6F0).replace(/،/g, ',');
+            if (text === el.value) return;
+            const place = el.selectionStart;
+            el.value = text;
+            el.setSelectionRange(place, place);
+        }
+
         function wireStaticUI() {
+            document.addEventListener('input', plainNumbers, true);
             document.querySelectorAll('[data-t]').forEach(el => { el.textContent = T[el.dataset.t]; });
             QuranPicker.startLoadingAnimation();
             QuranPicker.wireSideMenu('planner', LANG);
