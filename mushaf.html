@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Mushaf</title>
+    <meta name="description" content="Read the Madinah mushaf, and have what you read counted in your plan.">
+    <!-- Applied as early as possible, before the page paints, so a saved
+         theme choice doesn't flash the default gold theme first. -->
+    <script>(function(){try{var t=localStorage.getItem('quranTester:theme');if(t&&t!=='gold')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="referrer" content="no-referrer">
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Spectral:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        /* Page-specific rules only - the shared colours, fonts and buttons live in styles.css. */
+        :root { --danger: #e08d7f; --rule: rgba(147, 168, 155, 0.42); }
+        [data-theme="plain-light"] { --accent: #1d6a9f; --danger: #b3301f; --text-muted: #5c5c5c; --rule: rgba(44, 62, 80, 0.3); }
+        [data-theme="plain-dark"] { --accent: #74bdf0; --accent-text: #10222f; --danger: #ff9d9d; --text-muted: #c0c0c0; --rule: rgba(255, 255, 255, 0.32); }
+
+        [hidden] { display: none !important; }
+        html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+        body { min-height: 0; background: var(--panel); }
+        :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        button { min-height: 44px; }
+        .muted { color: var(--text-muted); font-size: 13px; }
+
+        /* ---------- The pages ---------- */
+        #stage { position: fixed; inset: 0; overflow: hidden; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: default; }
+        #stage:focus-visible { outline: none; }
+        #track { position: absolute; inset: 0; }
+        #track.moving { transition: transform 220ms ease-out; }
+        .page { position: absolute; top: 0; bottom: 0; width: 100%; display: flex; flex-direction: column; align-items: center; overflow: hidden;
+            padding: calc(4px + env(safe-area-inset-top)) env(safe-area-inset-right) calc(4px + env(safe-area-inset-bottom)) env(safe-area-inset-left); }
+        .page.long { overflow-y: auto; }
+        .edge { flex: none; display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 760px; height: 26px; padding: 0 16px; color: var(--text-muted); font-size: 13px; line-height: 26px; }
+        .edge.foot { justify-content: center; }
+        .edge .surah { font-family: QuranHeads; font-size: 19px; }
+        /* The codes of these shapes include brackets, which are turned around in Arabic text. */
+        .edge .surah, .line.head .title span { direction: ltr; unicode-bidi: bidi-override; }
+        .lines { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; }
+        .line { display: flex; justify-content: space-between; white-space: nowrap; }
+        .line.centre { justify-content: center; }
+        .line.head { position: relative; justify-content: center; align-items: center; font-family: QuranHeads; }
+        .line.head .frame { position: absolute; inset: 0; display: flex; justify-content: center; color: var(--accent); }
+        .line.head .title { position: relative; top: 0.09em; display: flex; gap: 0.18em; }
+        .line.basmala { justify-content: center; font-family: QuranHeads; }
+        .word { flex: none; }
+        /* Hidden words: a blank page, with only a line under each line. */
+        .hid { opacity: 0; }
+        .words-hidden .head *, .words-hidden .basmala * { pointer-events: none; }
+        .words-hidden .line { position: relative; cursor: pointer; }
+        .words-hidden .line::after { content: ''; position: absolute; inset-inline: 0; bottom: 0; height: 1px; background: var(--rule); }
+        .words-hidden .line.head:not(:has(.hid))::after { display: none; }
+        .words-hidden .edge:not(.foot) { visibility: hidden; }
+        /* The colours of the 1441 are inside its fonts. Browsers that cannot change them show it on white. */
+        .paper .lines { background: #fff; color: #000; }
+        .message { margin: auto; padding: 24px; max-width: 360px; text-align: center; }
+        .message button { margin-top: 12px; }
+
+        /* ---------- The menus ---------- */
+        .menu { position: fixed; inset-inline: 0; z-index: 5; background: var(--panel-alt); border: 0 solid var(--border); transition: transform 160ms ease-out, visibility 160ms; }
+        #top { top: 0; display: flex; align-items: center; gap: 6px; border-block-end-width: 1px; padding: calc(6px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 6px calc(8px + env(safe-area-inset-left)); }
+        #bottom { bottom: var(--word-bar, 0px); border-block-start-width: 1px; padding: 10px calc(14px + env(safe-area-inset-right)) 10px calc(14px + env(safe-area-inset-left)); }
+        body:not(.words-hidden) #bottom { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+        body:not(.menus) .menu { visibility: hidden; }
+        body:not(.menus) #top { transform: translateY(-100%); }
+        body:not(.menus) #bottom { transform: translateY(100%); }
+        #top .icon { flex: none; width: 44px; padding: 0; font-size: 20px; }
+        #place { flex: 1; min-width: 0; padding-inline: 6px; white-space: nowrap; font-size: clamp(11px, 3.6vw, 15px); font-weight: 600; }
+        #place .name { font-family: var(--quran-font); font-size: 1.2em; font-weight: 700; }
+        #place::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-inline-start: 9px; border: solid var(--accent); border-width: 0 2px 2px 0; transform: translateY(-3px) rotate(45deg); }
+        #bottom > * { max-width: 640px; margin-inline: auto; }
+        #today { margin-bottom: 8px; font-size: 14px; }
+        #today .part { display: inline-block; margin-inline-end: 14px; }
+        #today .part.done { color: var(--success); }
+        [data-theme="plain-light"] #today .part.done { color: #1b7740; }
+        .row-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+        .row-buttons button { flex: 1 1 auto; }
+        #marks { align-items: center; margin-bottom: 8px; }
+        #marks-title { flex: 1 0 100%; margin-bottom: -4px; font-size: 14px; }
+        #marks [aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+        #notice { margin-top: 8px; font-size: 13px; color: var(--text-muted); }
+        #notice.bad { color: var(--danger); }
+        #notice button { min-height: 36px; padding: 4px 12px; margin-inline-start: 8px; font-size: 13px; }
+        #word-bar { position: fixed; inset-inline: 0; bottom: 0; z-index: 6; display: flex; gap: 8px; justify-content: center; background: var(--panel); border-block-start: 1px solid var(--border); padding: 7px 12px calc(7px + env(safe-area-inset-bottom)); }
+        #word-bar button { flex: 1 1 0; max-width: 260px; padding-inline: 6px; white-space: nowrap; font-size: clamp(13px, 4vw, 16px); }
+        #word-bar #word-menu { flex: 0 0 auto; padding-inline: 12px; }
+        .arrow { display: none; }
+        @media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+            .arrow { position: fixed; top: calc(50% - 28px); z-index: 4; display: block; width: 44px; height: 56px; padding: 0; font-size: 22px; background: none; border-color: transparent; color: var(--text-muted); }
+            .arrow:hover { color: var(--accent); border-color: var(--border); }
+            #forward { left: 12px; }
+            #backward { right: 12px; }
+        }
+
+        /* ---------- Contents, and the first choice ---------- */
+        .sheet { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; background: var(--panel); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+        .sheet > * { width: 100%; max-width: 640px; margin-inline: auto; }
+        .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px 4px 16px; }
+        .sheet-head h2 { margin: 0; font-size: 20px; }
+        .sheet-tabs { display: flex; gap: 6px; padding: 4px 12px 10px; }
+        .sheet-tabs button { flex: 1 1 0; }
+        .sheet-tabs button[aria-selected="true"] { border-color: var(--accent); color: var(--accent); font-weight: 700; box-shadow: inset 0 -3px 0 var(--accent); }
+        .list { flex: 1 1 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 16px; border-block-start: 1px solid var(--border); }
+        .item { display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 8px; width: 100%; min-height: 50px; padding: 4px 6px; text-align: start; background: none; border: 0; border-radius: 0; border-block-end: 1px solid var(--border); color: var(--text); }
+        .item .name { font-family: var(--quran-font); font-size: 20px; line-height: 1.6; }
+        .item[aria-current] { color: var(--accent); font-weight: 700; }
+        .to-page { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; padding: 18px 4px; }
+        .to-page label { margin: 0; }
+        .to-page input { display: block; width: 130px; min-height: 44px; margin-top: 4px; font-size: 16px; }
+        .to-page .bad { flex-basis: 100%; margin: 0; color: var(--danger); font-size: 14px; }
+        .credits { padding: 8px 16px 12px; font-size: 12px; color: var(--text-muted); }
+        #start { overflow-y: auto; }
+        .choice { padding: 18px 16px 8px; }
+        .choice h1 { margin: 0 0 4px; font-size: 24px; }
+        .choice h1:focus { outline: none; }
+        .choice > p { margin: 0 0 14px; }
+        .choice-end { display: grid; gap: 10px; padding: 14px 16px 6px; }
+        .print { display: grid; grid-template-columns: 104px 1fr; gap: 14px; align-items: start; margin: 0 16px 12px; width: auto; padding: 12px; background: var(--panel-alt); border: 1px solid var(--border); border-radius: 8px; }
+        .print.now { border-color: var(--accent); }
+        .print img { display: block; width: 104px; height: auto; border-radius: 4px; background: #fff; }
+        .print h2 { margin: 0 0 2px; font-size: 17px; line-height: 1.3; }
+        .print p { margin: 0 0 4px; font-size: 14px; line-height: 1.4; }
+        .print .bad { color: var(--danger); }
+        .print progress { display: block; width: 100%; height: 8px; margin: 8px 0 4px; accent-color: var(--accent); }
+        .print .row-buttons { margin-top: 10px; }
+        .print .row-buttons button { padding-inline: 10px; }
+        @media (min-width: 640px) { .print { margin-inline: auto; width: calc(100% - 32px); max-width: 608px; } }
+        .stack { display: grid; gap: 10px; }
+        dialog { margin: auto; width: min(400px, calc(100vw - 32px)); padding: 20px; background: var(--panel); color: var(--text); border: 1px solid var(--accent); border-radius: 8px; }
+        dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+        dialog h2 { margin-bottom: 10px; font-size: 19px; }
+        dialog p { margin-bottom: 14px; }
+        @media (prefers-reduced-motion: reduce) { #track.moving, .menu { transition: none; } }
+        @media print { body > * { display: none !important; } }
+    </style>
+</head>
+<body>
+    <main id="stage" tabindex="-1" aria-label="Mushaf"><div id="track"></div></main>
+    <button type="button" class="arrow" id="forward" aria-label="Next page">&#8592;</button>
+    <button type="button" class="arrow" id="backward" aria-label="Previous page">&#8594;</button>
+
+    <div id="top" class="menu">
+        <button type="button" class="icon btn-secondary" id="leave" aria-label="Back to the planner">&#8592;</button>
+        <button type="button" class="btn-secondary" id="place" aria-haspopup="dialog"></button>
+        <button type="button" class="icon btn-secondary" id="full" aria-label="Full screen" hidden>&#x26F6;</button>
+    </div>
+    <div id="bottom" class="menu">
+        <div id="today"></div>
+        <div class="row-buttons" id="marks" role="group" aria-labelledby="marks-title" hidden><span id="marks-title">Mark page as read</span><button type="button" class="btn-secondary" data-mark="rev"></button><button type="button" class="btn-secondary" data-mark="kh"></button></div>
+        <div class="row-buttons">
+            <button type="button" class="btn-secondary" id="hide"></button>
+            <button type="button" class="btn-secondary" id="unread" hidden></button>
+            <button type="button" class="btn-primary" id="memorised" hidden></button>
+            <button type="button" class="btn-secondary" id="change">Change mushaf</button>
+        </div>
+        <div id="notice" role="status"></div>
+    </div>
+    <div id="word-bar" hidden>
+        <button type="button" class="btn-secondary" id="next-word">Reveal word</button>
+        <button type="button" class="btn-secondary" id="next-ayah">Reveal ayah</button>
+        <button type="button" class="btn-secondary" id="word-menu">Menu</button>
+    </div>
+
+    <div id="contents" class="sheet" role="dialog" aria-modal="true" aria-labelledby="contents-title" hidden>
+        <div class="sheet-head"><h2 id="contents-title">Contents</h2><button type="button" class="btn-secondary" id="close-contents">Close</button></div>
+        <div class="sheet-tabs" role="tablist">
+            <button type="button" role="tab" class="btn-secondary" data-list="surah">Surah</button>
+            <button type="button" role="tab" class="btn-secondary" data-list="juz">Juz</button>
+            <button type="button" role="tab" class="btn-secondary" data-list="page">Page</button>
+        </div>
+        <div id="list" class="list" role="tabpanel"></div>
+    </div>
+
+    <div id="start" class="sheet" hidden>
+        <div class="choice">
+            <h1 id="start-title" tabindex="-1">Choose your mushaf</h1>
+            <p>You can change this later in Settings.</p>
+        </div>
+        <div id="prints"></div>
+        <div class="choice-end">
+            <button type="button" class="btn-secondary" id="start-none">No thanks, hide the mushaf</button>
+            <button type="button" class="btn-secondary" id="start-back">Back to the planner</button>
+        </div>
+        <p class="credits">Fonts by the King Fahd Complex for the Printing of the Holy Qur'an. Page layouts and tajweed colours by the Quranic Universal Library (CC BY 4.0).</p>
+    </div>
+
+    <dialog id="confirm" aria-labelledby="confirm-title"></dialog>
+    <div id="fatal" class="sheet" hidden><div class="message"><p id="fatal-text" role="alert"></p><button type="button" class="btn-secondary" id="fatal-again">Try again</button> <button type="button" class="btn-secondary" id="fatal-back">Back to the planner</button></div></div>
+
+    <script src="quran-picker.js"></script>
+    <script src="mushaf.js"></script>
+    <script>
+        // This page shows the mushaf and notes what is read. It never changes the plan:
+        // planner.html ticks what is complete when it is opened (see mushaf.js).
+
+        const PLAN_KEY = 'quranTester:planner';
+        const LAST = 604, IDLE = 10 * 60000;        // how long the screen is kept on without a touch
+        const PART = { mem: 'Memorise', rec: 'Recently memorised', rev: 'Revise', kh: 'Khatmah' };
+        const { Log, Files } = Mushaf;
+
+        const byId = id => document.getElementById(id);
+        const escapeHTML = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const today = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); };
+
+        let quran = null;           // { suras, start: first ayah of each surah, juzStart: of each juz, and for the print in use:
+                                    //   first: first ayah of each page, juz: first page of each juz, info: surah and juz at the top of each page }
+        let print = null;           // the print in use, from Files.PRINTS
+        let layout = null;          // the lines of every page of it
+        let plan = null;
+        let at = 0;                 // the page open
+        let hiding = false;         // whether the words are hidden
+        const shown = new Map();    // page number -> its element (the page open and the one on each side)
+        let origin = '';            // 'planner' when opened from there
+
+        // =============================================================
+        // The plan and today's work
+        // =============================================================
+        function readPlan() {
+            try {
+                const x = JSON.parse(localStorage.getItem(PLAN_KEY));
+                plan = x && x.v === 1 && x.cfg && x.days && typeof x.days === 'object' ? x : null;
+            } catch (e) { plan = null; }
+        }
+        // The page an ayah is on, by its place in the Quran (0 to 6235).
+        function pageOf(i) {
+            let low = 1, high = LAST;
+            while (low < high) { const mid = (low + high + 1) >> 1; if (quran.first[mid] <= i) low = mid; else high = mid - 1; }
+            return low;
+        }
+        // The first and last ayah of a page.
+        const ayahsOn = n => [quran.first[n], n === LAST ? 6235 : quran.first[n + 1] - 1];
+        function ayahAt(i) {
+            let s = 1;
+            while (s < 114 && quran.start[s + 1] <= i) s++;
+            return { sura: s, aya: i - quran.start[s] + 1 };
+        }
+        // Today's tasks: { p, item, pages, read, done }
+        function tasks() {
+            const day = today(), items = plan && plan.days[day];
+            if (!items) return [];
+            const log = Log.get();
+            return ['mem', 'rec', 'rev', 'kh'].filter(p => items[p] && Array.isArray(items[p].r) && items[p].r.length && items[p].st < 2).map(p => {
+                const x = Log.progress(plan, p, day, pageOf, log), said = p === 'mem' && log.memorised.some(m => m[0] === day);
+                return { p: p, item: items[p], pages: x.pages, read: x.read, said: said, done: Log.ticked(plan, p, day, log) || said || x.pages.length === x.read.length };
+            });
+        }
+        const readToday = (log, n) => { const on = ayahsOn(n); return log.reads.some(r => r[0] === today() && r[1] <= on[0] && r[2] >= on[1]); };
+        // The first page of today's work that has not been read, or 0.
+        function nextUnread(list) {
+            const log = Log.get();
+            for (const x of list || tasks()) {
+                if (x.done) continue;
+                const page = x.p === 'mem' ? x.pages.find(n => !readToday(log, n)) : x.pages.find(n => !x.read.includes(n));
+                if (page) return page;
+            }
+            return 0;
+        }
+
+        // =============================================================
+        // Showing pages
+        // =============================================================
+        const fonts = new Map();        // page number -> promise of its font
+        function loadFont(page) {
+            if (!fonts.has(page)) {
+                const ready = (async () => {
+                    const face = new FontFace(page ? 'QuranPage' + page : 'QuranHeads', await Files.font(print.folder, page));
+                    await face.load();
+                    if (fonts.get(page) === ready) document.fonts.add(face);
+                    return face;
+                })();
+                fonts.set(page, ready);
+                ready.catch(() => fonts.delete(page));
+            }
+            return fonts.get(page);
+        }
+        // The fonts of the 1441 hold their own colours. This puts them in the colours of the
+        // theme: the letters in its text colour, and the tajweed colours made for light or dark.
+        const canColour = window.CSS && CSS.supports && CSS.supports('font-palette', 'light');
+        const palettes = document.head.appendChild(document.createElement('style'));
+        let coloured = new Set();       // pages whose font has its colours
+        function colourFont(n) {
+            if (!print.colours || !canColour || coloured.has(n)) return;
+            const text = getComputedStyle(document.documentElement).getPropertyValue('--text').trim(), light = document.documentElement.dataset.theme === 'plain-light';
+            // Which of the font's sixteen colours are the letters. The others are the tajweed
+            // rules and the ayah numbers' frame. 14 is the boxes around endings that change when stopping, a tajweed mark too.
+            const letters = print.tajweed ? [0, 13, 14] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 15];
+            const palette = (print.tajweed ? 0 : 3) + (light ? 0 : 1);
+            palettes.sheet.insertRule('@font-palette-values --page { font-family: QuranPage' + n + '; base-palette: ' + palette + '; override-colors: ' + letters.map(k => k + ' ' + text).join(', ') + (print.tajweed ? '' : ', 14 transparent') + '; }');
+            coloured.add(n);
+        }
+        function dropFonts() {
+            fonts.forEach((ready, page) => {
+                if (!page || Math.abs(page - at) < 5) return;
+                fonts.delete(page);
+                ready.then(face => document.fonts.delete(face), () => {});
+            });
+        }
+
+        function make(tag, className, text) {
+            const el = document.createElement(tag);
+            if (className) el.className = className;
+            if (text !== undefined) el.textContent = text;
+            return el;
+        }
+        function headLine(n) {
+            const line = make('div', 'line head'), title = make('span', 'title');
+            title.append(make('span', '', '\\'), make('span', '', layout.names[n - 1]));
+            line.append(make('span', 'frame', '\u00F2'), title);
+            return line;
+        }
+        function build(n) {
+            const page = make('section', 'page'), x = quran.info[n];
+            page.dataset.page = n;
+            page.style.left = (at - n) * 100 + '%';         // the next page is on the left
+            const top = make('div', 'edge'), foot = make('div', 'edge foot');
+            const surah = make('span', 'surah', layout.names[x.sura - 1]);
+            top.dir = 'rtl';
+            const juz = make('span', '', 'Juz ' + x.juz);
+            juz.dir = 'ltr';
+            top.append(surah, juz);
+            foot.append(make('span', 'number', n));
+            const lines = make('div', 'lines');
+            lines.dir = 'rtl';
+            lines.lang = 'ar';
+            page.append(top, lines, foot);
+            page.words = [];
+            page.ends = [];
+            let ayah = quran.first[n], heads = [];      // heads: headings waiting for the word after them
+            colourFont(n);
+            layout.pages[n - 1].slice(1).forEach(text => {
+                if (text[0] === 'S' || text === 'B') {
+                    let line;
+                    if (text === 'B') { line = make('div', 'line basmala'); line.append(make('span', '', '\u00F3')); } else line = headLine(Number(text.slice(1)));
+                    heads.push(...line.children);
+                    Array.from(line.children).forEach((el, k, both) => { el.heads = both; });
+                    lines.append(line);
+                    return;
+                }
+                const line = make('div', 'line' + (text[0] === '~' ? ' centre' : ''));
+                line.style.fontFamily = 'QuranPage' + n;
+                if (print.colours) line.style.fontPalette = '--page';
+                text.replace('~', '').split(' ').forEach(code => {
+                    const end = code[0] === '*', word = make('span', 'word' + (end ? ' end' : ''), end ? code.slice(1) : code);
+                    word.ayah = ayah;
+                    word.heads = heads;
+                    heads = [];
+                    if (end) { page.ends.push(word); ayah++; } else page.words.push(word);
+                    line.append(word);
+                });
+                lines.append(line);
+            });
+            if (hiding) cover(page, true);
+            byId('track').append(page);
+            size(page);
+            fill(page, n);
+            return page;
+        }
+        // Shows the lines once the fonts are here, or says what went wrong.
+        async function fill(page, n) {
+            const lines = page.querySelector('.lines');
+            const old = page.querySelector('.message');
+            if (old) old.remove();
+            page.ready = false;
+            lines.hidden = true;
+            const slow = setTimeout(() => { if (!page.ready && !page.querySelector('.message')) page.insertBefore(make('p', 'message muted', 'Loading…'), page.lastChild); }, 250);
+            try {
+                await Promise.all([loadFont(0), loadFont(n)]);
+                if (!page.isConnected) return;
+                clearTimeout(slow);
+                const wait = page.querySelector('.message');
+                if (wait) wait.remove();
+                lines.hidden = false;
+                page.ready = true;
+            } catch (e) {
+                clearTimeout(slow);
+                console.warn('Could not load page ' + n + '.', e);
+                const wait = page.querySelector('.message');
+                if (wait) wait.remove();
+                const box = make('div', 'message'), again = make('button', 'btn-secondary', 'Try again');
+                again.type = 'button';
+                again.onclick = () => fill(page, n);
+                box.append(make('p', '', 'This page could not be loaded. Check your internet connection.'), again);
+                page.insertBefore(box, page.lastChild);
+            }
+        }
+        // Fits a page to the screen. Every page has a font of its own with a scale of its
+        // own, so the size comes from the page's widest line.
+        function size(page) {
+            const n = Number(page.dataset.page), style = getComputedStyle(page), widest = layout.pages[n - 1][0] * 1.012;
+            const bar = hiding ? byId('word-bar').offsetHeight : 0;
+            page.style.bottom = bar + 'px';
+            const wide = innerWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight), room = innerHeight - bar - parseFloat(style.paddingTop) - (bar ? 4 : parseFloat(style.paddingBottom)) - 52;
+            if (bar) page.style.paddingBottom = '4px'; else page.style.paddingBottom = '';
+            // On a phone held sideways the lines keep a readable size and the page scrolls.
+            const long = room < 460 && wide > innerHeight;
+            page.classList.toggle('long', long);
+            const width = Math.min(wide * 0.955, long ? 720 : Infinity);
+            const font = long ? width / widest : Math.min(width / widest, room / 15 / (1.68 * print.em)), pitch = long ? font * 1.9 * print.em : Math.min(room / 15, font * 2.35 * print.em);
+            const lines = page.querySelector('.lines'), across = font * widest;
+            lines.style.width = across + 'px';
+            lines.style.fontSize = font + 'px';
+            lines.style.lineHeight = pitch + 'px';
+            lines.querySelectorAll('.line').forEach(line => { line.style.height = pitch + 'px'; });
+            lines.querySelectorAll('.head').forEach(line => {
+                const frame = Math.min(across / 8, pitch * 1.02);
+                line.querySelector('.frame').style.fontSize = frame + 'px';
+                line.querySelector('.title').style.fontSize = frame * 0.52 + 'px';
+            });
+            lines.querySelectorAll('.basmala').forEach(line => { line.style.fontSize = Math.min(across / 9.5, pitch * 0.72) + 'px'; });
+        }
+
+        // Puts the page open and its neighbours on the screen.
+        function show(n) {
+            const moved = n !== at;
+            at = n;
+            [n - 1, n, n + 1].filter(x => x >= 1 && x <= LAST).forEach(x => {
+                if (shown.has(x)) shown.get(x).style.left = (n - x) * 100 + '%';
+                else shown.set(x, build(x));
+            });
+            shown.forEach((el, x) => {
+                if (Math.abs(x - n) > 1) { el.remove(); shown.delete(x); return; }
+                el.inert = x !== n;
+                el.setAttribute('aria-hidden', String(x !== n));
+            });
+            const x = quran.info[n];
+            byId('stage').setAttribute('aria-label', 'Mushaf, page ' + n + ', juz ' + x.juz);
+            byId('place').innerHTML = '<bdi class="name" lang="ar">' + escapeHTML(quran.suras[x.sura - 1].name) + '</bdi> &middot; Juz ' + x.juz + ' &middot; Page ' + n;
+            byId('backward').disabled = n === 1;
+            byId('forward').disabled = n === LAST;
+            if (moved) { counted = back = ''; Log.place(ayahsOn(n)); }
+            history.replaceState({ page: n, print: print.id, origin: origin }, '');
+            dropFonts();
+            update();
+        }
+        function setMenus(on) {
+            document.body.classList.toggle('menus', on);
+            if (on) update(); else Log.seen();
+        }
+        const menus = () => document.body.classList.contains('menus');
+
+        // ---------- Turning ----------
+        let settle = null;          // finishes a turn that is still moving
+        function turn(way) {
+            if (settle) settle();
+            const to = at + way, track = byId('track');
+            const allowed = to >= 1 && to <= LAST;
+            if (allowed) setMenus(false);
+            track.classList.add('moving');
+            track.style.transform = allowed ? 'translateX(' + way * 100 + '%)' : 'translateX(0)';
+            const timer = setTimeout(() => settle && settle(), 240);
+            settle = () => {
+                settle = null;
+                clearTimeout(timer);
+                track.classList.remove('moving');
+                track.style.transform = '';
+                if (allowed) show(to);
+            };
+        }
+        function open(n) { if (settle) settle(); if (n !== at) shown.forEach((el, x) => { el.remove(); shown.delete(x); }); show(n); }
+
+        // The page follows the finger. From left to right goes to the next page, as in a
+        // printed mushaf.
+        let touch = null, touches = 0;
+        const stage = byId('stage');
+        const zoomed = () => window.visualViewport && window.visualViewport.scale > 1.05;
+        stage.addEventListener('pointerdown', e => {
+            touches++;
+            if (e.button || touches > 1 || !e.isPrimary || e.target.closest('button')) { drop(); return; }
+            if (settle) settle();
+            touch = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, moving: false, time: e.timeStamp, last: e.clientX, lastTime: e.timeStamp, speed: 0 };
+        });
+        stage.addEventListener('pointermove', e => {
+            if (!touch || e.pointerId !== touch.id || zoomed()) return;
+            touch.dx = e.clientX - touch.x;
+            const dy = e.clientY - touch.y;
+            if (!touch.moving) {
+                if (Math.abs(touch.dx) < 8 || Math.abs(touch.dx) < Math.abs(dy)) return;
+                touch.moving = true;
+                try { stage.setPointerCapture(e.pointerId); } catch (x) { /* the pointer has gone */ }
+            }
+            if (e.timeStamp > touch.lastTime) touch.speed = (e.clientX - touch.last) / (e.timeStamp - touch.lastTime);
+            touch.last = e.clientX;
+            touch.lastTime = e.timeStamp;
+            // Pulls back at the first and last page.
+            const end = touch.dx > 0 ? at === LAST : at === 1;
+            byId('track').style.transform = 'translateX(' + (end ? touch.dx / 4 : touch.dx) + 'px)';
+        });
+        function drop() {
+            const was = touch;
+            touch = null;
+            if (was && was.moving) turnBack();
+        }
+        function turnBack() {
+            const track = byId('track');
+            track.classList.add('moving');
+            track.style.transform = 'translateX(0)';
+            const timer = setTimeout(() => settle && settle(), 240);
+            settle = () => { settle = null; clearTimeout(timer); track.classList.remove('moving'); track.style.transform = ''; };
+        }
+        addEventListener('pointerup', e => {
+            touches = Math.max(0, touches - 1);
+            if (!touch || e.pointerId !== touch.id) return;
+            const was = touch;
+            touch = null;
+            if (!was.moving) { if (Math.hypot(e.clientX - was.x, e.clientY - was.y) < 10) tapped(e); return; }
+            const quick = e.timeStamp - was.lastTime < 80 && Math.abs(was.speed) > 0.35 && Math.sign(was.speed) === Math.sign(was.dx);
+            if (quick || Math.abs(was.dx) > innerWidth * 0.25) turn(was.dx > 0 ? 1 : -1); else turnBack();
+        });
+        addEventListener('pointercancel', () => { touches = Math.max(0, touches - 1); drop(); });
+
+        // =============================================================
+        // Hidden words
+        // =============================================================
+        // Everything on the page is hidden. The surah title and the basmala come back with the
+        // first word after them, and the number of an ayah with its last word.
+        function cover(page, on) {
+            page.words.concat(page.ends).forEach(w => { w.classList.toggle('hid', on); w.heads.forEach(h => h.classList.toggle('hid', on)); });
+        }
+        function reveal(words) {
+            const page = shown.get(at), show = el => el.classList.remove('hid');
+            words.forEach(w => { show(w); w.heads.forEach(show); });
+            const left = new Set(hiddenWords().map(w => w.ayah));
+            page.ends.forEach(w => { if (!left.has(w.ayah)) { show(w); w.heads.forEach(show); } });
+            wordButtons();
+        }
+        const hiddenWords = () => shown.get(at).words.filter(w => w.classList.contains('hid'));
+        function setHiding(on) {
+            hiding = on;
+            document.body.classList.toggle('words-hidden', on);
+            byId('word-bar').hidden = !on;
+            document.body.style.setProperty('--word-bar', on ? byId('word-bar').offsetHeight + 'px' : '0px');
+            shown.forEach(page => { cover(page, on); size(page); });
+            setMenus(false);
+            update();
+        }
+        // Once everything on the page is showing, the two buttons offer what comes next.
+        function wordButtons() {
+            const left = shown.has(at) && hiddenWords().length > 0;
+            byId('next-word').textContent = left ? 'Reveal word' : 'Hide again';
+            byId('next-ayah').textContent = left ? 'Reveal ayah' : 'Next page';
+            byId('next-ayah').disabled = !left && at === LAST;
+        }
+        function nextWord() {
+            const left = hiddenWords();
+            if (left.length) reveal([left[0]]); else { cover(shown.get(at), true); wordButtons(); }
+        }
+        function nextAyah() {
+            const left = hiddenWords();
+            if (left.length) reveal(left.filter(w => w.ayah === left[0].ayah)); else turn(1);
+        }
+        byId('next-word').onclick = nextWord;
+        byId('next-ayah').onclick = nextAyah;
+        byId('word-menu').onclick = () => setMenus(!menus());
+
+        // A tap on the place of a hidden word shows it, and on the place of an ayah number
+        // shows that ayah. A tap anywhere else shows or hides the menus.
+        function tapped(e) {
+            const page = shown.get(at);
+            if (hiding && page && page.ready) {
+                const target = document.elementFromPoint(e.clientX, e.clientY), end = target && target.closest('.word.end');
+                if (end) {
+                    const words = page.words.filter(w => w.ayah === end.ayah && w.classList.contains('hid'));
+                    if (words.length) { reveal(words); return; }
+                }
+                // Words are small, so a tap just beside one counts too.
+                const line = target && target.closest('.line');
+                const near = line && !(target.closest('.word') && !target.closest('.hid')) && Array.from(line.querySelectorAll('.hid')).map(w => {
+                    const box = w.getBoundingClientRect();
+                    return { w: w, gap: Math.max(box.left - e.clientX, e.clientX - box.right, 0) };
+                }).sort((a, b) => a.gap - b.gap)[0];
+                if (near && near.gap < 9) { reveal(near.w.classList.contains('end') ? page.words.filter(w => w.ayah === near.w.ayah) : [near.w]); return; }
+            }
+            setMenus(!menus());
+        }
+
+        // =============================================================
+        // Counting pages
+        // =============================================================
+        // A page counts once it has been open for the time chosen in the planner's
+        // settings. Time with the words hidden is kept apart, as it does not count
+        // for a khatmah.
+        const times = {};           // "day/page/hidden" -> seconds
+        let counted = '';           // what has been counted since the page was opened
+        let back = '';              // the page just taken back by hand: the timer leaves it until it is opened again
+        let before = performance.now();
+        setInterval(() => {
+            const now = performance.now(), passed = Math.min(1.5, (now - before) / 1000);
+            before = now;
+            const page = shown.get(at);
+            if (document.hidden || !page || !page.ready || !plan || covered()) return;
+            const set = Mushaf.settings(plan), key = today() + '/' + at + '/' + (hiding ? 1 : 0);
+            if (set.count === 'none' || counted === key || back === today() + '/' + at) return;
+            times[key] = (times[key] || 0) + passed;
+            if (times[key] < set.secs) return;
+            delete times[key];
+            counted = key;
+            Log.read(today(), ayahsOn(at), hiding, set.count === 'any');
+            update();
+        }, 1000);
+        const covered = () => ['contents', 'start', 'fatal'].some(id => !byId(id).hidden) || byId('confirm').open;
+
+        // =============================================================
+        // The menus
+        // =============================================================
+        function update() {
+            if (!shown.has(at)) return;
+            const list = tasks(), set = Mushaf.settings(plan), day = today(), log = Log.get();
+            const counts = set.count !== 'none';
+            // A small tick beside the number of a page that has been counted today.
+            shown.forEach((page, n) => {
+                const x = plan && counts ? Log.markable(plan, day, ayahsOn(n), set.count === 'any') : null, kinds = x ? [x.rev, x.kh].filter(k => k.length) : [];
+                const done = kinds.length ? kinds.some(k => Log.isRead(plan, k, ayahsOn(n))) : x && readToday(log, n);
+                page.querySelector('.number').textContent = n + (done ? ' ✓' : '');
+            });
+            byId('today').innerHTML = !plan ? '' : list.length ? '<strong>Today</strong> &nbsp;' + list.map(x =>
+                '<span class="part' + (x.done ? ' done' : '') + '">' + PART[x.p] + (x.done ? ' ✓' : x.p === 'mem' || !counts ? '' : ' ' + x.read.length + ' of ' + x.pages.length) + '</span>').join('') : '<span class="muted">Nothing planned for today.</span>';
+            byId('hide').textContent = hiding ? 'Show words' : 'Hide words';
+            const next = counts ? nextUnread(list) : 0;
+            byId('unread').hidden = !next || next === at;
+            byId('unread').textContent = 'Go to page ' + next;
+            byId('unread').dataset.page = next;
+            const mem = list.find(x => x.p === 'mem'), here = mem && mem.pages.includes(at);
+            byId('memorised').hidden = !here;
+            byId('memorised').textContent = here && mem.done ? 'Memorised ✓' : "I've memorised this";
+            byId('memorised').disabled = !!here && mem.item.st === 1;
+            showMarks(counts ? set.count === 'any' : null);
+            showDownload();
+            wordButtons();
+        }
+        // Marking the page by hand: one button, or one for each when the page is in both the
+        // revision and the khatmah.
+        function showMarks(any) {
+            const x = plan && any !== null ? Log.markable(plan, today(), ayahsOn(at), any) : { rev: [], kh: [] }, both = x.rev.length > 0 && x.kh.length > 0;
+            byId('marks').hidden = !x.rev.length && !x.kh.length;
+            byId('marks-title').hidden = !both;
+            document.querySelectorAll('[data-mark]').forEach(el => {
+                const kind = el.dataset.mark, tasks = x[kind], read = Log.isRead(plan || {}, tasks, ayahsOn(at));
+                el.hidden = !tasks.length;
+                el.setAttribute('aria-pressed', String(read));
+                el.textContent = both ? { rev: 'Revision', kh: 'Khatmah' }[kind] + (read ? ' ✓' : '') : read ? 'Read ✓' : 'Mark page as read';
+                el.onclick = () => {
+                    Log.mark(plan, kind, tasks, today(), ayahsOn(at), !read, any);
+                    if (read) back = today() + '/' + at;
+                    update();
+                };
+            });
+        }
+        function ask(title, text, yes, act) {
+            const box = byId('confirm');
+            box.innerHTML = '<h2 id="confirm-title">' + title + '</h2><p>' + text + '</p><div class="stack"><button type="button" class="btn-primary" id="yes">' + yes + '</button><button type="button" class="btn-secondary" id="no">Cancel</button></div>';
+            byId('yes').onclick = () => { box.close(); act(); };
+            byId('no').onclick = () => box.close();
+            box.showModal();
+        }
+        function rangesText(ranges) {
+            return ranges.map(r => {
+                const a = ayahAt(r[0]), b = ayahAt(r[1]);
+                return '<bdi dir="ltr">' + a.sura + ':' + a.aya + (r[0] === r[1] ? '' : '–' + b.sura + ':' + b.aya) + '</bdi>';
+            }).join(', ');
+        }
+        byId('memorised').onclick = () => {
+            const mem = tasks().find(x => x.p === 'mem');
+            if (!mem) return;
+            if (mem.said) ask('Not memorised yet?', 'Today’s memorising will not be ticked in your plan.', 'Not yet', () => { Log.memorised(today(), false); update(); });
+            else ask('Have you memorised this?', 'This ticks today’s memorising in your plan: ' + rangesText(mem.item.r) + '.', "Yes, I've memorised it", () => { Log.memorised(today(), true); update(); });
+        };
+        byId('hide').onclick = () => setHiding(!hiding);
+        byId('unread').onclick = e => { open(Number(e.target.dataset.page)); setMenus(false); };
+        byId('forward').onclick = () => turn(1);
+        byId('backward').onclick = () => turn(-1);
+        function leave() { if (origin === 'planner') history.back(); else location.href = 'planner.html'; }
+        byId('leave').onclick = byId('fatal-back').onclick = leave;
+
+        // Browsers with a bar of their own can hide it. The app has none.
+        const root = document.documentElement;
+        if (document.fullscreenEnabled && !Files.inApp) byId('full').hidden = false;
+        byId('full').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); };
+        document.addEventListener('fullscreenchange', () => byId('full').setAttribute('aria-label', document.fullscreenElement ? 'Leave full screen' : 'Full screen'));
+
+        // ---------- The download, while reading ----------
+        const mbSoFar = (have, print) => Math.round(have / Files.state.all * print.mb);
+        function showDownload() {
+            const s = Files.state, box = byId('notice'), of = Files.PRINTS.find(p => p.folder === s.folder);
+            let text = '', bad = false;
+            if (s.running) text = 'Downloading ' + of.name + ': ' + mbSoFar(s.have, of) + ' of ' + of.mb + ' MB. Keep this page open.';
+            else if (s.problem) { bad = true; text = s.problem === 'space' ? 'The download stopped: there is not enough space on this device.' : 'The download stopped. Check your internet connection.'; }
+            else if (s.folder && s.have === s.all) text = of.name + ' is downloaded.';
+            const key = text + bad;
+            if (box.dataset.key === key) return;
+            box.dataset.key = key;
+            box.className = bad ? 'bad' : '';
+            box.textContent = text;
+            if (bad) { const b = make('button', 'btn-secondary', 'Try again'); b.type = 'button'; b.onclick = () => Files.download(s.folder); box.append(b); }
+        }
+
+        // =============================================================
+        // Choosing a mushaf
+        // =============================================================
+        let here = {};              // what is on this device, by folder
+        let choosing = 0;           // goes up each time the screen opens or closes
+        // What a card shows and can do now.
+        function cardHTML(p) {
+            const s = Files.state, mine = s.folder === p.folder, running = mine && s.running, have = running ? s.have : here[p.folder].have, done = !running && here[p.folder].done;
+            const current = Files.print() === p && (done || Files.isOnline());
+            const two = Files.PRINTS.filter(x => x.folder === p.folder).length > 1;
+            const b = (act, text, main) => '<button type="button" class="' + (main ? 'btn-primary' : 'btn-secondary') + '" data-act="' + act + '" aria-label="' + text + ': ' + p.name + '">' + text + '</button>';
+            const problem = mine && !s.running && s.problem ? (s.problem === 'space' ? 'There is not enough space on this device.' : 'The download stopped. Check your internet connection.') : '';
+            return '<h2>' + p.name + '</h2><p>' + p.note + '</p>' +
+                '<p class="muted">604 pages &middot; ' + p.mb + ' MB' + (two ? '. One download gives both 1441 mushafs.' : '') + '</p>' +
+                (current ? '<p class="muted"><strong>You are using this one' + (done ? '' : ', online') + '.</strong></p>' : '') +
+                (running ? '<progress max="' + s.all + '" value="' + have + '" aria-label="Download"></progress><p role="status">' + mbSoFar(have, p) + ' of ' + p.mb + ' MB. Keep this page open.</p>'
+                    : have && !done ? '<p>' + mbSoFar(have, p) + ' of ' + p.mb + ' MB is downloaded so far.</p>' : '') +
+                (problem ? '<p class="bad" role="alert">' + problem + '</p>' : '') +
+                '<div class="row-buttons">' + (done ? b('open', 'Open', true) + b('delete', 'Delete')
+                    : (running ? b('stop', 'Stop') : s.running ? '' : b('download', have ? 'Finish download' : 'Download', true)) + b('online', 'Read online') + (have && !running ? b('delete', 'Delete') : '')) + '</div>';
+        }
+        function showCards() {
+            if (byId('start').hidden) return;
+            const box = byId('prints');
+            if (!box.children.length) Files.PRINTS.forEach(p => {
+                const card = make('section', 'print'), picture = make('img'), side = make('div');
+                picture.src = 'mushaf-pictures/' + p.id + '.png';
+                picture.alt = 'Page 50 in the ' + p.name;
+                picture.width = 104;
+                picture.height = 162;
+                card.dataset.print = p.id;
+                card.append(picture, side);
+                box.append(card);
+            });
+            Files.PRINTS.forEach((p, n) => {
+                const card = box.children[n], side = card.lastChild, html = cardHTML(p);
+                if (side.shows === html) return;
+                const focused = side.contains(document.activeElement);
+                // Only the numbers change while it downloads, so that the buttons stay as they are.
+                const old = side.querySelector('progress'), s = Files.state;
+                if (old && s.running && s.folder === p.folder) {
+                    old.value = s.have;
+                    side.querySelector('[role="status"]').textContent = mbSoFar(s.have, p) + ' of ' + p.mb + ' MB. Keep this page open.';
+                    return;
+                }
+                side.shows = html;
+                side.innerHTML = html;
+                if (focused) side.querySelector('button').focus({ preventScroll: true });
+                card.classList.toggle('now', Files.print() === p && (here[p.folder].done || Files.isOnline()));
+            });
+        }
+        async function choose() {
+            choosing++;
+            here = await Files.have();
+            byId('start-none').hidden = !plan;
+            byId('start-back').textContent = history.state.over ? 'Back to the mushaf' : 'Back to the planner';
+            byId('start').hidden = false;
+            showCards();
+            byId('start').scrollTop = 0;
+            byId('start-title').focus({ preventScroll: true });
+        }
+        function openPrint(p, online) {
+            choosing++;
+            Files.use(p.id, online);
+            if (history.state.over) { history.back(); return; }     // closeChoice opens it
+            byId('start').hidden = true;
+            begin();
+        }
+        // Opened from the menu, over the page being read. Back closes it.
+        byId('change').onclick = () => {
+            if (settle) settle();
+            history.pushState({ page: at, print: print.id, origin: origin, choose: true, over: true }, '');
+            choose();
+        };
+        async function closeChoice() {
+            choosing++;
+            const now = Files.print();
+            // The mushaf that was open may have been deleted.
+            if (!now || !Files.isOnline() && !(await Files.have())[now.folder].done) { leave(); return; }
+            byId('start').hidden = true;
+            if (now !== print) begin(); else update();
+        }
+        byId('start-back').onclick = () => { if (history.state.over) history.back(); else leave(); };
+        const ACTS = {
+            open: p => openPrint(p, false),
+            online: p => openPrint(p, true),
+            download: async p => {
+                const now = choosing, done = await Files.download(p.folder);
+                here = await Files.have();
+                showCards();
+                // Opens by itself, unless something else was opened in the meantime.
+                if (done && now === choosing) openPrint(p, false);
+            },
+            stop: () => Files.stop(),
+            delete: async (p, el) => {
+                if (!el.dataset.sure) {
+                    el.dataset.sure = '1';
+                    el.textContent = 'Tap again to delete';
+                    el.setAttribute('aria-label', el.textContent + ': ' + p.name);
+                    setTimeout(() => { if (el.isConnected) { delete el.dataset.sure; el.textContent = 'Delete'; el.setAttribute('aria-label', 'Delete: ' + p.name); } }, 5000);
+                    return;
+                }
+                el.disabled = true;
+                try { await Files.remove(p.folder); } catch (e) { console.warn('Could not delete it.', e); }
+                here = await Files.have();
+                showCards();
+                el.disabled = false;
+            }
+        };
+        byId('prints').addEventListener('click', e => {
+            const el = e.target.closest('[data-act]');
+            if (el) ACTS[el.dataset.act](Files.PRINTS.find(p => p.id === el.closest('.print').dataset.print), el);
+        });
+        // The planner hides the icon when it opens. It can be turned on again in Settings.
+        byId('start-none').onclick = () => { Log.off(true); leave(); };
+
+        Files.listen(async s => {
+            if (!s.running) here = await Files.have();
+            showCards();
+            showDownload();
+        });
+        addEventListener('online', () => { if (Files.state.problem === 'internet') { const p = Files.PRINTS.find(p => p.folder === Files.state.folder); if (byId('start').hidden) Files.download(p.folder); else ACTS.download(p); } });
+
+        // =============================================================
+        // Contents
+        // =============================================================
+        let tab = 'surah';
+        function fillList() {
+            document.querySelectorAll('[data-list]').forEach(el => el.setAttribute('aria-selected', String(el.dataset.list === tab)));
+            const now = quran.info[at], box = byId('list');
+            const item = (n, name, page, current) => '<button type="button" class="item" data-page="' + page + '"' + (current ? ' aria-current="true"' : '') + '><span>' + n + '</span><span>' + name + '</span><span class="muted">Page ' + page + '</span></button>';
+            const arabic = name => '<bdi class="name" lang="ar">' + escapeHTML(name) + '</bdi>';
+            if (tab === 'page') {
+                box.innerHTML = '<form class="to-page" novalidate><label>Page (1 to 604)<input type="number" inputmode="numeric" id="page-number" min="1" max="604" value="' + at + '"></label><button type="submit" class="btn-primary">Go</button><p class="bad" id="page-bad" role="alert"></p></form>';
+                box.querySelector('form').onsubmit = e => {
+                    e.preventDefault();
+                    const n = Number(byId('page-number').value);
+                    if (Number.isInteger(n) && n >= 1 && n <= LAST) choosePage(n); else byId('page-bad').textContent = 'Write a page from 1 to 604.';
+                };
+                byId('page-number').onfocus = e => e.target.select();
+                return;
+            }
+            box.innerHTML = tab === 'surah' ? quran.suras.map(s => item(s.index, arabic(s.name), pageOf(quran.start[s.index]), s.index === now.sura)).join('')
+                : quran.juz.slice(1).map((page, n) => item(n + 1, 'Juz ' + (n + 1), page, n + 1 === now.juz)).join('');
+            const here = box.querySelector('[aria-current]');
+            if (here) box.scrollTop = here.offsetTop - box.offsetTop - box.clientHeight / 2 + 25;
+        }
+        let going = 0;
+        function choosePage(n) { going = n; history.back(); }
+        function closeContents() {
+            byId('contents').hidden = true;
+            if (going) { const n = going; going = 0; open(n); setMenus(false); } else byId('place').focus({ preventScroll: true });
+        }
+        byId('place').onclick = () => {
+            if (settle) settle();
+            history.pushState({ page: at, print: print.id, origin: origin, contents: true }, '');
+            byId('contents').hidden = false;
+            fillList();
+            const here = byId('list').querySelector('[aria-current]');
+            (here || byId('close-contents')).focus({ preventScroll: true });
+        };
+        byId('close-contents').onclick = () => history.back();
+        byId('contents').addEventListener('click', e => {
+            const to = e.target.closest('[data-page]'), list = e.target.closest('[data-list]');
+            if (list) { tab = list.dataset.list; fillList(); }
+            if (to) choosePage(Number(to.dataset.page));
+        });
+        addEventListener('popstate', () => { if (byId('confirm').open) byId('confirm').close(); if (!byId('contents').hidden) closeContents(); if (!byId('start').hidden && !history.state.choose) closeChoice(); });
+
+        addEventListener('keydown', e => {
+            if (e.ctrlKey || e.altKey || e.metaKey || byId('confirm').open || !byId('start').hidden || !byId('fatal').hidden) return;
+            if (!byId('contents').hidden) {
+                if (e.key === 'Escape') { e.preventDefault(); history.back(); }
+                const tabs = ['surah', 'juz', 'page'], way = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+                if (way && e.target.dataset.list) { tab = tabs[(tabs.indexOf(tab) + way + 3) % 3]; fillList(); document.querySelector('[data-list="' + tab + '"]').focus(); }
+                return;
+            }
+            if (!shown.has(at)) return;
+            if (e.key === 'ArrowLeft' || e.key === 'PageDown') { e.preventDefault(); turn(1); }
+            if (e.key === 'ArrowRight' || e.key === 'PageUp') { e.preventDefault(); turn(-1); }
+            if (e.key === 'Escape') setMenus(!menus());
+            const free = !e.target.closest('button');
+            if (hiding && free && e.key === ' ') { e.preventDefault(); nextWord(); }
+            if (hiding && free && e.key === 'Enter') { e.preventDefault(); nextAyah(); }
+        });
+
+        // =============================================================
+        // Keeping the screen on while reading, where the browser can
+        // =============================================================
+        let lock = null, lastTouch = Date.now(), asking = false;
+        async function stayOn() {
+            if (!navigator.wakeLock || document.hidden || lock || asking || Date.now() - lastTouch > IDLE) return;
+            asking = true;
+            try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } catch (e) { /* not allowed now */ }
+            asking = false;
+        }
+        ['pointerdown', 'keydown'].forEach(type => addEventListener(type, () => { lastTouch = Date.now(); stayOn(); }, true));
+        setInterval(() => { if (lock && Date.now() - lastTouch > IDLE) lock.release(); }, 30000);
+
+        // =============================================================
+        // Start
+        // =============================================================
+        let resizing = 0;
+        addEventListener('resize', () => { cancelAnimationFrame(resizing); resizing = requestAnimationFrame(() => {
+            if (zoomed()) return;
+            if (hiding) document.body.style.setProperty('--word-bar', byId('word-bar').offsetHeight + 'px');
+            shown.forEach(size);
+        }); });
+        addEventListener('storage', e => { if (e.key === PLAN_KEY || e.key === Log.KEY || e.key === null) { readPlan(); update(); } });
+        document.addEventListener('visibilitychange', () => { before = performance.now(); if (!document.hidden) { readPlan(); update(); stayOn(); } });
+        addEventListener('pageshow', e => { if (e.persisted) { readPlan(); update(); } });
+
+        async function loadQuran() {
+            const data = await QuranPicker.loadMetadataXML('app_quran_metadata.xml'), start = [0];
+            let total = 0;
+            data.suras.forEach(s => { start[s.index] = total; total += s.ayas; });
+            quran = { suras: data.suras, start: start, juzStart: data.juzs.map(j => start[j.sura] + j.aya - 1) };
+        }
+        // Pages start with different ayahs in different prints.
+        async function loadPrint(which) {
+            const found = await Files.pages(which.folder);
+            print = which;
+            layout = found;
+            quran.first = [0].concat(found.first);
+            quran.juz = [0].concat(quran.juzStart.map(pageOf));
+            quran.info = quran.first.map(i => ({ sura: ayahAt(i).sura, juz: quran.juzStart.filter(j => j <= i).length }));
+            palettes.textContent = '';
+            coloured = new Set();
+            document.body.classList.toggle('paper', !!print.colours && !canColour);
+        }
+        function fail(text) { byId('fatal-text').textContent = text; byId('fatal').hidden = false; }
+        byId('fatal-again').onclick = () => location.reload();
+
+        async function begin() {
+            const old = print;
+            try { await loadPrint(Files.print()); } catch (e) {
+                console.warn('Could not load the mushaf.', e);
+                fail('The mushaf could not be loaded. Check your internet connection.');
+                return;
+            }
+            // Another print has other fonts and other pages.
+            if (old && old !== print) {
+                shown.forEach(el => el.remove());
+                shown.clear();
+                fonts.forEach((ready, page) => { fonts.delete(page); ready.then(face => document.fonts.delete(face), () => {}); });
+                at = 0;
+            }
+            const log = Log.get(), kept = history.state && history.state.print === print.id && history.state.page;
+            // The place is found by the middle of the last page, as pages start a little apart.
+            const place = log.place ? pageOf((log.place[0] + log.place[1]) >> 1) : 0;
+            show(kept >= 1 && kept <= LAST ? kept : old && place || nextUnread() || place || 1);
+            if (!log.seen) setMenus(true);
+            stayOn();
+        }
+
+        // #planner: opened from the planner. #choose: from its Settings, to choose a mushaf.
+        (async function init() {
+            const asked = location.hash === '#choose';
+            const old = history.state || {};
+            origin = location.hash === '#planner' || asked ? 'planner' : old.origin || '';
+            history.replaceState({ page: location.hash ? 0 : old.page, print: old.print, choose: asked || !location.hash && old.choose, over: !location.hash && old.over, origin: origin }, '', location.pathname);
+            readPlan();
+            try { await loadQuran(); } catch (e) {
+                console.error(e);
+                fail("The Qur'an data could not be loaded. Check your connection and try again.");
+                return;
+            }
+            const now = Files.print();
+            if (history.state.choose || !now || !Files.isOnline() && !(await Files.have())[now.folder].done) choose(); else begin();
+        })();
+    </script>
+</body>
+</html>

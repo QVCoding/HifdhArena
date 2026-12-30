@@ -1,0 +1,8 @@
+# The mushafs' fonts are left out of the zip that the Android app updates itself from.
+# The website still has them, and the app downloads them separately.
+/mushaf-1405 export-ignore
+/mushaf-1421 export-ignore
+/mushaf-1441 export-ignore
+/mushaf-1405/** -text
+/mushaf-1421/** -text
+/mushaf-1441/** -text

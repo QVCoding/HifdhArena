@@ -1,0 +1,12 @@
+Madinah mushaf, 1421 print
+
+Fonts: King Fahd Complex for the Printing of the Holy Qur'an (QPC V2 page fonts and
+the heading font). They may be used and shared free of charge, and must not be
+changed or sold. Copied unchanged from https://github.com/quran/quran.com-frontend-next
+(public/fonts/quran/hafs/v2/woff2) and https://github.com/nuqayah/qpc-fonts (headings).
+Each .bin file holds the font files of ten pages, one after the other. 00.bin is the
+heading font. The lengths are listed in pages.json, under "packs".
+
+Page layout and word codes: Quranic Universal Library, https://qul.tarteel.ai
+Layout licence: CC BY 4.0. Two line breaks were one word out and were corrected:
+page 27 (lines 14 and 15) and page 254 (lines 6 and 7).

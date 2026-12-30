@@ -49,6 +49,10 @@
         .screens button { flex: 1 1 auto; padding: 9px 10px; font-size: 14px; }
         .screens button[aria-current="page"] { border-color: var(--accent); color: var(--accent); font-weight: 700; }
 
+        /* Opens the mushaf. In the corner across from the menu button, and the same size. */
+        .mushaf-link { position: absolute; top: 16px; inset-inline-start: 16px; z-index: 5; display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; background: var(--panel); border: 1px solid var(--border); border-radius: 6px; color: var(--accent); }
+        .mushaf-link:hover { border-color: var(--accent); }
+
         .box { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 6px; padding: 16px; margin-bottom: 16px; }
         .notice { border-color: var(--accent); }
         .notice p { margin-bottom: 10px; }
@@ -269,6 +273,7 @@
     </style>
 </head>
 <body>
+    <a id="mushaf-link" class="mushaf-link" href="mushaf.html#planner" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 4.9 7 4.4 3 4.6v13.6c4-.2 7 .3 9 1.9 2-1.6 5-2.1 9-1.9V4.6c-4-.2-7 .3-9 1.9zM12 6.5v13.6"/></svg></a>
     <main class="container">
         <h1 data-t="title"></h1>
         <p class="subtitle" data-t="subtitle"></p>
@@ -286,6 +291,7 @@
     <div id="print-area"></div>
 
     <script src="quran-picker.js"></script>
+    <script src="mushaf.js"></script>
     <script>
         // =============================================================
         // PART 1 - WORDING
@@ -322,7 +328,7 @@
                 paceMore: 'More pace options', paceMoreHelp: 'Total time a day, start date, whether the plan ends', restOf: "the rest of the Qur'an",
                 askNameTitle: 'Would you like to name this plan?', nameLabel: 'Plan name (optional)', namePlaceholder: 'e.g. Juz 30 before Ramadan', nameSave: 'Save', nameSkip: 'Skip',
 
-                setGoal: 'What I am doing', setPortions: 'Portions', setPace: 'Pace and finish', setOff: 'Days off', setSpeed: 'Speed', setShow: 'Dates and display', setName: 'Plan name',
+                setGoal: 'What I am doing', setPortions: 'Portions', setPace: 'Pace and finish', setOff: 'Days off', setSpeed: 'Speed', setShow: 'Dates and display', setMushaf: 'Mushaf', setName: 'Plan name',
                 lineWrong: 'Needs correcting', offCount: { one: '{n} date off', other: '{n} dates off' }, recText: 'The last {x}', hijriOn: 'Hijri dates on', hijriOff: 'Hijri dates off', advancedText: 'Order, splitting, limits', advancedTextMem: 'Splitting, limits', splitText: 'split by {x}',
                 paceTextTime: '{x} a day', paceTextAmount: '{x} a day', paceTextEnd: 'by {x}', paceTextEvery: 'all of it every {x}', paceTextDays: 'in {x}',
 
@@ -375,6 +381,15 @@
                 offTitle: 'Dates off (travel, exams, holidays)', offFrom: 'From', offTo: 'To (optional)', offPart: 'What to take off', offAll: 'Everything', offLine: '{dates}: {part}', add: 'Add', remove: 'Remove',
                 showNames: 'Show portions as', namesBoth: 'Numbers and surah names', namesNumbers: 'Numbers only', namesNames: 'Surah names only',
                 showPages: 'Page numbers', showMinutes: 'Estimated time', hijriTitle: 'Hijri dates (optional)', showHijri: 'Show Hijri dates', hijriShift: 'Days to adjust the Hijri date by', hijriWay: 'Which way', hijriLater: 'Later (add days)', hijriEarlier: 'Earlier (take days away)',
+                mushaf: 'Open the mushaf', readSoFar: '{n} of {total} pages read', seconds: { one: '{n} second', other: '{n} seconds' },
+                mushafShow: 'Show the mushaf', mushafShowHelp: 'The book in the corner of the planner opens it.',
+                mushafSecs: 'Count a page as read after (seconds)', mushafCount: 'Which pages count', mushafToday: "Pages in today's plan", mushafAny: 'Pages anywhere in my plan', mushafNone: 'None, I will tick my work myself',
+                mushafHelpToday: 'A task ticks itself once all of its pages have been read that day.', mushafHelpAny: 'A task ticks itself once all of its pages have been read, even if it is planned for another day.', mushafHelpNone: 'Nothing is ticked for you.',
+                mushafHelp: 'With the words hidden, a page counts for revision but not for khatmah. Memorising is only ticked when you say so, here or in the mushaf.',
+                mushafText: 'A page counts after {x}', mushafTextNone: 'Pages are not counted', mushafFiles: 'Your mushaf',
+                mushafUsing: 'You are using {name}.', mushafUsingOnline: 'You are reading {name} online.', mushafNoneChosen: 'You have not chosen a mushaf yet.',
+                mushafAll: 'Downloaded on this device: {names} (about {mb} MB).', mushafNoFiles: 'None is downloaded on this device.',
+                mushafChoose: 'Choose a mushaf', mushafChange: 'Change, download or delete',
                 hijriMonths: ['Muharram', 'Safar', "Rabi' I", "Rabi' II", 'Jumada I', 'Jumada II', 'Rajab', "Sha'ban", 'Ramadan', 'Shawwal', "Dhul-Qa'dah", 'Dhul-Hijjah'],
                 hijriDate: '{d} {month} {y} AH', hijriUnavailable: 'This browser cannot show Hijri dates.',
                 hijriToday: 'Today is shown as {date}. If that differs from your local date, adjust it here.',
@@ -679,7 +694,9 @@
                     minutes: { mem: 40, rec: 2, rev: 2, kh: 2 },
                     mem: mem, rec: { n: 5, unit: 'pages', week: [1, 1, 1, 1, 1, 1, 1] }, rev: rev, kh: kh,
                     offDates: [],                                   // [first day, last day], then a part if only that part is off
-                    show: { names: 'both', pages: true, minutes: true, hijri: false, hijriShift: 0 }     // hijriShift: days to move the Hijri date by
+                    // hijriShift: days to move the Hijri date by.
+                    // mushaf: whether it is offered, seconds until a page counts as read, and which pages count (today | any | none)
+                    show: { names: 'both', pages: true, minutes: true, hijri: false, hijriShift: 0, mushaf: { on: true, secs: 30, count: 'today' } }
                 };
             }
             // How many times a plan that ends goes through the khatmah.
@@ -1787,7 +1804,9 @@
                 ['mem', 'rev', 'kh'].forEach(p => { cfg.perDay[p] = number(c.perDay && c.perDay[p], 0.01, 604, cfg.perDay[p]); });
                 PARTS.forEach(p => { cfg.minutes[p] = number(c.minutes && c.minutes[p], 0.1, 1440, cfg.minutes[p]); });
                 cfg.offDates = (Array.isArray(c.offDates) ? c.offDates : []).flatMap(r => ranges([r], 1000000).map(x => PARTS.includes(r[2]) ? x.concat(r[2]) : x));
-                if (c.show) cfg.show = { names: oneOf(c.show.names, ['both', 'numbers', 'names'], 'both'), pages: bool(c.show.pages, true), minutes: bool(c.show.minutes, true), hijri: bool(c.show.hijri, false), hijriShift: whole(c.show.hijriShift, -MAX_SHIFT, MAX_SHIFT, 0) };
+                if (c.show) cfg.show = { names: oneOf(c.show.names, ['both', 'numbers', 'names'], 'both'), pages: bool(c.show.pages, true), minutes: bool(c.show.minutes, true), hijri: bool(c.show.hijri, false), hijriShift: whole(c.show.hijriShift, -MAX_SHIFT, MAX_SHIFT, 0), mushaf: cfg.show.mushaf };
+                const mushaf = c.show && c.show.mushaf;
+                if (mushaf) cfg.show.mushaf = { on: bool(mushaf.on, true), secs: whole(mushaf.secs, 5, 600, 30), count: oneOf(mushaf.count, ['today', 'any', 'none'], 'today') };
 
                 const plan = newPlan(cfg);
                 Object.keys(raw.days).forEach(key => {
@@ -1869,6 +1888,8 @@
         let viewDay = null;         // the day shown on the Today screen
         let editing = false;        // whether that day's edit form is open
         let listFrom = null, listTo = null;
+
+        const HAS_MUSHAF = typeof Mushaf !== 'undefined' && LANG === 'en';      // mushaf.js, which the planner can do without
 
         const byId = id => document.getElementById(id);
         const today = () => Engine.toDay(new Date());
@@ -2263,8 +2284,8 @@
         let run = 0, depth = 0;     // this opening of the form, and how many of its screens are in the browser's history
 
         // The settings, in the order they are listed.
-        const SECTIONS = ['goal', 'portions', 'pace', 'off', 'rec', 'speed', 'show', 'advanced', 'name'];
-        const SECTION_TITLE = { goal: 'setGoal', portions: 'setPortions', pace: 'setPace', off: 'setOff', rec: 'rec', speed: 'setSpeed', show: 'setShow', advanced: 'advanced', name: 'setName' };
+        const SECTIONS = ['goal', 'portions', 'pace', 'off', 'rec', 'speed', 'show'].concat(HAS_MUSHAF ? 'mushaf' : [], 'advanced', 'name');
+        const SECTION_TITLE = { goal: 'setGoal', portions: 'setPortions', pace: 'setPace', off: 'setOff', rec: 'rec', speed: 'setSpeed', show: 'setShow', mushaf: 'setMushaf', advanced: 'advanced', name: 'setName' };
 
         // Nothing memorised yet: revision is of the new pages only.
         function beginner() { return draft.mem.on && !draft.rev.on && draft.rev.keepNew; }
@@ -2435,6 +2456,12 @@
                         field(T.hijriWay, '<select id="hijri-way"><option value="later">' + T.hijriLater + '</option><option value="earlier">' + T.hijriEarlier + '</option></select>') + '</div>' +
                     '<p class="field-help" data-if="hijri" id="hijri-today"></p>') +
 
+                (HAS_MUSHAF ? sectionHTML('mushaf', checkInput('show.mushaf.on', T.mushafShow, '', T.mushafShowHelp) + '<div data-if="mushaf"><div class="fields spaced">' +
+                    field(T.mushafCount, selectInput('show.mushaf.count', [['today', T.mushafToday], ['any', T.mushafAny], ['none', T.mushafNone]])) +
+                    field(T.mushafSecs, numberInput('show.mushaf.secs', Mushaf.SECONDS.min, Mushaf.SECONDS.max, 1).replace('decimal', 'numeric'), 'mushaf-counts') + '</div>' +
+                    '<p class="field-help"><span id="mushaf-help"></span> <span data-if="mushaf-counts">' + T.mushafHelp + '</span></p></div>' + resetButton('mushaf') +
+                    '<div class="field-block"><h3>' + T.mushafFiles + '</h3><p class="muted" id="mushaf-files" role="status"></p><div class="spaced" id="mushaf-buttons"></div></div>') : '') +
+
                 sectionHTML('advanced', '<div class="lines">' + advancedHTML('mem', T.groupMem, 'mem', trackHTML('mem')) +
                     advancedHTML('rev', T.groupRev, 'rev-any', checkInput('rev.addNew', T.addNew, 'both') + checkInput('rev.full', T.fullRound, 'rev-more') + '<div class="field-block">' + trackHTML('rev') + '</div>') +
                     advancedHTML('kh', T.groupKh, 'kh', checkInput('kh.repeat', T.khRepeat, 'ends') + '<div class="field-block">' + trackHTML('kh') + '</div>') +
@@ -2500,6 +2527,7 @@
                 settleKhatmah();
                 if (at.list) byId('pace-more').open = true;
             }
+            if (at.name === 'mushaf') showMushafFiles();
             if (how === 'push') depth++;
             const state = { screen: 'settings', setup: { run: run, depth: depth, at: at } };
             if (how === 'push') history.pushState(state, ''); else history.replaceState(state, '');
@@ -2914,7 +2942,7 @@
                 many: at.list && active.length > 1, 'mem-tab': on('mem'), 'rev-tab': ticked('rev'), 'kh-tab': on('kh'), beginner: beginner(), 'kh-skip': on('mem') || on('rev'), mem: on('mem'), rev: on('rev'), kh: on('kh'), both: on('mem') && on('rev'),
                 'mem-only': !forever && on('mem') && !on('rev'), 'rev-only': !forever && only('rev'), 'kh-only': !forever && only('kh'), 'rev-more': !forever && (on('rev') || draft.rev.keepNew) && (on('mem') || on('kh')), 'rev-any': revAny,
                 time: pace === 'time', 'new-only': !on('rev'), 'kh-long': on('kh') && khAuto && !forever && !only('kh') && pace === 'each' && draft.kh.len === 'days',
-                ends: !forever, repeats: forever && on('rev') && on('kh'), 'end-date': draft.endMode === 'date', hijri: draft.show.hijri, 'kh-plan': on('kh') && pace === 'each' && draft.kh.len === 'plan'
+                ends: !forever, repeats: forever && on('rev') && on('kh'), 'end-date': draft.endMode === 'date', hijri: draft.show.hijri, mushaf: draft.show.mushaf.on, 'mushaf-counts': draft.show.mushaf.count !== 'none', 'kh-plan': on('kh') && pace === 'each' && draft.kh.len === 'plan'
             };
             TRACKS.forEach(p => {
                 show[p + '-open'] = p === portion && active.length > 0;
@@ -2954,6 +2982,7 @@
             byId('total-unit').textContent = t('aDay', { x: unitOf('minutes', draft.time) });
             const hijri = hijriDate(today(), draft.show.hijriShift);
             byId('hijri-today').textContent = hijri ? t('hijriToday', { date: hijri }) : T.hijriUnavailable;
+            if (HAS_MUSHAF) byId('mushaf-help').textContent = T[{ today: 'mushafHelpToday', any: 'mushafHelpAny', none: 'mushafHelpNone' }[draft.show.mushaf.count]];
             const byDays = draft.rec.unit === 'days', recent = count(byDays ? 'days' : 'pages', draft.rec.n);
             byId('rec-count').textContent = byDays ? T.recCountDays : T.recCountPages;
             byId('rec-help').textContent = draft.rec.n > 0 ? t(byDays ? 'recHelpDays' : 'recHelpPages', { x: recent }) : T.recHelpOff;
@@ -3036,6 +3065,7 @@
             if (name === 'rec') return draft.rec.n > 0 ? t('recText', { x: count(draft.rec.unit, draft.rec.n) }) : T.w0;
             if (name === 'speed') return speedText(revAny);
             if (name === 'show') return wordFor(NAMES, draft.show.names) + T.comma + (draft.show.hijri ? T.hijriOn : T.hijriOff);
+            if (name === 'mushaf') return !draft.show.mushaf.on ? T.w0 : draft.show.mushaf.count === 'none' ? T.mushafTextNone : t('mushafText', { x: count('seconds', draft.show.mushaf.secs) });
             if (name === 'advanced') return revAny || draft.kh.on ? T.advancedText : T.advancedTextMem;
             return draft.name.trim() || T.none;
         }
@@ -3207,6 +3237,7 @@
             else if (name === 'repeat') draft.repeat = fresh.repeat;
             else if (name === 'rec') Object.assign(draft.rec, { n: fresh.rec.n, unit: fresh.rec.unit });
             else if (name === 'show') ['names', 'pages', 'minutes'].forEach(k => { draft.show[k] = fresh.show[k]; });
+            else if (name === 'mushaf') draft.show.mushaf = fresh.show.mushaf;
             else if (name === 'minutes') draft.minutes = fresh.minutes;
             else {
                 // Keep the choices made in the main steps, and the days off.
@@ -3240,6 +3271,9 @@
             const names = readOnly ? ['today', 'plan'] : ['today', 'plan', 'more'];
             const active = document.activeElement, focus = active && active.closest('#view, #screens, #notices, #setup, #ahead-bar') ? active : null, key = focus && describe(focus);
             byId('screens').hidden = setupOpen;
+            byId('mushaf-link').hidden = !HAS_MUSHAF || setupOpen || readOnly || !plan.cfg.show.mushaf.on;
+            byId('mushaf-link').setAttribute('aria-label', T.mushaf);
+            byId('mushaf-link').title = T.mushaf;
             byId('screens').innerHTML = names.map(s => '<button type="button" data-action="screen" data-screen="' + s + '"' + (s === (readOnly && moreOpen ? 'plan' : screen) ? ' aria-current="page"' : '') + '>' + T[s] + '</button>').join('');
             document.body.classList.toggle('has-tabs', !setupOpen);
             document.body.classList.toggle('has-plan', !!plan);
@@ -3430,9 +3464,11 @@
                 html += '<div class="box">' + (day < plan.cfg.start ? t('beforeStart', { date: plainDate(plan.cfg.start) }) : day > last ? T.planOver : T.nothingToday) +
                     (day > last && !readOnly ? '<div class="spaced">' + button('next-plan', T.planOverButton, 'btn-primary') + '</div>' : '') + '</div>';
             }
+            const log = HAS_MUSHAF && !readOnly && show.mushaf.count !== 'none' ? Mushaf.Log.get() : null;
+            if (log) shownReads = readsKey(log);
             items.forEach(x => {
-                const st = x.item.st;
-                const state = st === Engine.MOVED ? T.moved : st === Engine.SKIPPED ? T.skipped : !readOnly && st !== Engine.DONE && plan.extra && plan.extra[x.p] && plan.extra[x.p].day === day ? T.aheadTick : '';
+                const st = x.item.st, read = log && st === Engine.TODO ? Mushaf.Log.progress(plan, x.p, day, pageOf, log) : null;
+                const state = st === Engine.MOVED ? T.moved : st === Engine.SKIPPED ? T.skipped : !readOnly && st !== Engine.DONE && plan.extra && plan.extra[x.p] && plan.extra[x.p].day === day ? T.aheadTick : read && read.read.length ? t('readSoFar', { n: read.read.length, total: read.pages.length }) : '';
                 html += '<label class="task' + (st === Engine.DONE ? ' done' : '') + '"><input type="checkbox" data-tick="' + x.p + '"' + (st === Engine.DONE ? ' checked' : '') + (readOnly ? ' disabled' : '') + '>' +
                     '<div class="task-body"><div class="part">' + T[x.p] + (x.item.lock ? ' <span class="muted">(' + T.edited + ')</span>' : '') + '</div>' + portionHTML(x.item.r, show) + (state ? '<div class="muted">' + state + '</div>' : '') + '</div></label>';
             });
@@ -3709,6 +3745,7 @@
             next.link = plan ? plan.link : null;
             plan = next;
             forgetAnswers();
+            forgetReading();
             changed();
             goTo('today');
         }
@@ -3738,13 +3775,63 @@
             return false;
         }
 
-        function tick(p, on) {
-            const item = plan.days[viewDay][p], was = item.st;
+        // day: the one on the screen, unless another is given.
+        function tick(p, on, day) {
+            if (day === undefined) day = viewDay;
+            const item = plan.days[day][p], was = item.st;
             item.st = on ? Engine.DONE : Engine.TODO;
-            if (on && (viewDay > today() || plan.extra && plan.extra[p])) plan.askAhead = true;
-            if (viewDay > today() && p === 'mem') Engine.refreshRecent(quran, plan, today());
+            // Unticked by hand: what was read in the mushaf before now does not tick it again.
+            if (!on && HAS_MUSHAF) Mushaf.Log.unticked(day, p);
+            if (on && (day > today() || plan.extra && plan.extra[p])) plan.askAhead = true;
+            if (day > today() && p === 'mem') Engine.refreshRecent(quran, plan, today());
             // Work that had been moved ahead is no longer needed there.
             if (was === Engine.MOVED && on) Engine.rebuild(quran, plan, rebuildFrom());
+        }
+
+        // ---------- The mushaf ----------
+        // mushaf.html notes the pages read. Here they tick the work they complete.
+        const pageOf = i => quran.ayahs[i].page;
+        // Returns whether the plan changed.
+        function applyMushaf() {
+            if (!HAS_MUSHAF || !plan || readOnly) return false;
+            const hide = Mushaf.Log.get().off && screen !== 'settings';
+            if (hide) { Mushaf.Log.off(false); plan.cfg.show.mushaf.on = false; }
+            // Ticked tasks that had a page taken back in the mushaf. The rest of their pages stay read.
+            const undone = Mushaf.Log.get().undone;
+            const back = undone.filter(u => plan.days[u[0]] && plan.days[u[0]][u[1]] && plan.days[u[0]][u[1]].st === Engine.DONE);
+            back.forEach(u => { plan.days[u[0]][u[1]].st = Engine.TODO; });
+            if (undone.length) Mushaf.Log.undoneSeen();
+            const found = plan.cfg.show.mushaf.count === 'none' ? Mushaf.Log.complete(plan).filter(x => x.p === 'mem') : Mushaf.Log.complete(plan);
+            if (found.length) {
+                const note = watchFinishes();
+                found.forEach(x => tick(x.p, true, x.day));
+                note();
+            }
+            if (hide || back.length || found.length) changed();
+            return hide || back.length > 0 || found.length > 0;
+        }
+        // With a private link, changes from other devices come first, so that the two do
+        // not look like a conflict. Without a connection it does not wait for long.
+        async function catchUpMushaf() {
+            const pulled = Cloud.pull();
+            if (plan && plan.link) await Promise.race([pulled, new Promise(done => setTimeout(done, 6000))]);
+            if (!HAS_MUSHAF || !plan || readOnly) return;
+            const applied = applyMushaf();
+            if (screen === 'settings') { if (at.name === 'mushaf') showMushafFiles(); }
+            else if (applied || readsKey(Mushaf.Log.get()) !== shownReads) refresh();
+        }
+        const readsKey = log => JSON.stringify([log.reads, log.marks]);
+        let shownReads = '[[],[]]';      // what was read, as last shown on the Today screen
+        function forgetReading() { if (HAS_MUSHAF) Mushaf.Log.clear(); }
+        // Which mushaf is in use and what is downloaded on this device, in Settings. It is
+        // all changed on the mushaf's own page.
+        async function showMushafFiles() {
+            const here = await Mushaf.Files.have(), F = Mushaf.Files, now = F.print();
+            if (!byId('mushaf-files')) return;
+            const using = now && (here[now.folder].done || F.isOnline());
+            const list = F.PRINTS.filter(p => here[p.folder].done).map(p => p.name), mb = Object.keys(here).filter(k => here[k].done).reduce((sum, k) => sum + F.PRINTS.find(p => p.folder === k).mb, 0);
+            byId('mushaf-files').textContent = (using ? t(here[now.folder].done ? 'mushafUsing' : 'mushafUsingOnline', { name: now.name }) : T.mushafNoneChosen) + ' ' + (list.length ? t('mushafAll', { names: list.join(', '), mb: mb }) : T.mushafNoFiles);
+            byId('mushaf-buttons').innerHTML = '<div class="button-group">' + button('mushaf-choose', using ? T.mushafChange : T.mushafChoose, 'small-btn') + '</div>';
         }
 
         // Opens the step or setting that still needs attention.
@@ -3799,6 +3886,7 @@
         function finishSetup() {
             if (byId('confirm-dialog').open) byId('confirm-dialog').close();
             const next = makePlan();
+            if (!plan || Engine.isOver(plan, today())) forgetReading();
             if (!plan) LinkBox.planMade();
             plan = next;
             forgetAnswers();
@@ -3824,6 +3912,7 @@
             byId('confirm-dialog').close();
             plan = null;
             forgetAnswers();
+            forgetReading();
             portion = 'mem';
             try { localStorage.removeItem(PLAN_KEY); } catch (e) { /* nothing was saved */ }
             if (location.hash) history.replaceState(null, '', location.pathname);
@@ -4095,8 +4184,9 @@
                 }
                 resetPlanner();
             },
+            'mushaf-choose': () => { location.href = 'mushaf.html#choose'; },
             'reset-here': () => resetPlanner(),
-            'open-linked': () => { setNotice('replace', null); const x = waiting; waiting = null; if (x) { Cloud.adopt(x.remote, x.id); goTo('today'); } },
+            'open-linked': () => { setNotice('replace', null); const x = waiting; waiting = null; if (x) { forgetReading(); Cloud.adopt(x.remote, x.id); goTo('today'); } },
             'stay': () => { setNotice('replace', null); waiting = null; history.replaceState(null, '', location.pathname); LinkBox.show(); }
         };
 
@@ -4203,6 +4293,7 @@
             window.addEventListener('beforeunload', e => { if (quran && (plan || typedOff()) && unsaved()) e.preventDefault(); });
             // Another tab changed the plan.
             window.addEventListener('storage', e => {
+                if (HAS_MUSHAF && e.key === Mushaf.Log.KEY && !readOnly && quran && plan) { applyMushaf(); if (screen !== 'settings') refresh(); return; }
                 if (e.key !== PLAN_KEY || readOnly || !quran) return;
                 plan = loadLocally();
                 if (screen !== 'settings') { if (plan) refresh(); else openSetup(); }
@@ -4214,8 +4305,10 @@
                 if (document.hidden) { Cloud.flush(); return; }
                 if (!quran || !plan) return;
                 if (shownOn !== today()) { shownOn = today(); if (screen !== 'settings' && !editing) goTo(screen, moreOpen); }
-                Cloud.pull();
+                catchUpMushaf();
             });
+            // Back from the mushaf, when the browser kept this page as it was.
+            window.addEventListener('pageshow', e => { if (e.persisted && quran && plan) catchUpMushaf(); });
             window.addEventListener('pagehide', () => Cloud.flush());
         }
 
@@ -4234,8 +4327,9 @@
             } finally { QuranPicker.stopLoadingAnimation(); }
             plan = loadLocally();
             await openAddress();
+            if (plan && !plan.link) applyMushaf();
             goTo(plan ? 'today' : 'settings');
-            Cloud.pull();
+            catchUpMushaf();
         }
         init();
     </script>
