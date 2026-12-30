@@ -350,6 +350,13 @@ button:disabled {
     margin-block-end: 10px;
 }
 
+/* The games write their messages into .status and .settings-status, and only
+   add .error to colour them, so those show whenever they have something to say. */
+.status.error:not(.hidden):not(:empty),
+.settings-status.error:not(:empty) {
+    display: block;
+}
+
 /* =====================================================================
    Side menu (theme, language switch, app list, GitHub link)
    ===================================================================== */

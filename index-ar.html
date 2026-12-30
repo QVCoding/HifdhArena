@@ -11,6 +11,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Spectral:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
+    <!-- Up here so that Quick access is there from the first paint. -->
+    <script src="quran-picker.js"></script>
     <style>
         /* Page-specific rules only - shared colours, fonts, and buttons
            live in styles.css. */
@@ -137,6 +139,151 @@
         }
 
         /* ---------------------------------------------------------------
+           Quick access - every starred app first, then the last three
+           opened. Filled in by QuranPicker.wireQuickAccess().
+           --------------------------------------------------------------- */
+
+        /* The script keeps the page still when the row changes. */
+        html { overflow-anchor: none; }
+
+        .quick-access {
+            margin: -22px 0 42px;
+        }
+
+        .quick-title {
+            margin-bottom: 8px;
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .quick-row {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .quick-row a {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 56px;
+            padding: 10px 6px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--panel-alt);
+            color: var(--text);
+            font-size: 0.88rem;
+            line-height: 1.3;
+            text-align: center;
+            text-decoration: none;
+        }
+
+        .quick-row a:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .quick-row span {
+            max-width: 100%;
+            overflow-wrap: break-word;
+        }
+
+        /* So that "Occurrence" fits on the narrowest phones. */
+        @media (max-width: 350px) {
+            .quick-row a {
+                padding-inline: 3px;
+                font-size: 0.8rem;
+            }
+        }
+
+        /* One Device / Online */
+        .quick-row span + span {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .quick-row svg {
+            position: absolute;
+            top: 4px;
+            inset-inline-end: 4px;
+            width: 11px;
+            height: 11px;
+            fill: var(--accent);
+        }
+
+        .quick-star {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            padding: 0;
+            border: none;
+            background: none;
+            color: var(--text-muted);
+        }
+
+        .quick-star svg {
+            width: 19px;
+            height: 19px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.7;
+            stroke-linejoin: round;
+        }
+
+        .quick-star[aria-pressed="true"] {
+            color: var(--accent);
+        }
+
+        /* Not on touch screens, where a tapped star would stay coloured. */
+        @media (hover: hover) {
+            .quick-star:hover {
+                color: var(--accent);
+            }
+        }
+
+        .quick-star[aria-pressed="true"] svg {
+            fill: currentColor;
+        }
+
+        .app-name .quick-star {
+            margin-block: -8px;
+            vertical-align: middle;
+        }
+
+        .quick-pair {
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .quick-note {
+            position: fixed;
+            inset-inline: 16px;
+            bottom: 20px;
+            z-index: 900;
+            width: fit-content;
+            max-width: 420px;
+            margin: 0 auto;
+            padding: 10px 16px;
+            border: 1px solid var(--accent);
+            border-radius: 6px;
+            background: var(--panel);
+            color: var(--text);
+            font-size: 0.9rem;
+            text-align: center;
+            visibility: hidden;
+        }
+
+        .quick-note.open {
+            visibility: visible;
+        }
+
+        /* ---------------------------------------------------------------
            Footer
            --------------------------------------------------------------- */
 
@@ -156,6 +303,11 @@
             <p class="hero-sub">مجموعة صغيرة من الأدوات لاختبار حفظ القرآن الكريم وإتقانه. لكل تطبيق هنا فكرته الخاصة، وليس مجرد نسخة أخرى من التطبيقات القرآنية المعتادة.</p>
         </div>
 
+        <nav class="quick-access" id="quick-access" aria-labelledby="quick-title" hidden>
+            <h2 class="quick-title" id="quick-title">الوصول السريع</h2>
+            <div class="quick-row"></div>
+        </nav>
+
         <section aria-labelledby="head-to-head-title">
             <h2 class="section-title" id="head-to-head-title">مواجهة بين اللاعبين</h2>
             <div class="app-list">
@@ -163,24 +315,24 @@
                     <div class="app-name">اختبار أقصر عبارة</div>
                     <p class="app-desc">تسابقوا لتحديد الآية من عبارة تُكشف كلمةً كلمةً.</p>
                     <div class="app-links">
-                        <a href="minimaltest-competitive-ar.html">العب على جهاز واحد</a>
-                        <a href="minimaltest-online-ar.html">العب عبر الإنترنت</a>
+                        <a href="minimaltest-competitive-ar.html" data-quick="minimaltest-competitive" data-quick-name="أقصر عبارة · جهاز واحد">العب على جهاز واحد</a>
+                        <a href="minimaltest-online-ar.html" data-quick="minimaltest-online" data-quick-name="أقصر عبارة · عبر الإنترنت">العب عبر الإنترنت</a>
                     </div>
                 </div>
                 <div class="app-entry">
                     <div class="app-name">العبارة المشتركة</div>
                     <p class="app-desc">تسابقوا للعثور على العبارة المشتركة بين السور أو الأجزاء التي تظهر تباعًا.</p>
                     <div class="app-links">
-                        <a href="commonphrase-competitive-ar.html">العب على جهاز واحد</a>
-                        <a href="commonphrase-online-ar.html">العب عبر الإنترنت</a>
+                        <a href="commonphrase-competitive-ar.html" data-quick="commonphrase-competitive" data-quick-name="العبارة المشتركة · جهاز واحد">العب على جهاز واحد</a>
+                        <a href="commonphrase-online-ar.html" data-quick="commonphrase-online" data-quick-name="العبارة المشتركة · عبر الإنترنت">العب عبر الإنترنت</a>
                     </div>
                 </div>
                 <div class="app-entry">
                     <div class="app-name">أيّهما يأتي أولًا؟</div>
                     <p class="app-desc">تسابقا في الضغط على العبارة التي تأتي أولًا في القرآن من بين عبارتين.</p>
                     <div class="app-links">
-                        <a href="phraseorder-competitive-ar.html">العب على جهاز واحد</a>
-                        <a href="phraseorder-online-ar.html">العب عبر الإنترنت</a>
+                        <a href="phraseorder-competitive-ar.html" data-quick="phraseorder-competitive" data-quick-name="أيّهما يأتي أولًا؟ · جهاز واحد">العب على جهاز واحد</a>
+                        <a href="phraseorder-online-ar.html" data-quick="phraseorder-online" data-quick-name="أيّهما يأتي أولًا؟ · عبر الإنترنت">العب عبر الإنترنت</a>
                     </div>
                 </div>
             </div>
@@ -194,7 +346,7 @@
                 <p class="app-desc">خطّط لحفظك ومراجعتك وختمتك يومًا بيوم. اختر المقادير والوتيرة، ثم سجّل إنجازك كل يوم.</p>
                 <div class="app-links">
                     <a href="planner.html">English</a>
-                    <a class="ar" href="planner-ar.html">العربية</a>
+                    <a class="ar" href="planner-ar.html" data-quick="planner" data-quick-name="مخطّط الحفظ">العربية</a>
                 </div>
             </div>
 
@@ -203,7 +355,7 @@
                 <p class="app-desc">يعرض أصغر مقطع من القرآن يكفي لتحديد موضعه، وعليك معرفة الآية أو الآيات التي يرد فيها.</p>
                 <div class="app-links">
                     <a href="minimaltest.html">English</a>
-                    <a class="ar" href="minimaltest-ar.html">العربية</a>
+                    <a class="ar" href="minimaltest-ar.html" data-quick="minimaltest" data-quick-name="اختبار أقصر عبارة">العربية</a>
                 </div>
             </div>
 
@@ -212,7 +364,7 @@
                 <p class="app-desc">اعثر على عبارة قرآنية من السور أو الأجزاء التي ترد فيها. يختبر معرفتك بمواضع المتشابهات.</p>
                 <div class="app-links">
                     <a href="commonphrase.html">English</a>
-                    <a class="ar" href="commonphrase-ar.html">العربية</a>
+                    <a class="ar" href="commonphrase-ar.html" data-quick="commonphrase" data-quick-name="الباحث عن العبارة المشتركة">العربية</a>
                 </div>
             </div>
 
@@ -221,7 +373,7 @@
                 <p class="app-desc">حدّد عدد مرات ورود عبارة معينة في القرآن.</p>
                 <div class="app-links">
                     <a href="occurrencetest.html">English</a>
-                    <a class="ar" href="occurrencetest-ar.html">العربية</a>
+                    <a class="ar" href="occurrencetest-ar.html" data-quick="occurrencetest" data-quick-name="اختبار عدد مرات التكرار">العربية</a>
                 </div>
             </div>
 
@@ -229,7 +381,7 @@
                 <div class="app-name">اختبار الإعراب (بالعربية فقط)</div>
                 <p class="app-desc">حدّد الآية اعتمادًا على إعرابها وحده.</p>
                 <div class="app-links">
-                    <a class="ar" href="irab.html">اختبار الإعراب كلمة كلمة</a>
+                    <a class="ar" href="irab.html" data-quick="irab" data-quick-name="اختبار الإعراب">اختبار الإعراب كلمة كلمة</a>
                 </div>
             </div>
         </div>
@@ -241,9 +393,9 @@
         </div>
     </div>
 
-    <script src="quran-picker.js"></script>
     <script>
         QuranPicker.wireSideMenu('home', 'ar');
+        QuranPicker.wireQuickAccess('quick-access', 'ar');
     </script>
 </body>
 </html>

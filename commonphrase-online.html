@@ -201,7 +201,7 @@
     </div>
     <div class="field">
       <span class="field-label">Your Name</span>
-      <input type="text" class="wide" id="join-name" maxlength="40" placeholder="Your name">
+      <input type="text" class="wide" id="join-name" maxlength="40" placeholder="Your name (optional)">
     </div>
     <p class="settings-status" id="join-status"></p>
     <div class="button-group">
@@ -1231,15 +1231,55 @@
     try{ await tryToJoin(); }finally{ joining = false; }
   }
 
+  // The N of "Player N", or 0. Both languages count, because English and Arabic
+  // pages can share a room.
+  function playerNumber(name){
+    const match = /^(?:Player|اللاعب) (\d+)$/i.exec(String(name).trim());
+    return match ? Number(match[1]) : 0;
+  }
+  // A guest who leaves the name empty is "Player N": the host is player 1, and
+  // each guest gets the lowest number that nobody in the room has.
+  function freePlayerName(room){
+    const others = seatOrder(room.players || {}).filter(function(id){ return id !== myId; });
+    // The host's device removes these to make space (see keepRoomToLimit).
+    const making = others.filter(function(id){ return id !== room.hostId && seatGivenUp(room.players[id]); }).slice(0, Math.max(0, others.length + 1 - room.maxPlayers));
+    const used = others.filter(function(id){ return making.indexOf(id) === -1; }).map(function(id){
+      return playerNumber(room.players[id].name);
+    });
+    let n = 2;
+    while(used.indexOf(n) !== -1) n++;
+    return "Player " + n;
+  }
+
+  // Two guests without a name can join at the same moment and get the same
+  // number. The one who joined later takes the next free number.
+  async function settlePlayerName(code, name){
+    try{
+      for(let attempt = 0; attempt < 4; attempt++){
+        const room = (await withTimeout(fb.get(fb.ref(fb.db, 'rooms/' + code)), 15000)).val();
+        if(!room || !room.players || !room.players[myId]) return name;
+        const order = seatOrder(room.players);
+        const clash = order.slice(0, order.indexOf(myId)).some(function(id){
+          return playerNumber(room.players[id].name) === playerNumber(name);
+        });
+        if(!clash) return name;
+        const next = freePlayerName(room);
+        await withTimeout(fb.set(fb.ref(fb.db, 'rooms/' + code + '/players/' + myId + '/name'), next), 15000);
+        name = next;
+      }
+    }catch(err){ console.error("Could not check the player name:", err); }
+    return name;
+  }
+
   async function tryToJoin(){
     const code = document.getElementById("join-code").value.trim().toUpperCase();
-    const name = (document.getElementById("join-name").value || "").trim();
+    const typedName = (document.getElementById("join-name").value || "").trim();
     const statusEl2 = document.getElementById("join-status");
     const refuse = function(msg){ statusEl2.textContent = msg; statusEl2.classList.add("error"); };
+    const refuseCode = function(msg){ refuse(msg); const box = document.getElementById("join-code"); box.focus(); box.select(); };
     statusEl2.textContent = ""; statusEl2.classList.remove("error");
 
-    if(code.length !== 4){ refuse("Enter the 4-letter room code."); return; }
-    if(!name){ refuse("Enter your name."); return; }
+    if(code.length !== 4){ refuseCode("Enter the 4-letter room code."); return; }
     joinStore.save();
     statusEl2.textContent = "Connecting…";
     let room;
@@ -1253,14 +1293,15 @@
       refuse(isDenied(err) ? "That game has already started." : connectionErrorText(err));
       return;
     }
-    if(!room){ refuse("No room found with that code."); return; }
-    if(room.gameType ? room.gameType !== GAME_TYPE : GAME_TYPE !== 'minimaltest'){ refuse("That code is for a different game."); return; }
+    if(!room){ refuseCode("No room found with that code."); return; }
+    if(room.gameType ? room.gameType !== GAME_TYPE : GAME_TYPE !== 'minimaltest'){ refuseCode("That code is for a different game."); return; }
     if(room.hostId === myId){ refuse("You made this room on this device, so another device has to join it."); return; }
 
     const players = room.players || {};
     const mine = players[myId];
     // Someone who is already in the game is let back in.
     if(room.status !== 'lobby' && !mine){ refuse("That game has already started."); return; }
+    let name = typedName || (mine && mine.name) || freePlayerName(room);
     if(room.status === 'lobby'){
       const taken = Object.keys(players).filter(function(id){ return id !== myId && !seatGivenUp(players[id]); }).length;
       if(taken >= room.maxPlayers){ refuse("That room is full."); return; }
@@ -1273,6 +1314,7 @@
         refuse(isDenied(err) ? "That game has already started." : connectionErrorText(err));
         return;
       }
+      if(!typedName && !mine) name = await settlePlayerName(code, name);
     }
     statusEl2.textContent = "";
 

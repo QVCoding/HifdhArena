@@ -528,6 +528,170 @@ const QuranPicker = (function () {
     }
 
     // =====================================================================
+    // Quick access (the short row at the top of the home pages)
+    // =====================================================================
+    //
+    // Every app with a star first, then the last three opened that have no
+    // star. wireSideMenu() below notes each app as it opens, however the
+    // person got there (home page, side menu, a link, the Android app).
+    // Both languages share one list, kept on the device only.
+    //
+    // A home page takes part by putting data-quick="app id" and
+    // data-quick-name="name for the row" on the link that opens each app.
+    // Nothing about the apps themselves is listed here.
+
+    const QUICK_KEY = 'quranTester:quickAccess';
+    const QUICK_RECENT_MAX = 3;
+
+    const QUICK_STRINGS = {
+        en: {
+            star: 'Keep {name} in Quick access',
+            added: 'Starred. It will stay in Quick access at the top.',
+            removed: 'Star removed.'
+        },
+        ar: {
+            star: 'إبقاء {name} في الوصول السريع',
+            added: 'أُضيفت النجمة. سيبقى في الوصول السريع أعلى الصفحة.',
+            removed: 'أُزيلت النجمة.'
+        }
+    };
+
+    const STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1-5.4-3-5.4 3 1.1-6.1L3.2 9.6l6.1-.8z"/></svg>';
+
+    // recent: last opened first. stars: in the order they were given.
+    // shown: the row as it last looked, so apps can keep their places.
+    function loadQuick() {
+        let saved = null;
+        try { saved = JSON.parse(localStorage.getItem(QUICK_KEY)); } catch (e) { /* start empty */ }
+        const list = name => (saved && Array.isArray(saved[name]))
+            ? saved[name].filter(id => typeof id === 'string') : [];
+        return { recent: list('recent'), stars: list('stars'), shown: list('shown') };
+    }
+
+    function saveQuick(data) {
+        try { localStorage.setItem(QUICK_KEY, JSON.stringify(data)); } catch (e) { /* only a convenience */ }
+    }
+
+    function noteAppOpened(id) {
+        const data = loadQuick();
+        if (data.recent[0] === id) return;
+        data.recent = [id].concat(data.recent.filter(other => other !== id)).slice(0, 20);
+        saveQuick(data);
+    }
+
+    // Which apps the row shows, in order. A recent app keeps its place for
+    // as long as it is shown; a new one takes the place of the one that left.
+    function pickQuick(data, known) {
+        const stars = data.stars.filter(id => known.includes(id));
+        const recent = data.recent.filter(id => known.includes(id) && !stars.includes(id)).slice(0, QUICK_RECENT_MAX);
+        const places = new Array(QUICK_RECENT_MAX).fill(null);
+        data.shown.filter(id => !stars.includes(id)).forEach((id, i) => {
+            if (i < QUICK_RECENT_MAX && recent.includes(id)) places[i] = id;
+        });
+        recent.filter(id => !places.includes(id)).forEach(id => { places[places.indexOf(null)] = id; });
+        return stars.concat(places.filter(id => id !== null));
+    }
+
+    // Fills the row in the box with this id (hidden while there is nothing
+    // to show) and adds the stars to the page.
+    function wireQuickAccess(boxId, lang) {
+        const strings = QUICK_STRINGS[lang === 'ar' ? 'ar' : 'en'];
+        const box = document.getElementById(boxId);
+        const row = box.querySelector('.quick-row');
+        const links = Array.from(document.querySelectorAll('a[data-quick]'));
+        const known = links.map(link => link.dataset.quick);
+        const starButtons = [];
+        let data = loadQuick();
+
+        const note = document.createElement('div');
+        note.className = 'quick-note';
+        note.setAttribute('role', 'status');
+        document.body.appendChild(note);
+        let noteTimer = null;
+        function say(text) {
+            note.textContent = text;
+            note.classList.add('open');
+            clearTimeout(noteTimer);
+            noteTimer = setTimeout(() => note.classList.remove('open'), 3500);
+        }
+
+        function render() {
+            const ids = pickQuick(data, known);
+            if (ids.join() !== data.shown.join()) {
+                data.shown = ids;
+                saveQuick(data);
+            }
+            row.textContent = '';
+            ids.forEach(id => {
+                const source = links[known.indexOf(id)];
+                const link = document.createElement('a');
+                link.href = source.getAttribute('href');
+                if (data.stars.includes(id)) link.innerHTML = STAR_SVG;
+                // "Common Phrase · Online" goes on two lines, without the dot.
+                source.dataset.quickName.split(' · ').forEach(part => {
+                    const line = document.createElement('span');
+                    line.textContent = part;
+                    link.append(line, ' ');
+                });
+                row.appendChild(link);
+            });
+            box.hidden = ids.length === 0;
+            starButtons.forEach(button => {
+                button.setAttribute('aria-pressed', String(data.stars.includes(button.dataset.star)));
+            });
+        }
+
+        function toggleStar(button) {
+            const id = button.dataset.star;
+            data = loadQuick();
+            if (data.stars.includes(id)) {
+                data.stars = data.stars.filter(other => other !== id);
+                // Its old place was among the stars, not the recent apps.
+                data.shown = data.shown.filter(other => other !== id);
+                say(strings.removed);
+            } else {
+                data.stars.push(id);
+                say(strings.added);
+            }
+            saveQuick(data);
+            // The row above may appear, go or change height: keep the star
+            // under the person's finger.
+            const before = button.getBoundingClientRect().top;
+            render();
+            window.scrollBy({ top: button.getBoundingClientRect().top - before, behavior: 'instant' });
+        }
+
+        // An app with one way in has its star beside its name. One with two
+        // (one device, online) has a star on each button.
+        links.forEach(link => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'quick-star';
+            button.dataset.star = link.dataset.quick;
+            button.setAttribute('aria-label', strings.star.replace('{name}', link.dataset.quickName));
+            button.innerHTML = STAR_SVG;
+            button.addEventListener('click', () => toggleStar(button));
+            starButtons.push(button);
+
+            const entry = link.closest('.app-entry');
+            if (entry.querySelectorAll('a[data-quick]').length === 1) {
+                entry.querySelector('.app-name').appendChild(button);
+            } else {
+                const pair = document.createElement('span');
+                pair.className = 'quick-pair';
+                link.replaceWith(pair);
+                pair.append(link, button);
+            }
+        });
+
+        render();
+        // Going back can show this page as it was left, without loading it again.
+        window.addEventListener('pageshow', e => {
+            if (e.persisted) { data = loadQuick(); render(); }
+        });
+    }
+
+    // =====================================================================
     // Side menu (theme, language switch, app list, GitHub link)
     // =====================================================================
     //
@@ -546,6 +710,9 @@ const QuranPicker = (function () {
     // is what makes it show up in both languages' app lists while never
     // offering a language-switch box (there's nothing else to switch to).
     const APPS = [
+        { id: 'planner',
+          en: { file: 'planner.html', label: 'Hifdh Planner' },
+          ar: { file: 'planner-ar.html', label: 'مخطّط الحفظ' } },
         { id: 'minimaltest',
           en: { file: 'minimaltest.html', label: 'Smallest Phrase Hifdh-Tester' },
           ar: { file: 'minimaltest-ar.html', label: 'اختبار أقصر عبارة للحفظ' } },
@@ -599,6 +766,8 @@ const QuranPicker = (function () {
         const strings = SIDE_MENU_STRINGS[lang];
         const themeLabels = THEME_LABELS_BY_LANG[lang];
         const currentApp = APPS.find(a => a.id === currentAppId);
+
+        if (currentAppId !== 'home') noteAppOpened(currentAppId);
 
         const toggleBtn = document.createElement('button');
         toggleBtn.type = 'button';
@@ -697,6 +866,16 @@ const QuranPicker = (function () {
             overlay.classList.remove('open');
         }
 
+        // Switching language keeps the end of the address (#...), where the
+        // planner's private links hold the plan they open.
+        const languageLink = panel.querySelector('.side-menu-lang-row a');
+        if (languageLink) {
+            const keepHash = () => { languageLink.hash = location.hash; };
+            keepHash();
+            window.addEventListener('hashchange', keepHash);
+            toggleBtn.addEventListener('click', keepHash);
+        }
+
         toggleBtn.addEventListener('click', openMenu);
         overlay.addEventListener('click', closeMenu);
         panel.querySelector('.side-menu-close').addEventListener('click', closeMenu);
@@ -724,7 +903,8 @@ const QuranPicker = (function () {
         createSettingsStore,
         PORTION_FIELDS,
         pluralize,
-        wireSideMenu
+        wireSideMenu,
+        wireQuickAccess
     };
 
 })();
