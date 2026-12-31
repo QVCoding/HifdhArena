@@ -240,6 +240,8 @@
   }
   @keyframes spin{to{transform:rotate(360deg);}}
 
+  .portion-choice{display:flex;align-items:center;gap:0.5rem;min-height:36px;font-weight:normal;margin:0;cursor:pointer;}
+
   [hidden]{display:none !important;}
 
   @media (max-width:520px){
@@ -248,6 +250,12 @@
     .quiz-surahs{font-size:1.4rem;}
     .answer-phrase{font-size:1.4rem;padding:0.9rem 0.9rem;}
     .ayah-text{font-size:1.2rem;}
+  }
+  @media (max-width:600px){
+    body{padding-inline:8px;}
+    #settings-panel{padding:1.25rem 12px;}
+    .portion-choice{min-height:44px;}
+    .portion-choice input{width:20px;height:20px;flex:none;}
   }
 </style>
 </head>
@@ -282,35 +290,45 @@
       <p class="field-help">ما إذا كانت الأسئلة والأجوبة مجمعة حسب السورة أو الجزء.</p>
     </div>
 
-    <div class="field">
+    <div class="field" id="portion-field">
       <span class="field-label">الجزء المراد اختباره</span>
-      <div class="tabs">
-        <button type="button" class="tab-btn active" data-tab="surah">السورة</button>
-        <button type="button" class="tab-btn" data-tab="juz">الجزء</button>
-        <button type="button" class="tab-btn" data-tab="page">الصفحة</button>
-      </div>
+      <label class="portion-choice"><input type="radio" name="portion-type" value="entire" checked> القرآن كاملًا (الافتراضي)</label>
+      <label class="portion-choice"><input type="radio" name="portion-type" value="select"> اختيار جزء محدد</label>
 
-      <div class="tab-panel active" id="tab-surah">
-        <div class="select-all-row">
-          <input type="checkbox" id="surah-select-all" checked>
-          <label for="surah-select-all">تحديد كل السور</label>
+      <div id="filter-options" class="filter-options-box" style="display: none;">
+        <div class="tabs">
+          <button type="button" class="tab-btn active" data-tab="juz">الجزء</button>
+          <button type="button" class="tab-btn" data-tab="surah">السورة</button>
+          <button type="button" class="tab-btn" data-tab="page">الصفحة أو الآية</button>
         </div>
-        <div class="checkbox-list" id="surah-list"><div class="list-loading">جارٍ تحميل بيانات القرآن<span class="loading-dots">.</span></div></div>
-      </div>
 
-      <div class="tab-panel" id="tab-juz">
-        <div class="select-all-row">
-          <input type="checkbox" id="juz-select-all" checked>
-          <label for="juz-select-all">تحديد كل الأجزاء</label>
+        <div class="tab-panel active" id="tab-juz">
+          <div class="select-all-row">
+            <input type="checkbox" id="juz-select-all">
+            <label for="juz-select-all">تحديد كل الأجزاء</label>
+          </div>
+          <div class="checkbox-list juz-grid" id="juz-list"><div class="list-loading">جارٍ تحميل بيانات القرآن<span class="loading-dots">.</span></div></div>
         </div>
-        <div class="checkbox-list" id="juz-list"><div class="list-loading">جارٍ تحميل بيانات القرآن<span class="loading-dots">.</span></div></div>
-      </div>
 
-      <div class="tab-panel" id="tab-page">
-        <label class="field-label" for="page-ranges">نطاقات الصفحات</label>
-        <input type="text" class="wide" id="page-ranges" placeholder="مثال: 1-100، 150-200">
-        <p class="field-help" id="page-ranges-help">نطاقات صفحات مفصولة بفواصل. اتركه فارغًا لتضمين كل الصفحات.</p>
-        <p class="field-error" id="page-error"></p>
+        <div class="tab-panel" id="tab-surah">
+          <div class="select-all-row">
+            <input type="checkbox" id="surah-select-all">
+            <label for="surah-select-all">تحديد كل السور</label>
+          </div>
+          <div class="checkbox-list" id="surah-list"><div class="list-loading">جارٍ تحميل بيانات القرآن<span class="loading-dots">.</span></div></div>
+        </div>
+
+        <div class="tab-panel" id="tab-page">
+          <label for="page-range">نطاقات الصفحات (مثل ⁦1-100⁩ أو ⁦1-100, 150-200⁩):</label>
+          <input type="text" id="page-range" dir="ltr" autocomplete="off">
+          <p class="field-error" id="page-range-error"></p>
+          <label class="spaced" for="ayah-range">الآيات (مثل ⁦2:142-252, 18:1-10⁩) أو سور كاملة (مثل ⁦36, 67⁩):</label>
+          <input type="text" id="ayah-range" dir="ltr" autocomplete="off">
+          <p class="field-error" id="ayah-range-error"></p>
+        </div>
+
+        <p class="field-help">يمكنك الجمع بين التبويبات، وكل ما تختاره في أيٍّ منها يُحتسب.</p>
+        <p class="chosen" id="portion-chosen" aria-live="polite"></p>
       </div>
     </div>
 
@@ -390,8 +408,6 @@
   let ayahs = [];           // [{sura, aya, page, juz, text, tokens}]
   let suraMeta = new Map(); // sura index -> {name, ayas, start}
   let suraOrder = [];       // sura indices in order
-  let juzCount = 0;
-  let pageCount = 0;
 
   let phraseIndex = null;   // Map(phraseKey -> Map(sura -> occurrence))
   let indexedMinWords = null;
@@ -507,7 +523,6 @@
   // Background data loading: the settings screen is visible and usable immediately;
   // The loading-dots animation now lives in the shared QuranPicker module
   // (quran-picker.js), since it's identical across all three apps.
-  let dataReady = false;
 
   // ---------- Load & parse ----------
   async function loadData(){
@@ -603,54 +618,21 @@
     assignByBoundary(ayahs, juzBoundaries, "juz");
     assignByBoundary(ayahs, pageBoundaries, "page");
 
-    juzCount = juzBoundaries.length;
-    pageCount = pageBoundaries.length;
-
-    populateSettingsUI();
+    populateSettingsUI(meta);
   }
 
   // ---------- Settings UI population ----------
-  function populateSettingsUI(){
-    const surahList = document.getElementById("surah-list");
-    surahList.innerHTML = "";
-    suraOrder.forEach(function(idx){
-      const s = suraMeta.get(idx);
-      const label = document.createElement("label");
-      label.innerHTML = '<input type="checkbox" class="surah-cb" value="' + idx + '" checked>' +
-        '<span>' + idx + '. ' + s.name + '</span>';
-      surahList.appendChild(label);
-    });
-
-    const juzList = document.getElementById("juz-list");
-    juzList.innerHTML = "";
-    for(let j = 1; j <= juzCount; j++){
-      const label = document.createElement("label");
-      label.innerHTML = '<input type="checkbox" class="juz-cb" value="' + j + '" checked>' +
-        '<span>الجزء ' + j + '</span>';
-      juzList.appendChild(label);
-    }
-
-    document.getElementById("page-ranges-help").textContent =
-      "نطاقات صفحات مفصولة بفواصل (1-" + pageCount + "). اتركه فارغًا لتضمين كل الصفحات.";
-
-    settingsStore.restoreLists();
+  function populateSettingsUI(meta){
+    portion.ready(meta, settingsStore, ayahs);
     syncMoreSettingsUI();
     updateUnitCountLabels();
 
-    dataReady = true;
     QuranPicker.stopLoadingAnimation();
     document.getElementById("apply-settings").disabled = false;
     document.getElementById("begin-test-loading").hidden = true;
 
     hideStatus();
   }
-
-  // Select-all wiring and tab-click handling now live in the shared
-  // QuranPicker module (quran-picker.js) - see the wireCorePickerUI() call
-  // further down. This app doesn't use QuranPicker's page-range field or
-  // filtering helpers, since its page-range validation reports specific
-  // error messages and its bounds depend on data that's only known once
-  // loaded (pageCount) - see parsePageRanges()/buildPortionSet() below.
 
   // ---------- More settings toggle ----------
   function syncMoreSettingsUI(){
@@ -680,48 +662,22 @@
     });
   });
 
-  // ---------- Page range parsing ----------
-  // Same rules as every other app: see QuranPicker.parsePageRange.
-  function parsePageRanges(str){
-    const pages = QuranPicker.parsePageRange(str);
-    if(pages === undefined) throw new Error('نطاق غير صالح');
-    return pages === null ? null : new Set(pages); // null = no restriction
-  }
-
-  // Live validation: clear the error the moment the person edits the field again (rather
-  // than leaving a stale error up while they're mid-correction), and validate as soon as
-  // they leave the field, so mistakes surface immediately rather than only at Begin Test.
-  document.getElementById("page-ranges").addEventListener("input", function(){
-    document.getElementById("page-error").textContent = "";
-  });
-  document.getElementById("page-ranges").addEventListener("blur", function(){
-    if(!dataReady) return; // pageCount isn't known yet — nothing meaningful to validate
-    try{
-      parsePageRanges(this.value);
-      document.getElementById("page-error").textContent = "";
-    }catch(err){
-      document.getElementById("page-error").textContent = err.message;
-    }
-  });
-
   // ---------- Build portion set (keys are "sura-aya") ----------
   function buildPortionSet(){
-    const activeTab = document.querySelector(".tab-btn.active").dataset.tab;
-    const set = new Set();
+    const isChosen = portion.chosen();
+    return new Set(ayahs.filter(function(a){ return isChosen(a.sura, a.aya); }).map(function(a){ return a.sura + "-" + a.aya; }));
+  }
 
-    if(activeTab === "surah"){
-      const chosen = new Set(Array.from(document.querySelectorAll(".surah-cb:checked")).map(function(cb){ return parseInt(cb.value, 10); }));
-      ayahs.forEach(function(a){ if(chosen.has(a.sura)) set.add(a.sura + "-" + a.aya); });
-    }else if(activeTab === "juz"){
-      const chosen = new Set(Array.from(document.querySelectorAll(".juz-cb:checked")).map(function(cb){ return parseInt(cb.value, 10); }));
-      ayahs.forEach(function(a){ if(chosen.has(a.juz)) set.add(a.sura + "-" + a.aya); });
-    }else{
-      const pages = parsePageRanges(document.getElementById("page-ranges").value);
-      ayahs.forEach(function(a){
-        if(pages === null || pages.has(a.page)) set.add(a.sura + "-" + a.aya);
-      });
+  // Why no question could be made, and what would help.
+  function noQuestionsMessage(portionSet, minUnits, groupBy){
+    if(portion.isEntire()) return "لم يتم العثور على عبارات مطابقة بهذه الإعدادات.";
+    const units = new Set(ayahs.filter(function(a){ return portionSet.has(a.sura + "-" + a.aya); }).map(function(a){ return unitOf({ sura: a.sura, juz: a.juz }, groupBy); }));
+    if(units.size < minUnits){
+      const forms = groupBy === "juz" ? { one: "جزء واحد", two: "جزأين", few: "{n} أجزاء", many: "{n} جزءًا", other: "{n} جزء" } : { one: "سورة واحدة", two: "سورتين", few: "{n} سور", many: "{n} سورة", other: "{n} سورة" };
+      return "يجب أن ترد كل عبارة في " + QuranPicker.pluralize(minUnits, forms, "ar") +
+        " على الأقل، لكن المقدار المختار لا يشمل إلا " + QuranPicker.pluralize(units.size, forms, "ar") + ". اختر مقدارًا أكبر.";
     }
-    return set;
+    return portion.text.tooSmall + " لا تُستخدم إلا العبارات التي لا ترد خارج المقدار المختار. ويمكنك أيضًا تغيير الإعدادات الإضافية.";
   }
 
   // ---------- Phrase index building ----------
@@ -975,7 +931,7 @@
   const INT_RE = /^\d+$/;
 
   function clearFieldErrors(){
-    ["words-error", "surahs-error", "similar-error", "page-error"].forEach(function(id){
+    ["words-error", "surahs-error", "similar-error"].forEach(function(id){
       document.getElementById(id).textContent = "";
     });
   }
@@ -1032,20 +988,12 @@
       1, "1"
     );
 
-    let portionSet = null;
-    try{
-      portionSet = buildPortionSet();
-    }catch(err){
-      document.getElementById("page-error").textContent = err.message;
-    }
-
-    if(!wordRange || !surahRange || !similarRange || !portionSet){
+    const portionProblem = portion.problem();
+    if(portionProblem) setSettingsStatus(portionProblem, true);
+    if(!wordRange || !surahRange || !similarRange || portionProblem){
       return;
     }
-    if(portionSet.size === 0){
-      setSettingsStatus("الجزء المُختار فارغ. اختر سورة واحدة على الأقل، أو جزءًا، أو نطاق صفحات صالحًا.", true);
-      return;
-    }
+    const portionSet = buildPortionSet();
 
     const applyBtn = document.getElementById("apply-settings");
     applyBtn.disabled = true;
@@ -1076,7 +1024,7 @@
     applyBtn.disabled = false;
 
     if(pool.length === 0){
-      setSettingsStatus("لم يتم العثور على عبارات مطابقة بهذه الإعدادات.", true);
+      setSettingsStatus(noQuestionsMessage(portionSet, surahRange.min, getGroupByMode()), true);
       return;
     }
 
@@ -1092,27 +1040,28 @@
   }
 
   // ---------- Remembering the last test's settings ----------
-  const settingsStore = QuranPicker.createSettingsStore('quranTester:commonphrase-ar', [
+  const settingsStore = QuranPicker.createSettingsStore('quranTester:commonphrase-ar', QuranPicker.PORTION_FIELDS.concat([
     { key: 'groupBy', type: 'segment', id: 'group-by-toggle', attr: 'groupby' },
-    { type: 'activeTab' },
-    { key: 'selectedSurahs', type: 'checkboxGroup', class: 'surah-cb' },
-    { key: 'selectedJuzs', type: 'checkboxGroup', class: 'juz-cb' },
-    { key: 'pageRange', type: 'text', id: 'page-ranges' },
     { key: 'minWords', type: 'text', id: 'min-words' },
     { key: 'maxWords', type: 'text', id: 'max-words' },
     { key: 'minUnits', type: 'text', id: 'min-surahs' },
     { key: 'maxUnits', type: 'text', id: 'max-surahs' },
     { key: 'minSimilar', type: 'text', id: 'min-similar' },
     { key: 'maxSimilar', type: 'text', id: 'max-similar' }
-  ]);
+  ]));
 
   // ---------- Wire up buttons ----------
-  // Tabs and the surah/juz select-all checkboxes are wired by the shared
-  // QuranPicker module. This app doesn't pass a page-range id, since its
-  // own page-range field validates differently (see parsePageRanges()
-  // above) - QuranPicker safely skips wiring anything it can't find.
-  QuranPicker.wireCorePickerUI({});
+  // The portion selector (tabs, ticks, typed pages and ayahs) is wired by the
+  // shared QuranPicker module.
+  const portion = QuranPicker.wirePortionSelector({ lang: 'ar', portionTypeName: 'portion-type' });
   QuranPicker.wireSideMenu('commonphrase', 'ar');
+
+  // A message about the portion goes once the portion is changed.
+  ["change", "input", "click"].forEach(function(type){
+    document.getElementById("portion-field").addEventListener(type, function(){
+      if(!document.getElementById("apply-settings").disabled) setSettingsStatus("", false);
+    });
+  });
 
   document.getElementById("apply-settings").addEventListener("click", applySettings);
   document.getElementById("reveal-answer").addEventListener("click", revealAnswer);

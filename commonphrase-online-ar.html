@@ -229,33 +229,38 @@
 
     <div id="filter-options" class="filter-options-box" style="display: none;">
       <div class="tabs">
-        <button type="button" class="tab-btn active" data-tab="surah">السورة</button>
-        <button type="button" class="tab-btn" data-tab="juz">الجزء</button>
-        <button type="button" class="tab-btn" data-tab="page">الصفحة</button>
+        <button type="button" class="tab-btn active" data-tab="juz">الجزء</button>
+        <button type="button" class="tab-btn" data-tab="surah">السورة</button>
+        <button type="button" class="tab-btn" data-tab="page">الصفحة أو الآية</button>
       </div>
 
-      <div class="tab-panel active" id="tab-surah">
+      <div class="tab-panel active" id="tab-juz">
         <div class="select-all-row">
-          <input type="checkbox" id="surah-select-all" checked>
+          <input type="checkbox" id="juz-select-all">
+          <label for="juz-select-all">تحديد جميع الأجزاء</label>
+        </div>
+        <div class="checkbox-list juz-grid" id="juz-list"><div class="list-loading">جارٍ تحميل بيانات القرآن<span class="loading-dots">.</span></div></div>
+      </div>
+
+      <div class="tab-panel" id="tab-surah">
+        <div class="select-all-row">
+          <input type="checkbox" id="surah-select-all">
           <label for="surah-select-all">تحديد جميع السور</label>
         </div>
         <div class="checkbox-list" id="surah-list"><div class="list-loading">جارٍ تحميل بيانات القرآن<span class="loading-dots">.</span></div></div>
       </div>
 
-      <div class="tab-panel" id="tab-juz">
-        <div class="select-all-row">
-          <input type="checkbox" id="juz-select-all" checked>
-          <label for="juz-select-all">تحديد جميع الأجزاء</label>
-        </div>
-        <div class="checkbox-list" id="juz-list"><div class="list-loading">جارٍ تحميل بيانات القرآن<span class="loading-dots">.</span></div></div>
+      <div class="tab-panel" id="tab-page">
+        <label for="page-range">نطاقات الصفحات (مثل ⁦1-100⁩ أو ⁦1-100, 150-200⁩):</label>
+        <input type="text" id="page-range" dir="ltr" autocomplete="off">
+        <p class="field-error" id="page-range-error"></p>
+        <label class="spaced" for="ayah-range">الآيات (مثل ⁦2:142-252, 18:1-10⁩) أو سور كاملة (مثل ⁦36, 67⁩):</label>
+        <input type="text" id="ayah-range" dir="ltr" autocomplete="off">
+        <p class="field-error" id="ayah-range-error"></p>
       </div>
 
-      <div class="tab-panel" id="tab-page">
-        <label for="page-range">نطاقات الصفحات</label>
-        <input type="text" class="wide" id="page-range" placeholder="مثال: 1-100، 150-200">
-        <p class="field-help">نطاقات صفحات مفصولة بفواصل (١–٦٠٤). اترك الحقل فارغًا لتضمين جميع الصفحات.</p>
-        <p class="field-error" id="page-range-error"></p>
-      </div>
+      <p class="field-help">يمكنك الجمع بين التبويبات، وكل ما تختاره في أيٍّ منها يُحتسب.</p>
+      <p class="chosen" id="portion-chosen" aria-live="polite"></p>
     </div>
 
     <div class="field">
@@ -521,8 +526,7 @@
     ayahs=parseSQL(await response.text()).map(function(r){return {sura:r.sura,aya:r.aya,tokens:r.text.split(/\s+/).filter(Boolean)};});
     metadata=await QuranPicker.loadMetadataXML("app_quran_metadata.xml");
     ayahs.forEach(function(a){a.juz=QuranPicker.findJuz(metadata,a.sura,a.aya);a.page=QuranPicker.findPage(metadata,a.sura,a.aya);});
-    QuranPicker.populateSurahAndJuzLists(metadata,{surahLabelHTML:function(a){return '<span>'+a.index+'. </span><span class="arabic-name" dir="rtl">'+a.name+'</span>'; },juzLabelHTML:function(i){return '<span>الجزء '+i+'</span>'; }});
-    settingsStore.restoreLists();
+    portionSelector.ready(metadata, settingsStore, ayahs.map(function(a){ return { sura: a.sura, aya: a.aya, text: a.tokens.join(' ') }; }));
     quranDataReady=true;QuranPicker.stopLoadingAnimation();
     document.getElementById("create-room-btn").disabled=false;document.getElementById("create-room-loading").hidden=true;hideStatus();
   }
@@ -568,7 +572,7 @@
       btn.classList.add("active");document.getElementById("group-mode").value=btn.dataset.mode;
     });
   });
-  QuranPicker.wireCorePickerUI({ portionTypeName: 'portion-type' });
+  const portionSelector = QuranPicker.wirePortionSelector({ lang: 'ar', portionTypeName: 'portion-type' });
 
   // Remembers the settings of the last room, and the names, for the next visit.
   const settingsStore = QuranPicker.createSettingsStore('quranTester:commonphrase-online-ar', QuranPicker.PORTION_FIELDS.concat([
@@ -597,7 +601,7 @@
   const INT_RE = /^\d+$/;
   const NUM_RE = /^\d+(\.\d+)?$/;
   function clearFieldErrors(){
-    ["page-range-error", "points-error", "timing-error", "match-list-cap-error", "phrase-settings-error"].forEach(function(id){
+    ["points-error", "timing-error", "match-list-cap-error", "phrase-settings-error"].forEach(function(id){
       const el = document.getElementById(id);
       el.textContent = ""; el.style.display = "none";
     });
@@ -786,8 +790,8 @@
     const lo=num('min-words',1,20),hi=num('max-words',1,20),min=num('min-units',2,10),max=num('max-units',2,10);
     if(lo>hi || min>max) throw new Error('يجب ألا يزيد الحد الأدنى على الحد الأقصى.');
     groupMode=document.getElementById('group-mode').value;
-    const portion=new Set(QuranPicker.getFilteredByPortion(ayahs,{portionTypeName:'portion-type'}).map(function(a){return a.sura+'-'+a.aya;}));
-    if(!portion.size)throw new Error('اختر سورة أو جزءًا واحدًا على الأقل، أو نطاق صفحات صالحًا.');
+    const isChosen=portionSelector.chosen();
+    const portion=new Set(ayahs.filter(function(a){return isChosen(a.sura,a.aya);}).map(function(a){return a.sura+'-'+a.aya;}));
     const key=lo+':'+hi;
     if(indexCacheKey!==key){indexCache=buildPhraseIndex(lo,hi);indexCacheKey=key;}
     const targetPool=buildPool(indexCache,2,groupMode==='juz'?30:114,portion,groupMode);
@@ -1152,12 +1156,8 @@
       if(objectionTimeSeconds === null) return;
     }
 
-    const portionType = document.querySelector('input[name="portion-type"]:checked').value;
-    const activeTab = portionType === 'select' ? document.querySelector('.tab-btn.active').dataset.tab : null;
-    if(activeTab === 'page'){
-      const pages = QuranPicker.parsePageRange(document.getElementById('page-range').value);
-      if(pages === undefined){ showFieldError('page-range-error', 'نطاق غير صالح'); return; }
-    }
+    const portionProblem = portionSelector.problem();
+    if(portionProblem){ setSettingsStatus(portionProblem, true); return; }
 
     if(pointsToWin === null || startWords === null || revealDelay === null || answerTime === null || eliminationTimeLimit === null || readyWait === null || matchListCap === null) return;
     if(!quranDataReady){ setSettingsStatus("لا تزال بيانات القرآن قيد التحميل؛ حاول بعد قليل.", true); return; }
@@ -1176,10 +1176,8 @@
       minUnits: Number(document.getElementById("min-units").value), maxUnits: Number(document.getElementById("max-units").value),
       maxPlayers: maxPlayers, penalizeEarlyBuzz: maxPlayers > 2 && document.getElementById("penalize-early-buzz").checked
     };
-    const selectedSurahs = Array.from(document.querySelectorAll("#surah-list input[type=checkbox]:checked")).map(function(el){ return el.closest("label")?.textContent.trim() || el.value; });
-    const selectedJuz = Array.from(document.querySelectorAll("#juz-list input[type=checkbox]:checked")).map(function(el){ return el.closest("label")?.textContent.trim() || el.value; });
     const publicSettings = {
-      portion: portionType === "entire" ? "القرآن كاملًا" : activeTab === "page" ? "الصفحات: " + (document.getElementById("page-range").value.trim() || "الكل") : (activeTab === "juz" ? "الأجزاء: " + selectedJuz.join(", ") : "السور: " + selectedSurahs.join(", ")),
+      portion: portionSelector.describe(),
       maxPlayers: maxPlayers, pointsToWin: pointsToWin, startWords: startWords, revealDelay: revealDelay,
       answerTime: answerTime, eliminationTimeLimit: eliminationTimeLimit, readyWait: readyWait,
       objections: maxPlayers === 2 && objectionsWanted, objectionTime: maxPlayers === 2 && objectionsWanted ? objectionTimeSeconds : null,

@@ -229,33 +229,38 @@
 
     <div id="filter-options" class="filter-options-box" style="display: none;">
       <div class="tabs">
-        <button type="button" class="tab-btn active" data-tab="surah">Surah</button>
-        <button type="button" class="tab-btn" data-tab="juz">Juz</button>
-        <button type="button" class="tab-btn" data-tab="page">Page</button>
+        <button type="button" class="tab-btn active" data-tab="juz">Juz</button>
+        <button type="button" class="tab-btn" data-tab="surah">Surah</button>
+        <button type="button" class="tab-btn" data-tab="page">Page or ayah</button>
       </div>
 
-      <div class="tab-panel active" id="tab-surah">
+      <div class="tab-panel active" id="tab-juz">
         <div class="select-all-row">
-          <input type="checkbox" id="surah-select-all" checked>
+          <input type="checkbox" id="juz-select-all">
+          <label for="juz-select-all">Select all juz</label>
+        </div>
+        <div class="checkbox-list juz-grid" id="juz-list"><div class="list-loading">Loading Qur'an data<span class="loading-dots">.</span></div></div>
+      </div>
+
+      <div class="tab-panel" id="tab-surah">
+        <div class="select-all-row">
+          <input type="checkbox" id="surah-select-all">
           <label for="surah-select-all">Select all surahs</label>
         </div>
         <div class="checkbox-list" id="surah-list"><div class="list-loading">Loading Qur'an data<span class="loading-dots">.</span></div></div>
       </div>
 
-      <div class="tab-panel" id="tab-juz">
-        <div class="select-all-row">
-          <input type="checkbox" id="juz-select-all" checked>
-          <label for="juz-select-all">Select all juz</label>
-        </div>
-        <div class="checkbox-list" id="juz-list"><div class="list-loading">Loading Qur'an data<span class="loading-dots">.</span></div></div>
+      <div class="tab-panel" id="tab-page">
+        <label for="page-range">Page ranges (e.g. "1-100" or "1-100, 150-200"):</label>
+        <input type="text" id="page-range" autocomplete="off">
+        <p class="field-error" id="page-range-error"></p>
+        <label class="spaced" for="ayah-range">Ayahs (e.g. "2:142-252, 18:1-10") or whole surahs (e.g. "36, 67"):</label>
+        <input type="text" id="ayah-range" autocomplete="off">
+        <p class="field-error" id="ayah-range-error"></p>
       </div>
 
-      <div class="tab-panel" id="tab-page">
-        <label for="page-range">Page ranges</label>
-        <input type="text" class="wide" id="page-range" placeholder="e.g. 1-100, 150-200">
-        <p class="field-help">Comma-separated page ranges (1-604). Leave blank to include every page.</p>
-        <p class="field-error" id="page-range-error"></p>
-      </div>
+      <p class="field-help">You can combine tabs. Everything chosen in any of them is included.</p>
+      <p class="chosen" id="portion-chosen" aria-live="polite"></p>
     </div>
 
     <div class="field">
@@ -520,8 +525,7 @@
     ayahs=parseSQL(await response.text()).map(function(r){return {sura:r.sura,aya:r.aya,tokens:r.text.split(/\s+/).filter(Boolean)};});
     metadata=await QuranPicker.loadMetadataXML("app_quran_metadata.xml");
     ayahs.forEach(function(a){a.juz=QuranPicker.findJuz(metadata,a.sura,a.aya);a.page=QuranPicker.findPage(metadata,a.sura,a.aya);});
-    QuranPicker.populateSurahAndJuzLists(metadata,{surahLabelHTML:function(a){return '<span>'+a.index+'. </span><span class="arabic-name" dir="rtl">'+a.name+'</span>'; }});
-    settingsStore.restoreLists();
+    portionSelector.ready(metadata, settingsStore, ayahs.map(function(a){ return { sura: a.sura, aya: a.aya, text: a.tokens.join(' ') }; }));
     quranDataReady=true;QuranPicker.stopLoadingAnimation();
     document.getElementById("create-room-btn").disabled=false;document.getElementById("create-room-loading").hidden=true;hideStatus();
   }
@@ -567,7 +571,7 @@
       btn.classList.add("active");document.getElementById("group-mode").value=btn.dataset.mode;
     });
   });
-  QuranPicker.wireCorePickerUI({ portionTypeName: 'portion-type' });
+  const portionSelector = QuranPicker.wirePortionSelector({ lang: 'en', portionTypeName: 'portion-type' });
 
   // Remembers the settings of the last room, and the names, for the next visit.
   const settingsStore = QuranPicker.createSettingsStore('quranTester:commonphrase-online', QuranPicker.PORTION_FIELDS.concat([
@@ -596,7 +600,7 @@
   const INT_RE = /^\d+$/;
   const NUM_RE = /^\d+(\.\d+)?$/;
   function clearFieldErrors(){
-    ["page-range-error", "points-error", "timing-error", "match-list-cap-error", "phrase-settings-error"].forEach(function(id){
+    ["points-error", "timing-error", "match-list-cap-error", "phrase-settings-error"].forEach(function(id){
       const el = document.getElementById(id);
       el.textContent = ""; el.style.display = "none";
     });
@@ -785,8 +789,8 @@
     const lo=num('min-words',1,20),hi=num('max-words',1,20),min=num('min-units',2,10),max=num('max-units',2,10);
     if(lo>hi || min>max) throw new Error('Minimum must not exceed maximum.');
     groupMode=document.getElementById('group-mode').value;
-    const portion=new Set(QuranPicker.getFilteredByPortion(ayahs,{portionTypeName:'portion-type'}).map(function(a){return a.sura+'-'+a.aya;}));
-    if(!portion.size)throw new Error('Select at least one surah, juz or valid page range.');
+    const isChosen=portionSelector.chosen();
+    const portion=new Set(ayahs.filter(function(a){return isChosen(a.sura,a.aya);}).map(function(a){return a.sura+'-'+a.aya;}));
     const key=lo+':'+hi;
     if(indexCacheKey!==key){indexCache=buildPhraseIndex(lo,hi);indexCacheKey=key;}
     const targetPool=buildPool(indexCache,2,groupMode==='juz'?30:114,portion,groupMode);
@@ -1151,12 +1155,8 @@
       if(objectionTimeSeconds === null) return;
     }
 
-    const portionType = document.querySelector('input[name="portion-type"]:checked').value;
-    const activeTab = portionType === 'select' ? document.querySelector('.tab-btn.active').dataset.tab : null;
-    if(activeTab === 'page'){
-      const pages = QuranPicker.parsePageRange(document.getElementById('page-range').value);
-      if(pages === undefined){ showFieldError('page-range-error', 'Invalid range'); return; }
-    }
+    const portionProblem = portionSelector.problem();
+    if(portionProblem){ setSettingsStatus(portionProblem, true); return; }
 
     if(pointsToWin === null || startWords === null || revealDelay === null || answerTime === null || eliminationTimeLimit === null || readyWait === null || matchListCap === null) return;
     if(!quranDataReady){ setSettingsStatus("Still loading Qur'an data - try again in a moment.", true); return; }
@@ -1175,10 +1175,8 @@
       minUnits: Number(document.getElementById("min-units").value), maxUnits: Number(document.getElementById("max-units").value),
       maxPlayers: maxPlayers, penalizeEarlyBuzz: maxPlayers > 2 && document.getElementById("penalize-early-buzz").checked
     };
-    const selectedSurahs = Array.from(document.querySelectorAll("#surah-list input[type=checkbox]:checked")).map(function(el){ return el.closest("label")?.textContent.trim() || el.value; });
-    const selectedJuz = Array.from(document.querySelectorAll("#juz-list input[type=checkbox]:checked")).map(function(el){ return el.closest("label")?.textContent.trim() || el.value; });
     const publicSettings = {
-      portion: portionType === "entire" ? "Entire Qur’an" : activeTab === "page" ? "Pages: " + (document.getElementById("page-range").value.trim() || "all") : (activeTab === "juz" ? "Juz: " + selectedJuz.join(", ") : "Surahs: " + selectedSurahs.join(", ")),
+      portion: portionSelector.describe(),
       maxPlayers: maxPlayers, pointsToWin: pointsToWin, startWords: startWords, revealDelay: revealDelay,
       answerTime: answerTime, eliminationTimeLimit: eliminationTimeLimit, readyWait: readyWait,
       objections: maxPlayers === 2 && objectionsWanted, objectionTime: maxPlayers === 2 && objectionsWanted ? objectionTimeSeconds : null,

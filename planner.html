@@ -2581,7 +2581,10 @@
             return '<button type="button" class="line' + (bad ? ' bad' : '') + '" data-action="' + action + '"' + data + '><span><strong>' + title + '</strong>' + (value ? '<span class="muted">' + value + '</span>' : '') + '</span><span class="chevron" aria-hidden="true"></span></button>';
         }
 
+        let portionRules = null;    // which juz and surahs are ticked together (see quran-picker.js)
+
         function buildSetup(metadata) {
+            portionRules = QuranPicker.portionRules(metadata);
             const card = (name, type, value, title, help) => '<label class="card"><input type="' + type + '" name="' + name + '" value="' + value + '"><span><strong>' + title + '</strong><span class="muted">' + help + '</span></span></label>';
             byId('setup').innerHTML =
                 '<div class="setup-head">' + button('setup-back', '<span aria-hidden="true">' + (LANG === 'ar' ? '&#8594;' : '&#8592;') + '</span> ' + T.back, 'link-btn') + '<span class="muted" id="setup-step"></span></div>' +
@@ -2963,12 +2966,30 @@
             setup.querySelectorAll('input[name="tick"]').forEach(el => { el.checked = ticked(el.value); });
             setup.querySelectorAll('input[name="forever"]').forEach(el => { el.checked = (el.value === 'yes') === draft.forever; });
             byId('total-time').checked = draft.pace === 'time';
-            TRACKS.forEach(p => [['surah', 'suras'], ['juz', 'juzs']].forEach(x => {
-                const boxes = Array.from(document.querySelectorAll('.' + p + '-' + x[0] + '-cb'));
-                boxes.forEach(cb => { cb.checked = draft[p].sel[x[1]].includes(Number(cb.value)); });
-                byId(p + '-' + x[0] + '-all').checked = boxes.every(cb => cb.checked);
-            }));
+            TRACKS.forEach(showPortionTicks);
             updateSetup();
+        }
+
+        // Ticks the boxes of a part. A surah that lies completely inside the ticked
+        // juz is ticked too, and the other way round. The plan itself holds each
+        // only once: Juz 30, not also Surah 78 to 114.
+        function showPortionTicks(p) {
+            const ticks = portionRules.fillTicks(draft[p].sel);
+            [['surah', 'suras'], ['juz', 'juzs']].forEach(x => {
+                const boxes = Array.from(document.querySelectorAll('.' + p + '-' + x[0] + '-cb'));
+                boxes.forEach(cb => { cb.checked = ticks[x[1]].includes(Number(cb.value)); });
+                byId(p + '-' + x[0] + '-all').checked = boxes.every(cb => cb.checked);
+            });
+        }
+        function tickPortion(p, kind, numbers, on) {
+            const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+            const ticks = portionRules.setTicks(portionRules.fillTicks(draft[p].sel), kind, numbers, on);
+            // Back to what the plan has: kept as it was written there, so that nothing counts as changed.
+            const saved = plan && plan.cfg[p].sel;
+            const lists = saved && same(portionRules.fillTicks(saved), ticks) ? saved : portionRules.shortTicks(ticks);
+            draft[p].sel.suras = lists.suras.slice();
+            draft[p].sel.juzs = lists.juzs.slice();
+            showPortionTicks(p);
         }
 
         // Whether the plan has no end. A khatmah cannot finish with the rest of
@@ -3068,8 +3089,8 @@
             const list = el.id.match(/^(mem|rev|kh)-/) || (el.className.match && el.className.match(/^(mem|rev|kh)-/));
             if (list && el.type === 'checkbox') setTimeout(() => {      // after "select all" has run
                 const p = list[1];
-                draft[p].sel.suras = Array.from(document.querySelectorAll('.' + p + '-surah-cb:checked')).map(cb => Number(cb.value));
-                draft[p].sel.juzs = Array.from(document.querySelectorAll('.' + p + '-juz-cb:checked')).map(cb => Number(cb.value));
+                const box = (el.id || el.className).match(/^(?:mem|rev|kh)-(surah|juz)-(all|cb)$/);
+                if (box) tickPortion(p, box[1], box[2] === 'cb' ? [Number(el.value)] : Array.from(document.querySelectorAll('.' + p + '-' + box[1] + '-cb')).map(cb => Number(cb.value)), el.checked);
                 updateSetup();
             });
             else updateSetup();

@@ -139,6 +139,7 @@ const QuranPicker = (function () {
     //   surahClass, juzClass    - class for each checkbox (default 'surah-cb'/'juz-cb')
     //   surahLabelHTML(sura)    - returns the HTML to put after the checkbox for a surah (optional)
     //   juzLabelHTML(juzNumber) - returns the HTML to put after the checkbox for a juz (optional)
+    //   startEmpty              - true to begin with nothing ticked (everything is ticked otherwise)
     //
     // The label-building callbacks let each app keep its own exact
     // wording and language - this module never hardcodes any text.
@@ -146,6 +147,7 @@ const QuranPicker = (function () {
         opts = opts || {};
         const surahClass = opts.surahClass || 'surah-cb';
         const juzClass = opts.juzClass || 'juz-cb';
+        const checked = opts.startEmpty ? '' : ' checked';
 
         const surahList = document.getElementById(opts.surahListId || 'surah-list');
         if (surahList) {
@@ -155,7 +157,7 @@ const QuranPicker = (function () {
                 const inner = opts.surahLabelHTML
                     ? opts.surahLabelHTML(sura)
                     : ('<span>' + sura.index + '. ' + sura.name + '</span>');
-                label.innerHTML = '<input type="checkbox" class="' + surahClass + '" value="' + sura.index + '" checked>' + inner;
+                label.innerHTML = '<input type="checkbox" class="' + surahClass + '" value="' + sura.index + '"' + checked + '>' + inner;
                 surahList.appendChild(label);
             });
         }
@@ -166,7 +168,7 @@ const QuranPicker = (function () {
             for (let i = 1; i <= 30; i++) {
                 const label = document.createElement('label');
                 const inner = opts.juzLabelHTML ? opts.juzLabelHTML(i) : ('<span>Juz ' + i + '</span>');
-                label.innerHTML = '<input type="checkbox" class="' + juzClass + '" value="' + i + '" checked>' + inner;
+                label.innerHTML = '<input type="checkbox" class="' + juzClass + '" value="' + i + '"' + checked + '>' + inner;
                 juzList.appendChild(label);
             }
         }
@@ -218,6 +220,29 @@ const QuranPicker = (function () {
     // select-all boxes)
     // =====================================================================
 
+    function wireTabs() {
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+                btn.classList.add('active');
+                const panel = document.getElementById('tab-' + btn.dataset.tab);
+                if (panel) panel.classList.add('active');
+            });
+        });
+    }
+
+    function wirePortionType(opts) {
+        if (opts.portionTypeName) {
+            document.querySelectorAll('input[name="' + opts.portionTypeName + '"]').forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    const box = document.getElementById(opts.filterOptionsId || 'filter-options');
+                    if (box) box.style.display = (e.target.value === 'select') ? 'block' : 'none';
+                });
+            });
+        }
+    }
+
     // opts:
     //   portionTypeName   - name of the "entire Quran / select portion" radio group.
     //                       Omit this if the app always shows the tabs with no such
@@ -234,24 +259,8 @@ const QuranPicker = (function () {
         const surahClass = opts.surahClass || 'surah-cb';
         const juzClass = opts.juzClass || 'juz-cb';
 
-        document.querySelectorAll('.tab-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-                document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-                btn.classList.add('active');
-                const panel = document.getElementById('tab-' + btn.dataset.tab);
-                if (panel) panel.classList.add('active');
-            });
-        });
-
-        if (opts.portionTypeName) {
-            document.querySelectorAll('input[name="' + opts.portionTypeName + '"]').forEach(radio => {
-                radio.addEventListener('change', (e) => {
-                    const box = document.getElementById(opts.filterOptionsId || 'filter-options');
-                    if (box) box.style.display = (e.target.value === 'select') ? 'block' : 'none';
-                });
-            });
-        }
+        wireTabs();
+        wirePortionType(opts);
 
         const pageRangeInput = document.getElementById(pageRangeId);
         const pageRangeError = document.getElementById(pageRangeErrorId);
@@ -316,6 +325,411 @@ const QuranPicker = (function () {
     }
 
     // =====================================================================
+    // The portion selector: Juz, Surah, and Page or ayah
+    // =====================================================================
+    //
+    // A page takes part by calling wirePortionSelector() in place of
+    // wireCorePickerUI(). Pages that don't are not affected by anything here.
+    //
+    // Two parts, so that a page with its own selector (the planner) can use
+    // the rules without the rest:
+    //   portionRules(metadata)     - which ticks go together, and reading
+    //                                typed pages and ayahs. Touches no page.
+    //   wirePortionSelector(opts)  - the tabs, ticks and "Chosen" line.
+
+    // "1–10", "١-١٠" and "1-10" are all read the same way.
+    function tidyRangeText(text) {
+        return (text || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+            .replace(/[–—]/g, '-').replace(/،/g, ',').trim();
+    }
+
+    // [1, 2, 3, 30] -> [[1, 3], [30, 30]]
+    function toRanges(numbers) {
+        const ranges = [];
+        numbers.forEach(n => {
+            const last = ranges[ranges.length - 1];
+            if (last && last[1] === n - 1) last[1] = n; else ranges.push([n, n]);
+        });
+        return ranges;
+    }
+
+    // Ayahs are counted from 0 (al-Fatihah 1) to 6235 (an-Nas 6) in here.
+    function portionRules(metadata) {
+        const suras = metadata.suras;
+        const lastSura = suras[suras.length - 1];
+        const total = lastSura.start + lastSura.ayas;
+
+        // The place of an ayah, or -1 if there is no such ayah.
+        function place(sura, aya) {
+            const s = suras[sura - 1];
+            return (s && aya >= 1 && aya <= s.ayas) ? s.start + aya - 1 : -1;
+        }
+
+        // Where each surah, juz and page begins and ends: spans.juz[30] = [from, to]
+        function spansOf(list) {
+            const spans = {};
+            list.forEach((item, i) => {
+                const next = list[i + 1];
+                spans[item.index] = [place(item.sura, item.aya), (next ? place(next.sura, next.aya) : total) - 1];
+            });
+            return spans;
+        }
+        const spans = {
+            surah: spansOf(suras.map(s => ({ index: s.index, sura: s.index, aya: 1 }))),
+            juz: spansOf(metadata.juzs),
+            page: spansOf(metadata.pages)
+        };
+
+        // ---------- Ticks that go together ----------
+        // ticks: { suras: [numbers], juzs: [numbers] }
+
+        // The surahs that share any ayah with a juz, and the other way round.
+        function touching(kind, number) {
+            const other = spans[kind === 'juz' ? 'surah' : 'juz'], span = spans[kind][number];
+            return Object.keys(other).map(Number).filter(n => other[n][0] <= span[1] && other[n][1] >= span[0]);
+        }
+        const touches = { surah: {}, juz: {} };
+        ['surah', 'juz'].forEach(kind => Object.keys(spans[kind]).forEach(n => { touches[kind][n] = touching(kind, n); }));
+
+        function toLists(sets) {
+            const sorted = set => Array.from(set).sort((a, b) => a - b);
+            return { suras: sorted(sets.surah), juzs: sorted(sets.juz) };
+        }
+
+        // Also ticks every surah that lies completely inside the ticked juz,
+        // and every juz that lies completely inside the ticked surahs.
+        function fillTicks(ticks) {
+            const sets = { surah: new Set(ticks.suras), juz: new Set(ticks.juzs) };
+            [['juz', 'surah'], ['surah', 'juz']].forEach(pair => {
+                Object.keys(touches[pair[1]]).forEach(n => {
+                    if (touches[pair[1]][n].every(m => sets[pair[0]].has(m))) sets[pair[1]].add(Number(n));
+                });
+            });
+            return toLists(sets);
+        }
+
+        // Ticks or unticks some juz or surahs, and returns the new ticks for both.
+        //   Ticking also ticks whatever is now completely covered (fillTicks).
+        //   Unticking also unticks everything in the other list that shares any
+        //   ayah with it: without Juz 2, al-Baqarah is unticked completely.
+        // kind: 'juz' or 'surah'. numbers: what the person tapped.
+        function setTicks(ticks, kind, numbers, on) {
+            const sets = { surah: new Set(ticks.suras), juz: new Set(ticks.juzs) };
+            if (on) {
+                numbers.forEach(n => sets[kind].add(n));
+                return fillTicks(toLists(sets));
+            }
+            numbers.forEach(n => {
+                sets[kind].delete(n);
+                touches[kind][n].forEach(m => sets[kind === 'juz' ? 'surah' : 'juz'].delete(m));
+            });
+            return toLists(sets);
+        }
+
+        // ---------- Typed pages and ayahs ----------
+
+        // As parsePageRange, with any kind of dash. Two numbers with only a
+        // space between them are more likely a mistake than one number.
+        function parsePages(text) {
+            text = tidyRangeText(text);
+            return /\d\s+\d/.test(text) ? undefined : parsePageRange(text);
+        }
+
+        // Reads "2:142-252, 2:1-3:20, 18, 36-38", where a number alone means a
+        // whole surah. Returns null if blank, undefined if invalid, or
+        // [[from, to], ...].
+        function parseAyahs(text) {
+            text = tidyRangeText(text);
+            if (text === '') return null;
+            const ranges = [];
+            for (let piece of text.split(',')) {
+                if (/\d\s+\d/.test(piece)) return undefined;
+                piece = piece.replace(/\s+/g, '');
+                if (piece === '') continue;
+                const m = piece.match(/^(\d+)(?::(\d+))?(?:-(?:(\d+):)?(\d+))?$/);
+                if (!m) return undefined;
+                const s1 = Number(m[1]);
+                let from, to;
+                if (m[2] === undefined) {
+                    if (m[3] !== undefined) return undefined;
+                    const s2 = suras[(m[4] === undefined ? s1 : Number(m[4])) - 1];
+                    from = place(s1, 1);
+                    to = s2 ? place(s2.index, s2.ayas) : -1;
+                } else {
+                    from = place(s1, Number(m[2]));
+                    to = m[4] === undefined ? from : place(m[3] === undefined ? s1 : Number(m[3]), Number(m[4]));
+                }
+                if (from < 0 || to < from) return undefined;
+                ranges.push([from, to]);
+            }
+            return ranges.length ? ranges : undefined;
+        }
+
+        // One flag for each ayah that is in any of these [from, to] ranges.
+        function flagsOf(ranges) {
+            const flags = new Uint8Array(total);
+            ranges.forEach(r => flags.fill(1, r[0], r[1] + 1));
+            return flags;
+        }
+
+        // The same ticks without naming anything twice: only Surah 2 for
+        // al-Baqarah, not also Juz 2, which is part of it. fillTicks undoes this.
+        function shortTicks(ticks) {
+            const covered = (span, flags) => flags.subarray(span[0], span[1] + 1).every(on => on);
+            const flagsFor = (kind, numbers) => flagsOf(numbers.map(n => spans[kind][n]));
+            const inJuzs = flagsFor('juz', ticks.juzs);
+            const suraNumbers = ticks.suras.filter(n => !covered(spans.surah[n], inJuzs));
+            const inSuras = flagsFor('surah', suraNumbers);
+            return { suras: suraNumbers, juzs: ticks.juzs.filter(n => !covered(spans.juz[n], inSuras)) };
+        }
+
+        // How much of its page each ayah fills, by its number of words.
+        // texts: [{ sura, aya, text }, ...] for the whole Qur'an, with one
+        // entry for each ayah or for each word.
+        function pageSizes(texts) {
+            const words = new Array(total).fill(0), sizes = new Array(total);
+            texts.forEach(x => {
+                const i = place(x.sura, x.aya);
+                if (i >= 0) words[i] += x.text.trim().split(/\s+/).length;
+            });
+            Object.values(spans.page).forEach(span => {
+                let all = 0;
+                for (let i = span[0]; i <= span[1]; i++) all += words[i];
+                for (let i = span[0]; i <= span[1]; i++) sizes[i] = words[i] / all;
+            });
+            return sizes;
+        }
+
+        return { place, spans, pageSizes, fillTicks, setTicks, shortTicks, parsePages, parseAyahs, flagsOf };
+    }
+
+    const SELECTOR_STRINGS = {
+        en: {
+            entire: "Entire Qur'an", comma: ', ',
+            juz: 'Juz {x}', juzs: 'Juz {x}', surah: 'Surah {x}', surahs: 'Surah {x}', page: 'Page {x}', pages: 'Pages {x}',
+            count: { one: '{n} page', other: '{n} pages' },
+            chosen: 'Chosen: {x}', nothing: 'Nothing chosen yet',
+            pageError: 'Invalid range. Pages go from 1 to 604.',
+            ayahError: 'Invalid ayahs. Write them like 2:142-252.',
+            needChoice: 'Choose a juz, surah, page or ayah first.',
+            tooSmall: 'This portion is too small to make a question. Choose a larger one.'
+        },
+        ar: {
+            entire: 'القرآن كاملًا', comma: '، ',
+            juz: 'الجزء {x}', juzs: 'الأجزاء {x}', surah: 'سورة {x}', surahs: 'السور {x}', page: 'الصفحة {x}', pages: 'الصفحات {x}',
+            count: { one: 'صفحة واحدة', two: 'صفحتان', few: '{n} صفحات', many: '{n} صفحة', other: '{n} صفحة' },
+            chosen: 'المختار: {x}', nothing: 'لم تختر شيئًا بعد',
+            pageError: 'نطاق غير صالح. الصفحات من 1 إلى 604.',
+            ayahError: 'آيات غير صالحة. اكتبها هكذا: \u20662:142-252\u2069',
+            needChoice: 'اختر جزءًا أو سورة أو صفحة أو آية أولًا.',
+            tooSmall: 'المقدار المختار أصغر من أن يكوّن سؤالًا. اختر مقدارًا أكبر.'
+        }
+    };
+
+    // Call once when the page opens; the lists are filled in by ready() when
+    // the data has loaded.
+    //
+    // There is one selection, as in the planner: everything ticked or typed in
+    // any tab is added together, and nothing counts twice. The tabs are only
+    // different ways of looking at it.
+    //
+    // The page needs the same elements as for wireCorePickerUI (tabs "juz",
+    // "surah" and "page", their lists and select-all boxes, #page-range), plus:
+    //   #ayah-range, #ayah-range-error  - the box for typed ayahs
+    //   #portion-chosen                 - where the "Chosen" line goes
+    // and the class "juz-grid" on the juz list. PORTION_FIELDS covers all of
+    // it for createSettingsStore.
+    //
+    // opts:
+    //   lang            - 'en' (default) or 'ar'
+    //   portionTypeName - as in wireCorePickerUI
+    //   surahLabelHTML  - as in populateSurahAndJuzLists (optional)
+    //   pageRangeId, pageRangeErrorId, filterOptionsId - only if the ids differ
+    //
+    // Returns:
+    //   ready(metadata, settingsStore, texts) - fills the lists, and restores the
+    //                  ticks. texts: as in pageSizes above, for the "Chosen" line.
+    //   problem()    - '' if something valid is chosen, otherwise what to tell the
+    //                  person. Also marks a box that is typed wrongly.
+    //   chosen()     - a function (sura, aya) that says whether an ayah is chosen
+    //   describe()   - the choice in words, such as "Juz 1–3, 30"
+    //   isEntire()   - whether the whole Qur'an is chosen
+    //   text         - the wording above, for tooSmall
+    function wirePortionSelector(opts) {
+        opts = opts || {};
+        const text = SELECTOR_STRINGS[opts.lang === 'ar' ? 'ar' : 'en'];
+        const byId = id => document.getElementById(id);
+        const boxes = {
+            page: { input: byId(opts.pageRangeId || 'page-range'), error: byId(opts.pageRangeErrorId || 'page-range-error'), message: text.pageError },
+            ayah: { input: byId('ayah-range'), error: byId('ayah-range-error'), message: text.ayahError }
+        };
+        const selectAll = { surah: byId('surah-select-all'), juz: byId('juz-select-all') };
+        const line = byId('portion-chosen');
+        const listOf = { surah: 'suras', juz: 'juzs' };
+        let rules = null, suras = [], ticks = { suras: [], juzs: [] }, sizes = [];
+
+        const checkboxes = kind => Array.from(document.querySelectorAll('.' + kind + '-cb'));
+
+        function isEntire() {
+            const type = opts.portionTypeName && document.querySelector('input[name="' + opts.portionTypeName + '"]:checked');
+            return !!type && type.value === 'entire';
+        }
+
+        function showTicks() {
+            ['surah', 'juz'].forEach(kind => {
+                const on = new Set(ticks[listOf[kind]]), all = checkboxes(kind);
+                all.forEach(cb => { cb.checked = on.has(Number(cb.value)); });
+                selectAll[kind].checked = on.size === all.length;
+            });
+        }
+
+        // What is typed: null if blank, undefined if invalid.
+        const typedPages = () => rules.parsePages(boxes.page.input.value);
+        const typedAyahs = () => rules.parseAyahs(boxes.ayah.input.value);
+
+        function showError(name, wrong) {
+            boxes[name].error.textContent = wrong ? boxes[name].message : '';
+            boxes[name].error.style.display = wrong ? 'block' : 'none';
+        }
+        function checkTyped() {
+            const wrongPages = typedPages() === undefined, wrongAyahs = typedAyahs() === undefined;
+            showError('page', wrongPages);
+            showError('ayah', wrongAyahs);
+            return wrongPages ? boxes.page.message : wrongAyahs ? boxes.ayah.message : '';
+        }
+
+        // Everything chosen in any tab, as one flag for each ayah.
+        function selected() {
+            return rules.flagsOf([].concat(
+                ticks.juzs.map(n => rules.spans.juz[n]),
+                ticks.suras.map(n => rules.spans.surah[n]),
+                (typedPages() || []).map(n => rules.spans.page[n]),
+                typedAyahs() || []
+            ));
+        }
+
+        // Ranges read from left to right in Arabic too.
+        const ltr = x => opts.lang === 'ar' ? '\u2066' + x + '\u2069' : x;
+        const rangeText = r => r[0] === r[1] ? String(r[0]) : ltr(r[0] + '–' + r[1]);
+        const say = (one, many, numbers) => {
+            const list = toRanges(numbers);
+            return text[numbers.length === 1 ? one : many].replace('{x}', list.map(rangeText).join(text.comma));
+        };
+
+        // "2:142–252", "2:5–3:20", or "Surah 36" for a whole surah.
+        function ayahText(range) {
+            const at = i => suras.filter(s => s.start <= i).pop();
+            const a = at(range[0]), b = at(range[1]);
+            const from = range[0] - a.start + 1, to = range[1] - b.start + 1;
+            if (from === 1 && to === b.ayas) return say('surah', 'surahs', a === b ? [a.index] : suras.slice(a.index - 1, b.index).map(s => s.index));
+            return ltr(a.index + ':' + from + (range[0] === range[1] ? '' : '–' + (a === b ? '' : b.index + ':') + to));
+        }
+
+        function describe() {
+            if (isEntire() || selected().every(on => on)) return text.entire;
+            const named = rules.shortTicks(ticks), pages = (typedPages() || []).sort((a, b) => a - b), parts = [];
+            if (named.juzs.length) parts.push(say('juz', 'juzs', named.juzs));
+            // The mark keeps an Arabic name from pulling what follows it out of place.
+            if (named.suras.length === 1) parts.push(text.surah.replace('{x}', suras[named.suras[0] - 1].name + (opts.lang === 'ar' ? '' : '\u200E')));
+            else if (named.suras.length) parts.push(say('surah', 'surahs', named.suras));
+            if (pages.length) parts.push(say('page', 'pages', pages));
+            return parts.concat((typedAyahs() || []).map(ayahText)).join(text.comma);
+        }
+
+        // The size and its rounding, and leaving out a long list, are as in the planner.
+        function showLine() {
+            if (!rules) return;
+            const pages = selected().reduce((sum, on, i) => on ? sum + sizes[i] : sum, 0);
+            const size = pluralize(pages >= 10 ? Math.round(pages) : Math.round(pages * 10) / 10 || 0.1, text.count, opts.lang);
+            const what = describe();
+            line.textContent = pages ? text.chosen.replace('{x}', what.length <= 60 ? what + ' · ' + size : size) : text.nothing;
+        }
+
+        function ready(metadata, settingsStore, texts) {
+            rules = portionRules(metadata);
+            sizes = rules.pageSizes(texts);
+            suras = metadata.suras;
+            populateSurahAndJuzLists(metadata, {
+                startEmpty: true,
+                surahLabelHTML: opts.surahLabelHTML || (sura => '<span>' + sura.index + '. <span class="arabic-name" dir="rtl">' + sura.name + '</span></span>'),
+                // The number is all there is to see; the box is announced as "Juz 5".
+                juzLabelHTML: n => '<span>' + n + '</span>'
+            });
+            checkboxes('juz').forEach(cb => cb.setAttribute('aria-label', text.juz.replace('{x}', cb.value)));
+            if (settingsStore) settingsStore.restoreLists();
+            const ticked = kind => checkboxes(kind).filter(cb => cb.checked).map(cb => Number(cb.value));
+            ticks = rules.fillTicks({ suras: ticked('surah'), juzs: ticked('juz') });
+            showTicks();
+            Object.values(selectAll).forEach(box => { box.disabled = false; });
+            showLine();
+        }
+
+        function problem() {
+            if (isEntire()) return '';
+            const wrong = checkTyped();
+            if (wrong) {
+                // The box may be in a tab that isn't open.
+                document.querySelector('.tab-btn[data-tab="page"]').click();
+                return wrong;
+            }
+            return selected().some(on => on) ? '' : text.needChoice;
+        }
+
+        function chosen() {
+            if (isEntire()) return () => true;
+            const flags = selected();
+            return (sura, aya) => flags[rules.place(sura, aya)] === 1;
+        }
+
+        wireTabs();
+        wirePortionType(opts);
+        // Nothing to tick until the lists are there.
+        Object.values(selectAll).forEach(box => { box.disabled = !rules; });
+
+        document.addEventListener('change', e => {
+            if (!rules) return;
+            ['surah', 'juz'].forEach(kind => {
+                const all = e.target === selectAll[kind];
+                if (!all && !e.target.classList.contains(kind + '-cb')) return;
+                const numbers = all ? checkboxes(kind).map(cb => Number(cb.value)) : [Number(e.target.value)];
+                ticks = rules.setTicks(ticks, kind, numbers, e.target.checked);
+                showTicks();
+                showLine();
+            });
+        });
+        ['page', 'ayah'].forEach(name => {
+            // Not judged while the person is still typing, such as at "5-".
+            boxes[name].input.addEventListener('input', () => { showError(name, false); showLine(); });
+            boxes[name].input.addEventListener('blur', () => {
+                if (rules) showError(name, (name === 'page' ? typedPages() : typedAyahs()) === undefined);
+            });
+        });
+
+        return { ready, problem, chosen, describe, isEntire, text };
+    }
+
+    // Settings saved before everything chosen was added together. Only the open
+    // tab counted then, so only its ticks or pages are kept: nothing left over
+    // in another tab suddenly counts. A full list was not a choice, because the
+    // lists used to begin fully ticked: that becomes the entire Qur'an.
+    const PORTION_VERSION = 2;
+
+    function updateOldPortion(settings) {
+        const tab = settings.activeTab;
+        const some = (key, all) => Array.isArray(settings[key]) && settings[key].length > 0 && settings[key].length < all ? settings[key] : [];
+        const kept = {
+            selectedSurahs: tab === 'surah' ? some('selectedSurahs', 114) : [],
+            selectedJuzs: tab === 'juz' ? some('selectedJuzs', 30) : [],
+            pageRange: tab === 'page' ? settings.pageRange || '' : '',
+            ayahRange: tab === 'page' ? settings.ayahRange || '' : ''
+        };
+        const any = Object.values(kept).some(x => x.length > 0);
+        const updated = Object.assign({}, settings, kept, { portionType: any ? settings.portionType || 'select' : 'entire' });
+        if (!any) delete updated.activeTab;
+        return updated;
+    }
+
+    // =====================================================================
     // Generic settings persistence (save/restore a settings panel to
     // localStorage under a storage key of the caller's choosing)
     // =====================================================================
@@ -363,6 +777,7 @@ const QuranPicker = (function () {
                     if (activeBtn) settings.activeTab = activeBtn.dataset.tab;
                 }
             });
+            if (settings.ayahRange !== undefined) settings.portionVersion = PORTION_VERSION;
             try {
                 localStorage.setItem(storageKey, JSON.stringify(settings));
             } catch (e) {
@@ -373,7 +788,9 @@ const QuranPicker = (function () {
         function load() {
             try {
                 const raw = localStorage.getItem(storageKey);
-                return raw ? JSON.parse(raw) : null;
+                const settings = raw ? JSON.parse(raw) : null;
+                const old = settings && Array.isArray(settings.selectedSurahs) && settings.portionVersion !== PORTION_VERSION;
+                return old && document.getElementById('ayah-range') ? updateOldPortion(settings) : settings;
             } catch (e) {
                 return null;
             }
@@ -456,7 +873,8 @@ const QuranPicker = (function () {
         { type: 'activeTab' },
         { key: 'selectedSurahs', type: 'checkboxGroup', class: 'surah-cb' },
         { key: 'selectedJuzs', type: 'checkboxGroup', class: 'juz-cb' },
-        { key: 'pageRange', type: 'text', id: 'page-range' }
+        { key: 'pageRange', type: 'text', id: 'page-range' },
+        { key: 'ayahRange', type: 'text', id: 'ayah-range' }    // only on pages that use wirePortionSelector
     ];
 
     // =====================================================================
@@ -900,6 +1318,8 @@ const QuranPicker = (function () {
         parsePageRange,
         wireCorePickerUI,
         getFilteredByPortion,
+        portionRules,
+        wirePortionSelector,
         createSettingsStore,
         PORTION_FIELDS,
         pluralize,

@@ -278,6 +278,129 @@ input[type="radio"] {
 }
 
 /* =====================================================================
+   The portion selector of the tests and games (wirePortionSelector in
+   quran-picker.js), with the look of the planner's: no box around it, and
+   the juz as a grid of numbers
+   ===================================================================== */
+
+#filter-options {
+    margin-top: 12px;
+    padding: 0;
+    background: none;
+    border: 0;
+    max-width: 650px;
+}
+
+#filter-options .checkbox-list {
+    grid-template-columns: 1fr 1fr;
+}
+
+#filter-options .juz-grid {
+    grid-template-columns: repeat(10, 1fr);
+    gap: 8px;
+    max-height: none;
+    overflow: visible;
+}
+
+#filter-options .juz-grid label {
+    position: relative;
+    justify-content: center;
+    min-height: 44px;
+    font-size: 16px;
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+
+#filter-options .juz-grid input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+#filter-options .juz-grid label:has(input:checked) {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-text);
+    font-weight: 700;
+}
+
+#filter-options .juz-grid label:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+#filter-options .tab-panel input[type="text"] {
+    width: 100%;
+}
+
+#filter-options .spaced {
+    margin-top: 12px;
+}
+
+#filter-options .chosen {
+    margin-top: 12px;
+    min-height: 1.6em;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+    #filter-options .tabs {
+        flex-wrap: nowrap;
+    }
+
+    #filter-options .tab-btn {
+        flex: 1;
+        min-height: 44px;
+    }
+
+    #filter-options .select-all-row {
+        min-height: 44px;
+    }
+
+    #filter-options .tab-panel input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+        flex: none;
+    }
+
+    #filter-options .tab-panel input[type="text"] {
+        font-size: 16px;
+        min-height: 44px;
+    }
+
+    #filter-options .checkbox-list {
+        gap: 0 8px;
+        max-height: 300px;
+    }
+
+    #filter-options .checkbox-list label {
+        min-height: 40px;
+        min-width: 0;
+    }
+
+    #filter-options .juz-grid {
+        grid-template-columns: repeat(5, 1fr);
+        gap: 8px;
+        max-height: none;
+    }
+
+    #filter-options .juz-grid label {
+        min-height: 46px;
+    }
+
+    #filter-options .juz-grid input[type="checkbox"] {
+        width: 100%;
+        height: 100%;
+    }
+}
+
+/* =====================================================================
    Buttons
    ===================================================================== */
 

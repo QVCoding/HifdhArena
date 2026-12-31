@@ -272,36 +272,38 @@
 
                 <div id="filter-options" class="filter-options-box" style="display: none;">
                     <div class="tabs">
-                        <button type="button" class="tab-btn active" data-tab="surah">Surah</button>
-                        <button type="button" class="tab-btn" data-tab="juz">Juz</button>
-                        <button type="button" class="tab-btn" data-tab="page">Page</button>
+                        <button type="button" class="tab-btn active" data-tab="juz">Juz</button>
+                        <button type="button" class="tab-btn" data-tab="surah">Surah</button>
+                        <button type="button" class="tab-btn" data-tab="page">Page or ayah</button>
                     </div>
 
-                    <div class="tab-panel active" id="tab-surah">
+                    <div class="tab-panel active" id="tab-juz">
                         <div class="select-all-row">
-                            <input type="checkbox" id="surah-select-all" checked>
-                            <label for="surah-select-all">Select all surahs</label>
-                        </div>
-                        <div class="checkbox-list" id="surah-list">
-                            <div class="loading-text list-loading">Loading Qur'an data<span class="loading-dots">.</span></div>
-                        </div>
-                    </div>
-
-                    <div class="tab-panel" id="tab-juz">
-                        <div class="select-all-row">
-                            <input type="checkbox" id="juz-select-all" checked>
+                            <input type="checkbox" id="juz-select-all">
                             <label for="juz-select-all">Select all juz</label>
                         </div>
-                        <div class="checkbox-list" id="juz-list">
-                            <div class="loading-text list-loading">Loading Qur'an data<span class="loading-dots">.</span></div>
+                        <div class="checkbox-list juz-grid" id="juz-list"><div class="loading-text list-loading">Loading Qur'an data<span class="loading-dots">.</span></div></div>
+                    </div>
+
+                    <div class="tab-panel" id="tab-surah">
+                        <div class="select-all-row">
+                            <input type="checkbox" id="surah-select-all">
+                            <label for="surah-select-all">Select all surahs</label>
                         </div>
+                        <div class="checkbox-list" id="surah-list"><div class="loading-text list-loading">Loading Qur'an data<span class="loading-dots">.</span></div></div>
                     </div>
 
                     <div class="tab-panel" id="tab-page">
-                        <label for="page-range">Page ranges (comma separated, e.g. "1-100" or "1-100, 150-200"):</label>
-                        <input type="text" id="page-range" placeholder="e.g. 1-100, 150-200">
-                        <div class="field-error" id="page-range-error">Invalid range</div>
+                        <label for="page-range">Page ranges (e.g. "1-100" or "1-100, 150-200"):</label>
+                        <input type="text" id="page-range" autocomplete="off">
+                        <p class="field-error" id="page-range-error"></p>
+                        <label class="spaced" for="ayah-range">Ayahs (e.g. "2:142-252, 18:1-10") or whole surahs (e.g. "36, 67"):</label>
+                        <input type="text" id="ayah-range" autocomplete="off">
+                        <p class="field-error" id="ayah-range-error"></p>
                     </div>
+
+                    <p class="field-help">You can combine tabs. Everything chosen in any of them is included.</p>
+                    <p class="chosen" id="portion-chosen" aria-live="polite"></p>
                 </div>
 
                 <div class="control-group">
@@ -400,16 +402,12 @@
             metadata = await QuranPicker.loadMetadataXML('app_quran_metadata.xml');
         }
 
-        function populateSurahAndJuzLists() {
-            QuranPicker.populateSurahAndJuzLists(metadata, {
-                surahLabelHTML: sura => '<span>' + sura.index + '. ' + sura.name + '</span>'
-            });
-        }
+        let portionSelector = null;     // the juz, surah, page and ayah selector
 
         // Wire up UI that doesn't depend on the Quran data having loaded yet, so the
         // settings screen is interactive immediately.
         function wireStaticUI() {
-            QuranPicker.wireCorePickerUI({ portionTypeName: 'portion-type' });
+            portionSelector = QuranPicker.wirePortionSelector({ lang: 'en', portionTypeName: 'portion-type' });
             QuranPicker.wireSideMenu('occurrencetest', 'en');
 
             // The "select portion" explanation box isn't part of the shared
@@ -444,8 +442,7 @@
                     word.juz = QuranPicker.findJuz(metadata, word.sura, word.aya);
                     word.page = QuranPicker.findPage(metadata, word.sura, word.aya);
                 });
-                populateSurahAndJuzLists();
-                settingsStore.restoreLists();
+                portionSelector.ready(metadata, settingsStore, quranWords);
                 dataReady = true;
 
                 QuranPicker.stopLoadingAnimation();
@@ -474,15 +471,11 @@
             loadData();
         }
 
-        // Selection is now tab-based, so there's no need to clear one selector
-        // when another is used - only the active tab's selection matters. This
-        // also means portion filtering can use the shared QuranPicker helper.
+        // The words of the chosen portion (see QuranPicker.wirePortionSelector).
         function getFilteredWords() {
-            return QuranPicker.getFilteredByPortion(quranWords, { portionTypeName: 'portion-type' });
+            const isChosen = portionSelector.chosen();
+            return quranWords.filter(w => isChosen(w.sura, w.aya));
         }
-
-        // Page-range parsing now lives in QuranPicker.parsePageRange (identical
-        // logic, and language-independent so it needs no per-app copy).
 
         // Juz/page lookup by binary search now lives in the shared QuranPicker
         // module. Call sites below use QuranPicker.findJuz(metadata, sura, aya)
@@ -610,8 +603,7 @@
         // the phrase may well come in the part that was left out.
         function portionNote(filteredWords, isInPlace) {
             if (filteredWords.filter(isInPlace).length === quranWords.filter(isInPlace).length) return '';
-            const tab = document.querySelector('.tab-btn.active').dataset.tab;
-            return { page: ' within your chosen pages', juz: ' within your chosen juz', surah: ' within your chosen surahs' }[tab];
+            return ' within your chosen portion';
         }
 
         // Generate a question
@@ -678,9 +670,7 @@
         // Start a new question
         function startNewQuestion() {
             const errorDiv = document.getElementById('error-message');
-            const pageRangeError = document.getElementById('page-range-error');
             errorDiv.style.display = 'none';
-            pageRangeError.style.display = 'none';
 
             if (dataLoadFailed) {
                 errorDiv.textContent = "Couldn't load Qur'an data. Please try refreshing the page.";
@@ -696,16 +686,11 @@
                 return;
             }
 
-            // Validate the page range, but only if the page tab is actually the active selection.
-            const portionType = document.querySelector('input[name="portion-type"]:checked').value;
-            const activeTab = portionType === 'select' ? document.querySelector('.tab-btn.active').dataset.tab : null;
-
-            if (activeTab === 'page') {
-                const pages = QuranPicker.parsePageRange(document.getElementById('page-range').value);
-                if (pages === undefined) {
-                    pageRangeError.style.display = 'block';
-                    return;
-                }
+            const portionProblem = portionSelector.problem();
+            if (portionProblem) {
+                errorDiv.textContent = portionProblem;
+                errorDiv.style.display = 'block';
+                return;
             }
 
             // Get settings
@@ -916,7 +901,6 @@
             document.getElementById('test-area').style.display = 'none';
             document.getElementById('change-settings-btn').style.display = 'none';
             document.getElementById('new-question-btn').style.display = 'inline-block';
-            document.getElementById('page-range-error').style.display = 'none';
             currentQuestion = null;
         }
 

@@ -221,33 +221,38 @@
 
     <div id="filter-options" class="filter-options-box" style="display: none;">
       <div class="tabs">
-        <button type="button" class="tab-btn active" data-tab="surah">Surah</button>
-        <button type="button" class="tab-btn" data-tab="juz">Juz</button>
-        <button type="button" class="tab-btn" data-tab="page">Page</button>
+        <button type="button" class="tab-btn active" data-tab="juz">Juz</button>
+        <button type="button" class="tab-btn" data-tab="surah">Surah</button>
+        <button type="button" class="tab-btn" data-tab="page">Page or ayah</button>
       </div>
 
-      <div class="tab-panel active" id="tab-surah">
+      <div class="tab-panel active" id="tab-juz">
         <div class="select-all-row">
-          <input type="checkbox" id="surah-select-all" checked>
+          <input type="checkbox" id="juz-select-all">
+          <label for="juz-select-all">Select all juz</label>
+        </div>
+        <div class="checkbox-list juz-grid" id="juz-list"><div class="list-loading">Loading Qur'an data<span class="loading-dots">.</span></div></div>
+      </div>
+
+      <div class="tab-panel" id="tab-surah">
+        <div class="select-all-row">
+          <input type="checkbox" id="surah-select-all">
           <label for="surah-select-all">Select all surahs</label>
         </div>
         <div class="checkbox-list" id="surah-list"><div class="list-loading">Loading Qur'an data<span class="loading-dots">.</span></div></div>
       </div>
 
-      <div class="tab-panel" id="tab-juz">
-        <div class="select-all-row">
-          <input type="checkbox" id="juz-select-all" checked>
-          <label for="juz-select-all">Select all juz</label>
-        </div>
-        <div class="checkbox-list" id="juz-list"><div class="list-loading">Loading Qur'an data<span class="loading-dots">.</span></div></div>
+      <div class="tab-panel" id="tab-page">
+        <label for="page-range">Page ranges (e.g. "1-100" or "1-100, 150-200"):</label>
+        <input type="text" id="page-range" autocomplete="off">
+        <p class="field-error" id="page-range-error"></p>
+        <label class="spaced" for="ayah-range">Ayahs (e.g. "2:142-252, 18:1-10") or whole surahs (e.g. "36, 67"):</label>
+        <input type="text" id="ayah-range" autocomplete="off">
+        <p class="field-error" id="ayah-range-error"></p>
       </div>
 
-      <div class="tab-panel" id="tab-page">
-        <label for="page-range">Page ranges</label>
-        <input type="text" class="wide" id="page-range" placeholder="e.g. 1-100, 150-200">
-        <p class="field-help">Comma-separated page ranges (1-604). Leave blank to include every page.</p>
-        <p class="field-error" id="page-range-error"></p>
-      </div>
+      <p class="field-help">You can combine tabs. Everything chosen in any of them is included.</p>
+      <p class="chosen" id="portion-chosen" aria-live="polite"></p>
     </div>
 
     <div class="field">
@@ -269,6 +274,7 @@
 
 <button type="button" class="more-settings-toggle" id="more-settings-toggle" aria-expanded="false" aria-controls="more-settings"><span class="chevron">&rsaquo;</span> More settings</button>
 <div id="more-settings" hidden>
+<div class="field"><div class="option-row"><input type="checkbox" id="show-ayah-marker" checked> <label for="show-ayah-marker">Show ayah marker</label></div></div>
 <div class="field"><div class="option-row"><input type="checkbox" id="add-words"> <label for="add-words">Add words slowly if nobody answers</label></div>
 <div id="add-words-fields" hidden><div class="row"><label for="add-first">First extra word after (seconds)</label><input id="add-first" type="number" min="1" max="299" step="1" value="5"></div><div class="row"><label for="add-every">Then another every (seconds)</label><input id="add-every" type="number" min="1" max="300" step="1" value="3"></div><p class="field-error" id="add-words-error"></p><p class="field-help">One word is added to each phrase at a time, at the end first, then at the beginning. It stops at the full ayah, or at 30 words.</p></div></div>
 <div class="field"><strong>Wrong answer</strong><div class="option-row"><input type="radio" id="wrong-opponent" name="wrong-answer" value="opponent" checked> <label for="wrong-opponent">Point to opponent (default)</label></div><div class="option-row"><input type="radio" id="wrong-none" name="wrong-answer" value="none"> <label for="wrong-none">No points</label></div></div>
@@ -532,13 +538,10 @@
     });
   }
   function populateSettingsUI(){
-    QuranPicker.populateSurahAndJuzLists(metadata, {
-      surahLabelHTML: function(sura){ return '<span>' + sura.index + '. </span><span class="arabic-name" dir="rtl">' + sura.name + '</span>'; }
-    });
-    settingsStore.restoreLists();
+    portionSelector.ready(metadata, settingsStore, quranWords);
   }
 
-  QuranPicker.wireCorePickerUI({ portionTypeName: 'portion-type' });
+  const portionSelector = QuranPicker.wirePortionSelector({ lang: 'en', portionTypeName: 'portion-type' });
 
   function openMoreSettings(open){document.getElementById("more-settings").hidden = !open; document.getElementById("more-settings-toggle").setAttribute("aria-expanded", open ? "true" : "false");}
   document.getElementById("more-settings-toggle").addEventListener("click", function(){ openMoreSettings(document.getElementById("more-settings").hidden); });
@@ -559,6 +562,7 @@
     { key: 'addWords', type: 'checkbox', id: 'add-words' },
     { key: 'addFirst', type: 'text', id: 'add-first' },
     { key: 'addEvery', type: 'text', id: 'add-every' },
+    { key: 'showAyahMarker', type: 'checkbox', id: 'show-ayah-marker' },
     { key: 'wrongAnswer', type: 'radioGroup', name: 'wrong-answer' }
   ]));
   const joinStore = QuranPicker.createSettingsStore('quranTester:phraseorder-online-join', [{ key: 'name', type: 'text', id: 'join-name' }]);
@@ -566,7 +570,7 @@
   joinStore.restore();
 
   function clearFieldErrors(){
-    ["page-range-error", "points-error", "timing-error", "add-words-error"].forEach(function(id){
+    ["points-error", "timing-error", "add-words-error"].forEach(function(id){
       const el = document.getElementById(id);
       el.textContent = ""; el.style.display = "none";
     });
@@ -619,7 +623,8 @@
   }
   function overlap(a, b){ return a.start <= b.end && b.start <= a.end; }
   function buildPool(){
-    const allowed = new Set(QuranPicker.getFilteredByPortion(quranWords, { portionTypeName: 'portion-type' }).map(function(w){ return w.globalWordNumber; }));
+    const isChosen = portionSelector.chosen();
+    const allowed = new Set(quranWords.filter(function(w){ return isChosen(w.sura, w.aya); }).map(function(w){ return w.globalWordNumber; }));
     const pool = [];
     for(let i = 0; i < quranWords.length; i++){
       if(!allowed.has(quranWords[i].globalWordNumber)) continue;
@@ -643,6 +648,17 @@
     }
     for(const a of pool) for(const b of pool){ const pair = take(a, b); if(pair) return pair; }
     return null;
+  }
+  // A phrase with the marker between two ayahs, as in the other games. It keeps
+  // to the line of the word before it.
+  function markedText(p){
+    let text = "";
+    for(let i = p.start; i <= p.end; i++){
+      const word = quranWords[i], next = i < p.end ? quranWords[i + 1] : null;
+      text += word.text;
+      if(next) text += (word.sura !== next.sura || word.aya !== next.aya ? "\u00a0\u06DD" : "") + " ";
+    }
+    return text;
   }
   // The words that can still be added to each phrase of a pair before the time
   // runs out, one to each phrase per step: after it up to the end of the ayah,
@@ -959,26 +975,21 @@
       }
       if(addFirst === null || addEvery === null){ openMoreSettings(true); document.getElementById("add-words-error").scrollIntoView({ block: "center" }); return; }
     }
+    const showMarker = document.getElementById("show-ayah-marker").checked;
     const noPenalty = document.getElementById("wrong-none").checked;
 
-    const portionType = document.querySelector('input[name="portion-type"]:checked').value;
-    const activeTab = portionType === 'select' ? document.querySelector('.tab-btn.active').dataset.tab : null;
-    if(activeTab === 'page'){
-      const pages = QuranPicker.parsePageRange(document.getElementById('page-range').value);
-      if(pages === undefined){ showFieldError('page-range-error', 'Invalid range'); return; }
-    }
+    const portionProblem = portionSelector.problem();
+    if(portionProblem){ setSettingsStatus(portionProblem, true); return; }
 
     if(pointsToWin === null || roundSeconds === null) return;
     if(!quranDataReady){ setSettingsStatus("Still loading Qur'an data - try again in a moment.", true); return; }
 
     const pool = buildPool();
     if(!pool){ setSettingsStatus(T.empty, true); return; }
-    hostState = { pointsToWin: pointsToWin, roundSeconds: roundSeconds, addFirst: addFirst, addEvery: addEvery, noPenalty: noPenalty, pool: pool, maxPlayers: maxPlayers };
-    const selectedSurahs = Array.from(document.querySelectorAll("#surah-list input[type=checkbox]:checked")).map(function(el){ return el.closest("label")?.textContent.trim() || el.value; });
-    const selectedJuz = Array.from(document.querySelectorAll("#juz-list input[type=checkbox]:checked")).map(function(el){ return el.closest("label")?.textContent.trim() || el.value; });
+    hostState = { pointsToWin: pointsToWin, roundSeconds: roundSeconds, addFirst: addFirst, addEvery: addEvery, noPenalty: noPenalty, showMarker: showMarker, pool: pool, maxPlayers: maxPlayers };
     const publicSettings = {
-      portion: portionType === "entire" ? "Entire Qur’an" : activeTab === "page" ? "Pages: " + (document.getElementById("page-range").value.trim() || "all") : (activeTab === "juz" ? "Juz: " + selectedJuz.join(", ") : "Surahs: " + selectedSurahs.join(", ")),
-      pointsToWin: pointsToWin, roundSeconds: roundSeconds, addFirst: addFirst, addEvery: addEvery, noPenalty: noPenalty
+      portion: portionSelector.describe(),
+      pointsToWin: pointsToWin, roundSeconds: roundSeconds, addFirst: addFirst, addEvery: addEvery, noPenalty: noPenalty, showMarker: showMarker
     };
 
     settingsStore.save();
@@ -1170,6 +1181,7 @@
     const row = function(label, value){ return '<p><strong>' + label + ':</strong> ' + escapeHTML(String(value)) + '</p>'; };
     el.innerHTML = '<h3>Game Setup</h3>' + row("Portion", settings.portion) +
       row("Points to Win", settings.pointsToWin) + row("Round Time (seconds)", settings.roundSeconds) +
+      row("Show ayah marker", settings.showMarker ? "Yes" : "No") +
       row("Add words slowly", settings.addFirst ? "First after {first} s, then every {every} s".replace("{first}", settings.addFirst).replace("{every}", settings.addEvery) : "Off") +
       row("Wrong answer", settings.noPenalty ? "No points" : "Point to opponent");
   }
@@ -1251,7 +1263,7 @@
     });
     hg = {
       players: ids.map(function(id, idx){ return { id: idx, uid: id, name: players[id].name, score: 0, offline: false, left: false }; }),
-      pointsToWin: hostState.pointsToWin, roundSeconds: hostState.roundSeconds, addFirst: hostState.addFirst, addEvery: hostState.addEvery, noPenalty: hostState.noPenalty, extra: null, pool: hostState.pool, used: new Set(),
+      pointsToWin: hostState.pointsToWin, roundSeconds: hostState.roundSeconds, addFirst: hostState.addFirst, addEvery: hostState.addEvery, noPenalty: hostState.noPenalty, showMarker: hostState.showMarker, extra: null, pool: hostState.pool, used: new Set(),
       phase: "waiting", round: 0, pair: null, showAt: 0, endsAt: 0, graceUntil: 0,
       result: null, notice: null, final: null, judgeTimerId: null, started: false
     };
@@ -1351,7 +1363,7 @@
     const payload = JSON.parse(JSON.stringify({
       phase: hg.phase, round: hg.round, pointsToWin: hg.pointsToWin, showAt: hg.showAt, endsAt: hg.endsAt,
       players: hg.players.map(function(p){ return { name: p.name, score: p.score, offline: p.offline, left: p.left }; }),
-      phrases: hg.pair ? hg.pair.map(function(p){ return p.text; }) : null,
+      phrases: hg.pair ? hg.pair.map(function(p){ return hg.showMarker ? markedText(p) : p.text; }) : null,
       // Both devices have the extra words from the start, and show each one at its time.
       extra: hg.pair && hg.extra ? { first: hg.addFirst, every: hg.addEvery, words: hg.extra } : null,
       result: hg.result, notice: hg.notice, final: hg.phase === "gameOver" ? hg.final : null

@@ -217,33 +217,38 @@
                     </div>
 
                     <div class="tabs">
-                        <button type="button" class="tab-btn active" data-tab="surah">السورة</button>
-                        <button type="button" class="tab-btn" data-tab="juz">الجزء</button>
-                        <button type="button" class="tab-btn" data-tab="page">الصفحة</button>
+                        <button type="button" class="tab-btn active" data-tab="juz">الجزء</button>
+                        <button type="button" class="tab-btn" data-tab="surah">السورة</button>
+                        <button type="button" class="tab-btn" data-tab="page">الصفحة أو الآية</button>
                     </div>
 
-                    <div class="tab-panel active" id="tab-surah">
+                    <div class="tab-panel active" id="tab-juz">
                         <div class="select-all-row">
-                            <input type="checkbox" id="surah-select-all" checked>
+                            <input type="checkbox" id="juz-select-all">
+                            <label for="juz-select-all">تحديد كل الأجزاء</label>
+                        </div>
+                        <div class="checkbox-list juz-grid" id="juz-list"><div class="loading-text list-loading">جارٍ تحميل بيانات القرآن<span class="loading-dots">.</span></div></div>
+                    </div>
+
+                    <div class="tab-panel" id="tab-surah">
+                        <div class="select-all-row">
+                            <input type="checkbox" id="surah-select-all">
                             <label for="surah-select-all">تحديد كل السور</label>
                         </div>
                         <div class="checkbox-list" id="surah-list"><div class="loading-text list-loading">جارٍ تحميل بيانات القرآن<span class="loading-dots">.</span></div></div>
                     </div>
 
-                    <div class="tab-panel" id="tab-juz">
-                        <div class="select-all-row">
-                            <input type="checkbox" id="juz-select-all" checked>
-                            <label for="juz-select-all">تحديد كل الأجزاء</label>
-                        </div>
-                        <div class="checkbox-list" id="juz-list"><div class="loading-text list-loading">جارٍ تحميل بيانات القرآن<span class="loading-dots">.</span></div></div>
+                    <div class="tab-panel" id="tab-page">
+                        <label for="page-range">نطاقات الصفحات (مثل ⁦1-100⁩ أو ⁦1-100, 150-200⁩):</label>
+                        <input type="text" id="page-range" dir="ltr" autocomplete="off">
+                        <p class="field-error" id="page-range-error"></p>
+                        <label class="spaced" for="ayah-range">الآيات (مثل ⁦2:142-252, 18:1-10⁩) أو سور كاملة (مثل ⁦36, 67⁩):</label>
+                        <input type="text" id="ayah-range" dir="ltr" autocomplete="off">
+                        <p class="field-error" id="ayah-range-error"></p>
                     </div>
 
-                    <div class="tab-panel" id="tab-page">
-                        <label for="page-range">نطاقات الصفحات</label>
-                        <input type="text" id="page-range" placeholder="مثال: 1-100، 150-200">
-                        <p class="field-help">نطاقات صفحات مفصولة بفواصل (1-604). اتركه فارغًا لتضمين كل الصفحات.</p>
-                        <div id="page-range-error" class="field-error">نطاق غير صالح</div>
-                    </div>
+                    <p class="field-help">يمكنك الجمع بين التبويبات، وكل ما تختاره في أيٍّ منها يُحتسب.</p>
+                    <p class="chosen" id="portion-chosen" aria-live="polite"></p>
                 </div>
 
                 <div class="control-group" style="margin-top: 20px;">
@@ -546,6 +551,7 @@
             { key: 'selectedSurahs', type: 'checkboxGroup', class: 'surah-cb' },
             { key: 'selectedJuzs', type: 'checkboxGroup', class: 'juz-cb' },
             { key: 'pageRange', type: 'text', id: 'page-range' },
+            { key: 'ayahRange', type: 'text', id: 'ayah-range' },
             { key: 'uniqueInQuran', type: 'checkbox', id: 'unique-in-quran' },
             { key: 'singleVerseOnly', type: 'checkbox', id: 'single-verse-only' },
             { key: 'startOfAyah', type: 'checkbox', id: 'start-of-ayah' },
@@ -587,10 +593,12 @@
         // UI & event handling
         // =====================================================================
 
+        let portionSelector = null;     // the juz, surah, page and ayah selector
+
         // Wire up UI that doesn't depend on the Quran data having loaded yet, so the
         // settings screen is interactive immediately.
         function wireStaticUI() {
-            QuranPicker.wireCorePickerUI({ portionTypeName: 'portion-type' });
+            portionSelector = QuranPicker.wirePortionSelector({ lang: 'ar', portionTypeName: 'portion-type' });
             QuranPicker.wireSideMenu('minimaltest', 'ar');
 
             document.getElementById('show-ayah-marker').addEventListener('change', () => {
@@ -614,13 +622,6 @@
             applySavedSettings(settingsStore.load());
         }
 
-        function populateSurahAndJuzLists() {
-            QuranPicker.populateSurahAndJuzLists(metadata, {
-                surahLabelHTML: sura => '<span>' + sura.index + '. ' + sura.name + '</span>',
-      juzLabelHTML: function(i){ return '<span>الجزء ' + i + '</span>'; }
-            });
-        }
-
         // Loads the Quran data in the background. The settings screen is already visible
         // and usable while this runs; only starting a question actually requires the data.
         async function loadData() {
@@ -629,10 +630,9 @@
                 await loadCSV();
                 await loadXML();
                 precomputeJuzAndPage();
-                populateSurahAndJuzLists();
-                // Only the lists, which didn't exist until now: everything else was
+                // Restores only the lists, which didn't exist until now: everything else was
                 // restored when the page opened, and may have been changed since.
-                settingsStore.restoreLists();
+                portionSelector.ready(metadata, settingsStore, quranWords);
 
                 dataReady = true;
                 QuranPicker.stopLoadingAnimation();
@@ -661,13 +661,10 @@
             loadData();
         }
 
-        // Page-range parsing now lives in QuranPicker.parsePageRange (identical
-        // logic, and language-independent so it needs no per-app copy).
-
-        // Get filtered words based on the outer portion-type choice and, if "Select Portion"
-        // is active, whichever tab (Surah / Juz / Page) is currently selected.
+        // The words of the chosen portion (see QuranPicker.wirePortionSelector).
         function getFilteredWords() {
-            return QuranPicker.getFilteredByPortion(quranWords, { portionTypeName: 'portion-type' });
+            const isChosen = portionSelector.chosen();
+            return quranWords.filter(w => isChosen(w.sura, w.aya));
         }
 
         // Start a new question
@@ -688,21 +685,15 @@
             }
 
             const errorDiv = document.getElementById('error-message');
-            const pageRangeError = document.getElementById('page-range-error');
             const lengthError = document.getElementById('length-error');
             errorDiv.style.display = 'none';
-            pageRangeError.style.display = 'none';
             lengthError.style.display = 'none';
 
-            const portionType = document.querySelector('input[name="portion-type"]:checked').value;
-            const activeTab = portionType === 'select' ? document.querySelector('.tab-btn.active').dataset.tab : null;
-
-            if (activeTab === 'page') {
-                const pages = QuranPicker.parsePageRange(document.getElementById('page-range').value);
-                if (pages === undefined) {
-                    pageRangeError.style.display = 'block';
-                    return;
-                }
+            const portionProblem = portionSelector.problem();
+            if (portionProblem) {
+                errorDiv.textContent = portionProblem;
+                errorDiv.style.display = 'block';
+                return;
             }
 
             const filteredWords = getFilteredWords();
@@ -827,7 +818,6 @@
             document.getElementById('test-area').style.display = 'none';
             document.getElementById('change-settings-btn').style.display = 'none';
             document.getElementById('new-question-btn').style.display = 'inline-block';
-            document.getElementById('page-range-error').style.display = 'none';
             document.getElementById('length-error').style.display = 'none';
             currentQuestion = null;
         }
