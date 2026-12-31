@@ -37,6 +37,18 @@
   input[type="number"]{ width:5.5rem; }
   input[type="text"].wide{ width:100%; }
 
+  .more-settings-toggle{display:flex;align-items:center;gap:.4rem;background:none;border:none;color:var(--text-muted);font-family:inherit;font-size:.88rem;cursor:pointer;padding:.4rem 0;margin-bottom:.5rem}
+  .more-settings-toggle:hover{color:var(--text)}
+  .more-settings-toggle .chevron{display:inline-block;transition:transform .15s ease;font-size:1.1rem;line-height:1}
+  .more-settings-toggle[aria-expanded="true"] .chevron{transform:rotate(90deg)}
+  #more-settings{border-top:1px solid var(--border);padding-top:1.3rem;margin-bottom:1.3rem}
+  #add-words-fields{margin-top:.9rem}
+  #add-words-fields .row{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin-bottom:.6rem}
+  #add-words-fields label{margin:0;font-weight:normal;font-size:.9rem}
+  .option-row{margin-top:6px}.option-row label{display:inline;font-weight:normal}
+  /* Words still to come keep their place, so nothing moves when they appear. */
+  .later{visibility:hidden}
+
   .lobby-settings{ margin:1.2rem 0; padding:1rem; border:1px solid var(--border); border-radius:4px; background:var(--panel-alt); font-size:0.88rem; }
   .lobby-settings h3{ margin:0 0 0.7rem; font-size:1rem; }
   .lobby-settings p{ margin:0.4rem 0; }
@@ -78,7 +90,7 @@
   .choices{ flex:1; min-height:0; width:100%; max-width:900px; margin:0 auto; display:grid; grid-template-rows:minmax(0,1fr) minmax(0,1fr); gap:8px; direction:ltr; }
   .choice{ min-height:0; min-width:0; display:grid; grid-template-rows:minmax(0,1fr) auto; gap:2px; }
   .choice button{ width:100%; height:100%; box-sizing:border-box; font-family:var(--quran-font); font-size:clamp(26px,7.5vw,42px); line-height:1.8; white-space:normal; overflow:hidden; padding:6px 10px; border-width:2px; }
-  .choice button span{ display:block; }
+  .choice button > span{ display:block; }
   .choice button:disabled{ opacity:1; }
   .choice button:hover{ border-color:var(--border); color:var(--text); }
   .choice button.mine{ border-color:var(--accent); }
@@ -149,7 +161,7 @@
       <h2 style="margin-top:0;">طريقة اللعب</h2>
       <div id="how-to-play-content">
       <p>تظهر عبارتان على الشاشتين في اللحظة نفسها. اضغط على العبارة التي تأتي أولًا في القرآن.</p>
-      <p>أول ضغطة تحسم الجولة: الإجابة الصحيحة تكسبك نقطة، والخاطئة تمنح منافسك نقطة. وإذا انتهى الوقت فلا نقاط لأحد. يفوز أول من يبلغ عدد النقاط المطلوب.</p>
+      <p>أول ضغطة تحسم الجولة: الإجابة الصحيحة تكسبك نقطة، والخاطئة تمنح منافسك نقطة، أو لا نقاط إن اخترت ذلك في الإعدادات الإضافية. وإذا انتهى الوقت فلا نقاط لأحد. يفوز أول من يبلغ عدد النقاط المطلوب. ويمكنك أيضًا أن تختار في الإعدادات الإضافية إضافة كلمات تدريجيًا إلى العبارتين إذا لم يُجب أحد.</p>
       <p>لا تتكرر العبارتان معًا في اللعبة الواحدة. وإذا كان الجزء المختار صغيرًا ونفدت عباراته، فاز صاحب النقاط الأعلى.</p>
       <p>يستضيف أحد اللاعبَين اللعبة، فيختار الإعدادات ويشارك رمز الغرفة. ويمكن لأي منهما بدء الجولة التالية. وإذا انقطع اتصال أحدهما، انتظرته اللعبة حتى يعود.</p>
       </div>
@@ -254,6 +266,13 @@
       <input type="number" id="round-time" min="1" max="300" step="1" value="10">
       <p class="field-error" id="timing-error"></p>
     </div>
+
+<button type="button" class="more-settings-toggle" id="more-settings-toggle" aria-expanded="false" aria-controls="more-settings"><span class="chevron">&rsaquo;</span> إعدادات إضافية</button>
+<div id="more-settings" hidden>
+<div class="field"><div class="option-row"><input type="checkbox" id="add-words"> <label for="add-words">إضافة كلمات تدريجيًا إذا لم يُجب أحد</label></div>
+<div id="add-words-fields" hidden><div class="row"><label for="add-first">أول كلمة إضافية بعد (بالثواني)</label><input id="add-first" type="number" min="1" max="299" step="1" value="5"></div><div class="row"><label for="add-every">ثم كلمة أخرى كل (بالثواني)</label><input id="add-every" type="number" min="1" max="300" step="1" value="3"></div><p class="field-error" id="add-words-error"></p><p class="field-help">تُضاف كلمة واحدة إلى كل عبارة في كل مرة، من آخرها أولًا ثم من أولها، حتى تكتمل الآية أو تبلغ العبارة 30 كلمة.</p></div></div>
+<div class="field"><strong>الإجابة الخاطئة</strong><div class="option-row"><input type="radio" id="wrong-opponent" name="wrong-answer" value="opponent" checked> <label for="wrong-opponent">نقطة للمنافس (الافتراضي)</label></div><div class="option-row"><input type="radio" id="wrong-none" name="wrong-answer" value="none"> <label for="wrong-none">لا نقاط</label></div></div>
+</div>
 
     <p class="settings-status" id="settings-status"></p>
     <div class="button-group">
@@ -372,6 +391,8 @@
     "meWrong": "إجابة خاطئة. النقطة لـ{name}.",
     "themRight": "سبقك {name}، والنقطة له.",
     "themWrong": "أخطأ {name}، والنقطة لك!",
+    "meWrongNoPoints": "إجابة خاطئة. لا نقاط.",
+    "themWrongNoPoints": "أخطأ {name}. لا نقاط.",
     "youWin": "فزت!",
     "theyWin": "فاز {name}!",
     "draw": "تعادل!",
@@ -520,18 +541,33 @@
 
   QuranPicker.wireCorePickerUI({ portionTypeName: 'portion-type' });
 
+  function openMoreSettings(open){document.getElementById("more-settings").hidden = !open; document.getElementById("more-settings-toggle").setAttribute("aria-expanded", open ? "true" : "false");}
+  document.getElementById("more-settings-toggle").addEventListener("click", function(){ openMoreSettings(document.getElementById("more-settings").hidden); });
+  document.getElementById("add-words").addEventListener("change", function(e){ document.getElementById("add-words-fields").hidden = !e.target.checked; });
+  // Extra words need a longer round. "input" only fires for a real tap, not when
+  // saved settings are restored, and a time the players chose themselves is kept.
+  document.getElementById("add-words").addEventListener("input", function(e){
+    const time = document.getElementById("round-time");
+    if(e.target.checked && time.value === "10") time.value = "30";
+    else if(!e.target.checked && time.value === "30") time.value = "10";
+  });
+
   // Remembers the settings of the last room, and the names, for the next visit.
   const settingsStore = QuranPicker.createSettingsStore('quranTester:phraseorder-online-ar', QuranPicker.PORTION_FIELDS.concat([
     { key: 'hostName', type: 'text', id: 'host-name' },
     { key: 'pointsToWin', type: 'text', id: 'points-to-win' },
-    { key: 'roundTime', type: 'text', id: 'round-time' }
+    { key: 'roundTime', type: 'text', id: 'round-time' },
+    { key: 'addWords', type: 'checkbox', id: 'add-words' },
+    { key: 'addFirst', type: 'text', id: 'add-first' },
+    { key: 'addEvery', type: 'text', id: 'add-every' },
+    { key: 'wrongAnswer', type: 'radioGroup', name: 'wrong-answer' }
   ]));
   const joinStore = QuranPicker.createSettingsStore('quranTester:phraseorder-online-ar-join', [{ key: 'name', type: 'text', id: 'join-name' }]);
   settingsStore.restore();
   joinStore.restore();
 
   function clearFieldErrors(){
-    ["page-range-error", "points-error", "timing-error"].forEach(function(id){
+    ["page-range-error", "points-error", "timing-error", "add-words-error"].forEach(function(id){
       const el = document.getElementById(id);
       el.textContent = ""; el.style.display = "none";
     });
@@ -608,6 +644,25 @@
     }
     for(const a of pool) for(const b of pool){ const pair = take(a, b); if(pair) return pair; }
     return null;
+  }
+  // The words that can still be added to each phrase of a pair before the time
+  // runs out, one to each phrase per step: after it up to the end of the ayah,
+  // then before it, in the order they appear. The phrases never grow into each
+  // other, and stop at 30 words so that they stay readable.
+  const MOST_quranWords = 30;
+  function extraWords(pair, steps){
+    const spans = pair.map(function(p){ return { start: p.start, end: p.end, after: [], before: [] }; });
+    const sameAyah = function(i, j){ return quranWords[i] && quranWords[j] && quranWords[i].sura === quranWords[j].sura && quranWords[i].aya === quranWords[j].aya; };
+    for(let step = 0; step < steps; step++){
+      spans.forEach(function(s, i){
+        const other = spans[1 - i];
+        const free = function(n){ return n < other.start || n > other.end; };
+        if(s.end - s.start + 1 >= MOST_quranWords) return;
+        if(sameAyah(s.end, s.end + 1) && free(s.end + 1)) s.after.push(quranWords[++s.end].text);
+        else if(sameAyah(s.start, s.start - 1) && free(s.start - 1)) s.before.push(quranWords[--s.start].text);
+      });
+    }
+    return spans.map(function(s){ return { after: s.after, before: s.before }; });
   }
   function placeOf(p){
     const first = quranWords[p.start], last = quranWords[p.end];
@@ -843,12 +898,14 @@
     const players = Object.values(raw.players).slice(0, 2).map(function(p){ return { name: String(p.name), score: num(p.score), offline: !!p.offline, left: !!p.left }; });
     if(players.length !== 2 || ["waiting", "playing", "roundOver", "gameOver"].indexOf(raw.phase) === -1) return null;
     const phrases = Object.values(raw.phrases || {}).map(String);
-    const r = raw.result;
+    const r = raw.result, x = raw.extra;
+    const wordList = function(v){ return Object.values(v || {}).slice(0, 30).map(String); };
     return {
       phase: raw.phase, round: num(raw.round), pointsToWin: num(raw.pointsToWin), showAt: num(raw.showAt), endsAt: num(raw.endsAt),
       players: players, phrases: phrases, notice: raw.notice, final: raw.final,
+      extra: x && num(x.first) > 0 && num(x.every) > 0 ? { first: num(x.first), every: num(x.every), words: [0, 1].map(function(i){ const w = (x.words || {})[i] || {}; return { after: wordList(w.after), before: wordList(w.before) }; }) } : null,
       result: r && phrases.length === 2 ? {
-        correct: seat(r.correct), player: seat(r.player), choice: seat(r.choice),
+        correct: seat(r.correct), player: seat(r.player), choice: seat(r.choice), winner: seat(r.winner),
         places: Object.values(r.places || {}).map(function(p){
           return { sura1: num(p.sura1), aya1: num(p.aya1), page1: num(p.page1), name1: String(p.name1), sura2: num(p.sura2), aya2: num(p.aya2), page2: num(p.page2), name2: String(p.name2) };
         })
@@ -893,6 +950,17 @@
     const pointsToWin = validateWholeNumber("points-to-win", "points-error", 100);
     const roundSeconds = validateWholeNumber("round-time", "timing-error", 300);
     const maxPlayers = 2;
+    let addFirst = null, addEvery = null;
+    if(document.getElementById("add-words").checked){
+      addFirst = validateWholeNumber("add-first", "add-words-error", 299);
+      addEvery = addFirst === null ? null : validateWholeNumber("add-every", "add-words-error", 300);
+      if(addFirst !== null && addEvery !== null && roundSeconds !== null && addFirst >= roundSeconds){
+        showFieldError("add-words-error", "أول كلمة إضافية بعد (بالثواني): يجب أن تكون أقل من مدة الجولة.");
+        addFirst = null;
+      }
+      if(addFirst === null || addEvery === null){ openMoreSettings(true); document.getElementById("add-words-error").scrollIntoView({ block: "center" }); return; }
+    }
+    const noPenalty = document.getElementById("wrong-none").checked;
 
     const portionType = document.querySelector('input[name="portion-type"]:checked').value;
     const activeTab = portionType === 'select' ? document.querySelector('.tab-btn.active').dataset.tab : null;
@@ -906,12 +974,12 @@
 
     const pool = buildPool();
     if(!pool){ setSettingsStatus(T.empty, true); return; }
-    hostState = { pointsToWin: pointsToWin, roundSeconds: roundSeconds, pool: pool, maxPlayers: maxPlayers };
+    hostState = { pointsToWin: pointsToWin, roundSeconds: roundSeconds, addFirst: addFirst, addEvery: addEvery, noPenalty: noPenalty, pool: pool, maxPlayers: maxPlayers };
     const selectedSurahs = Array.from(document.querySelectorAll("#surah-list input[type=checkbox]:checked")).map(function(el){ return el.closest("label")?.textContent.trim() || el.value; });
     const selectedJuz = Array.from(document.querySelectorAll("#juz-list input[type=checkbox]:checked")).map(function(el){ return el.closest("label")?.textContent.trim() || el.value; });
     const publicSettings = {
       portion: portionType === "entire" ? "القرآن كاملًا" : activeTab === "page" ? "الصفحات: " + (document.getElementById("page-range").value.trim() || "الكل") : (activeTab === "juz" ? "الأجزاء: " + selectedJuz.join(", ") : "السور: " + selectedSurahs.join(", ")),
-      pointsToWin: pointsToWin, roundSeconds: roundSeconds
+      pointsToWin: pointsToWin, roundSeconds: roundSeconds, addFirst: addFirst, addEvery: addEvery, noPenalty: noPenalty
     };
 
     settingsStore.save();
@@ -1102,7 +1170,9 @@
     if(!settings){ el.textContent = "بانتظار إعدادات الغرفة…"; return; }
     const row = function(label, value){ return '<p><strong>' + label + ':</strong> ' + escapeHTML(String(value)) + '</p>'; };
     el.innerHTML = '<h3>إعداد اللعبة</h3>' + row("الجزء المختار", settings.portion) +
-      row("النقاط المطلوبة للفوز", settings.pointsToWin) + row("مدة الجولة (بالثواني)", settings.roundSeconds);
+      row("النقاط المطلوبة للفوز", settings.pointsToWin) + row("مدة الجولة (بالثواني)", settings.roundSeconds) +
+      row("إضافة كلمات تدريجيًا", settings.addFirst ? "الأولى بعد {first} ث، ثم كل {every} ث".replace("{first}", settings.addFirst).replace("{every}", settings.addEvery) : "لا") +
+      row("الإجابة الخاطئة", settings.noPenalty ? "لا نقاط" : "نقطة للمنافس");
   }
 
   function renderLobbyRoster(players){
@@ -1182,7 +1252,7 @@
     });
     hg = {
       players: ids.map(function(id, idx){ return { id: idx, uid: id, name: players[id].name, score: 0, offline: false, left: false }; }),
-      pointsToWin: hostState.pointsToWin, roundSeconds: hostState.roundSeconds, pool: hostState.pool, used: new Set(),
+      pointsToWin: hostState.pointsToWin, roundSeconds: hostState.roundSeconds, addFirst: hostState.addFirst, addEvery: hostState.addEvery, noPenalty: hostState.noPenalty, extra: null, pool: hostState.pool, used: new Set(),
       phase: "waiting", round: 0, pair: null, showAt: 0, endsAt: 0, graceUntil: 0,
       result: null, notice: null, final: null, judgeTimerId: null, started: false
     };
@@ -1237,6 +1307,7 @@
     if(hg.players.some(function(p){ return p.offline; })){ pauseGame(false); return; }
     const pair = drawPair(hg.pool, hg.used);
     if(!pair){ endGame(); return; }
+    hg.extra = hg.addFirst ? extraWords(pair, Math.max(0, Math.ceil((hg.roundSeconds - hg.addFirst) / hg.addEvery))) : null;
     hg.round++; hg.pair = pair; hg.result = null; hg.notice = null; hg.final = null; hg.phase = "playing";
     hg.showAt = serverNow() + COUNTDOWN_MS;
     hg.endsAt = hg.showAt + hg.roundSeconds * 1000;
@@ -1261,8 +1332,8 @@
     const correct = hg.pair[0].start < hg.pair[1].start ? 0 : 1;
     let winner = null;
     if(playerId !== null){
-      winner = choice === correct ? playerId : 1 - playerId;
-      hg.players[winner].score++;
+      winner = choice === correct ? playerId : hg.noPenalty ? null : 1 - playerId;
+      if(winner !== null) hg.players[winner].score++;
     }
     hg.result = { correct: correct, player: playerId, choice: choice, winner: winner, places: hg.pair.map(placeOf) };
     if(winner !== null && hg.players[winner].score >= hg.pointsToWin) endGame();
@@ -1282,6 +1353,8 @@
       phase: hg.phase, round: hg.round, pointsToWin: hg.pointsToWin, showAt: hg.showAt, endsAt: hg.endsAt,
       players: hg.players.map(function(p){ return { name: p.name, score: p.score, offline: p.offline, left: p.left }; }),
       phrases: hg.pair ? hg.pair.map(function(p){ return p.text; }) : null,
+      // Both devices have the extra words from the start, and show each one at its time.
+      extra: hg.pair && hg.extra ? { first: hg.addFirst, every: hg.addEvery, words: hg.extra } : null,
       result: hg.result, notice: hg.notice, final: hg.phase === "gameOver" ? hg.final : null
     }));
     const code = roomCode;
@@ -1328,6 +1401,7 @@
 
   let latestState = null;
   let myTap = null;       // { round, choice }
+  let extraShown = 0;     // how many extra words each phrase has so far
   let shownRound = 0;     // the round whose phrases are on screen
   let finishedAt = 0;
   let confirmingEndGame = false, confirmingAt = 0, confirmTimerId = null;
@@ -1343,6 +1417,8 @@
     el("game-message").textContent = T.ready;
     setFinished(false); el("next-round").hidden = true;
     showScreen("game");
+    // Ready before the first phrase appears, so that its size and place don't change.
+    if(document.fonts && document.fonts.load) document.fonts.load("20px Amiri", "ب").catch(function(){});
     // The host already has the state, and shows it once the server has it too.
     if(!isHost){
       listenToRoom('/game', function(snap){
@@ -1363,9 +1439,24 @@
     choiceButtons.forEach(function(b){ b.firstElementChild.textContent = ""; b.disabled = true; b.classList.remove("correct", "wrong", "mine"); });
     placeEls.forEach(function(e){ e.textContent = ""; });
   }
+  // Puts a phrase in its button, with the words still to come hidden in their
+  // places. showExtra() then shows the first few of them.
+  function putPhrase(button, text, extra){
+    const box = button.firstElementChild;
+    box.textContent = "";
+    const add = function(word, order){ const s = document.createElement("span"); s.className = "later"; s.dataset.order = order; s.textContent = word; return s; };
+    const after = extra ? extra.after : [], before = extra ? extra.before : [];
+    before.forEach(function(w, i){ box.prepend(add(w, after.length + i), " "); });
+    box.append(text);
+    after.forEach(function(w, i){ box.append(" ", add(w, i)); });
+  }
+  function showExtra(button, count){
+    button.querySelectorAll(".later").forEach(function(s){ if(Number(s.dataset.order) < count) s.classList.remove("later"); });
+  }
   function showPhrases(state){
     shownRound = state.round;
-    choiceButtons.forEach(function(b, i){ b.firstElementChild.textContent = state.phrases[i] || ""; });
+    choiceButtons.forEach(function(b, i){ putPhrase(b, state.phrases[i] || "", state.extra && state.extra.words[i]); });
+    extraShown = 0;
     fit();
   }
   // Shrinks long phrases until they fit, so nobody has to scroll to read one.
@@ -1409,6 +1500,7 @@
     const r = state.result, other = state.players[1 - myIndex];
     if(r.player === null) return T.timeout;
     const right = r.choice === r.correct;
+    if(r.winner === null) return r.player === myIndex ? T.meWrongNoPoints : fill(T.themWrongNoPoints, other.name);
     if(r.player === myIndex) return right ? T.meRight : fill(T.meWrong, other.name);
     return fill(right ? T.themRight : T.themWrong, other.name);
   }
@@ -1471,6 +1563,10 @@
     else{
       if(shownRound !== state.round){ showPhrases(state); el("game-message").textContent = T.which; }
       left = Math.max(0, state.endsAt - now);
+      if(state.extra && left > 0){
+        const due = Math.floor(((now - state.showAt) / 1000 - state.extra.first) / state.extra.every) + 1;
+        if(due > extraShown){ extraShown = due; choiceButtons.forEach(function(b){ showExtra(b, due); }); }
+      }
       const open = left > 0 && connected && !(myTap && myTap.round === state.round);
       choiceButtons.forEach(function(b){ if(b.disabled === open) b.disabled = !open; });
     }
