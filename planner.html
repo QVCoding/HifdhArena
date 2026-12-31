@@ -21,8 +21,8 @@
          theme choice doesn't flash the default gold theme first. -->
     <script>(function(){try{var t=localStorage.getItem('quranTester:theme');if(t&&t!=='gold')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!-- A private plan's address should never be passed on to other sites. -->
-    <meta name="referrer" content="no-referrer">
+    <!-- Other sites only ever see "hifdharena.com", never a private plan's address. Google needs that much to know a request came from this site. -->
+    <meta name="referrer" content="strict-origin">
     <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Spectral:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
     <style>
