@@ -1,0 +1,791 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><script>(function(){try{var t=localStorage.getItem('quranTester:theme');if(t&&t!=='gold')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Page Shape — HifdhArena</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&amp;family=Spectral:wght@400;500;600&amp;display=swap" rel="stylesheet"><link rel="stylesheet" href="styles.css"><style>
+/* Only this page's layout; colours, fonts, inputs, buttons and picker use styles.css. */
+:root{--rule:rgba(147,168,155,.42)}
+[data-theme="plain-light"]{--rule:rgba(44,62,80,.3)}
+[data-theme="plain-dark"]{--rule:rgba(255,255,255,.32)}
+[hidden]{display:none!important}
+body{padding:1.5rem 1.1rem 3rem}
+#setup{max-width:700px;margin:auto}
+#page-header{margin-bottom:1.5rem;border-bottom:1px solid var(--border);padding-bottom:1.1rem}
+h1{font-size:1.6rem;margin-bottom:.6rem}
+h2{font-size:1.1rem;margin-bottom:.9rem}
+.field{margin-bottom:1.3rem}
+.option-row{margin-top:6px}.option-row label{display:inline;font-weight:normal}
+#level{width:100%;max-width:440px;display:block;margin:.7rem 0 .3rem;height:32px;padding:0;accent-color:var(--accent)}
+#level-name{font-weight:600}
+.level-ends{display:flex;justify-content:space-between;max-width:440px;color:var(--text-muted);font-size:.85rem}
+#status{color:var(--text-muted);margin:1rem 0}
+#last-score{margin-bottom:1rem;font-weight:600}
+.modal-overlay{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:1.2rem}
+.modal-box{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:1.4rem;max-width:480px;width:100%;max-height:80vh;overflow:auto;position:relative}
+.modal-box p+p{margin-top:.8rem}
+
+.modal-close{position:absolute;top:.6rem;right:.8rem;background:none;border:none;font-size:1.6rem;line-height:1;color:var(--text-muted);padding:.2rem .4rem}
+
+/* ---------- The question, over the whole screen. The bars keep their height, so the page never moves. ---------- */
+body.game-active{overflow:hidden}
+body.game-active .side-menu-toggle,body.game-active .side-menu-overlay,body.game-active .side-menu-panel{display:none!important}
+#game{position:fixed;inset:0;z-index:1000;background:var(--panel);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+.bar{flex:none;height:56px;padding:3px 12px;background:var(--panel-alt);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;line-height:1.3;overflow:hidden}
+.bar button{min-height:40px;padding:4px 12px;font-size:14px;flex:none}
+#ask-bar>div{text-align:end}
+#score{font-weight:600}
+#score-more{color:var(--text-muted);font-size:13px}
+#page-number{font-size:1.25rem;font-weight:700;color:var(--accent);white-space:nowrap}
+#place{color:var(--text-muted);font-size:clamp(12px,3.4vw,15px);text-align:end}
+#place bdi{font-family:var(--quran-font);font-weight:700;font-size:1.15em;line-height:1.2;color:var(--text)}
+.buttons{flex:none;height:62px;display:flex;gap:8px;justify-content:center;padding:6px 10px;background:var(--panel-alt);border-top:1px solid var(--border)}
+.buttons button{min-height:44px;padding:4px 10px;font-size:clamp(14px,3.9vw,16px);line-height:1.2;flex:1 1 0;max-width:220px}
+/* A phone keeps the last tapped button "hovered". */
+@media(hover:none){#game .btn-secondary:hover{border-color:var(--border);color:var(--text)}}
+#area{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+#area.long{overflow-y:auto;align-items:flex-start}
+#page{position:relative;flex:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.rule{position:absolute;inset-inline:0;height:1px;background:var(--rule)}
+#lines{position:absolute;inset:0;direction:rtl;pointer-events:none}
+.line{display:flex;justify-content:space-between;white-space:nowrap;position:relative}
+.line.centre,.line.head,.line.basmala{justify-content:center}
+.line.head{align-items:center}
+.line.head,.line.basmala{font-family:QuranHeads}
+.line.head .frame{position:absolute;inset:0;display:flex;justify-content:center;color:var(--accent)}
+.line.head .title{position:relative;top:.09em;display:flex;gap:.18em}
+/* The codes of these shapes include brackets, which are turned around in Arabic text. */
+.line.head .title span{direction:ltr;unicode-bidi:bidi-override}
+.word{flex:none;position:relative}
+.word.hidden,.word.bare{visibility:hidden}
+.word canvas{position:absolute;visibility:visible;max-width:none}
+.word .probe{display:inline-block;width:0;height:0}
+.word.clue::before{content:"";position:absolute;inset:4% -2px;border-radius:6px;background:rgba(76,175,110,.34);z-index:-1}
+#lines{z-index:0}
+/* The colours of the 1441 are inside its fonts. Browsers that cannot change them show it on white. */
+.paper #page{background:#fff;color:#000}
+#note{position:absolute;inset-inline:0;bottom:0;text-align:center;font-size:14px;padding:8px 12px;background:var(--panel-alt);border-top:1px solid var(--border)}
+#note button{margin-inline-start:8px;padding:6px 12px}
+@media(max-height:480px){.bar{height:46px}.bar button{min-height:36px}.buttons{height:50px;padding:4px 10px}.buttons button{min-height:38px}}
+</style></head><body><main id="setup"><header id="page-header"><h1>Page Shape</h1><button type="button" class="btn-secondary" id="how-to-play-btn">How To Play</button></header>
+<section class="container"><h2>Settings</h2>
+    <div class="field">
+      <label><strong>Select Portion for Testing:</strong></label>
+      <div style="margin-top: 10px;">
+        <input type="radio" id="entire-quran" name="portion-type" value="entire" checked>
+        <label for="entire-quran" style="display: inline; font-weight: normal;">Entire Qur'an (default)</label>
+      </div>
+      <div style="margin-top: 5px;">
+        <input type="radio" id="select-portion" name="portion-type" value="select">
+        <label for="select-portion" style="display: inline; font-weight: normal;">Select Portion</label>
+      </div>
+    </div>
+
+    <div id="filter-options" class="filter-options-box" style="display: none;">
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-tab="juz">Juz</button>
+        <button type="button" class="tab-btn" data-tab="surah">Surah</button>
+        <button type="button" class="tab-btn" data-tab="page">Page or ayah</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-juz">
+        <div class="select-all-row">
+          <input type="checkbox" id="juz-select-all">
+          <label for="juz-select-all">Select all juz</label>
+        </div>
+        <div class="checkbox-list juz-grid" id="juz-list"><div class="list-loading">Loading Qur'an data<span class="loading-dots">.</span></div></div>
+      </div>
+
+      <div class="tab-panel" id="tab-surah">
+        <div class="select-all-row">
+          <input type="checkbox" id="surah-select-all">
+          <label for="surah-select-all">Select all surahs</label>
+        </div>
+        <div class="checkbox-list" id="surah-list"><div class="list-loading">Loading Qur'an data<span class="loading-dots">.</span></div></div>
+      </div>
+
+      <div class="tab-panel" id="tab-page">
+        <label for="page-range">Page ranges (e.g. "1-100" or "1-100, 150-200"):</label>
+        <input type="text" id="page-range" autocomplete="off">
+        <p class="field-error" id="page-range-error"></p>
+        <label class="spaced" for="ayah-range">Ayahs (e.g. "2:142-252, 18:1-10") or whole surahs (e.g. "36, 67"):</label>
+        <input type="text" id="ayah-range" autocomplete="off">
+        <p class="field-error" id="ayah-range-error"></p>
+      </div>
+
+      <p class="field-help">You can combine tabs. Everything chosen in any of them is included.</p>
+      <p class="chosen" id="portion-chosen" aria-live="polite"></p>
+    </div>
+
+<div class="field"><label for="level"><strong>Difficulty</strong></label>
+<input type="range" id="level" min="1" max="10" step="1" value="4">
+<div class="level-ends"><span>Easier</span><span>Harder</span></div>
+<div id="level-name"></div><p class="field-help" id="level-help"></p></div>
+<div class="field"><strong>Mushaf</strong>
+<div class="option-row"><input type="radio" id="mushaf-1405" name="mushaf" value="1405" checked> <label for="mushaf-1405">Madinah 1405 (the older print)</label></div>
+<div class="option-row"><input type="radio" id="mushaf-1421" name="mushaf" value="1421"> <label for="mushaf-1421">Madinah 1421</label></div>
+<div class="option-row"><input type="radio" id="mushaf-1441" name="mushaf" value="1441"> <label for="mushaf-1441">Madinah 1441 (the newest print)</label></div>
+<p class="field-help">Choose the one you memorise from, because the pages of each print look different. Page numbers in Select Portion are always those of the 1405.</p></div>
+<p id="last-score" hidden></p>
+<p id="status" role="status">Loading data…</p><button type="button" class="btn-primary" id="start" disabled>Start</button></section></main>
+
+<div id="how-to-play-modal" class="modal-overlay" hidden><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="help-title"><button type="button" class="modal-close" id="how-to-play-close" aria-label="Close">&times;</button><h2 id="help-title">How To Play</h2>
+<p>You see a page of the mushaf with nearly everything hidden. Only a few scattered words and empty ayah circles are left, each in its real place. Try to recognise the page from its shape.</p>
+<p>The words are common ones that are found on many pages, and never two together, so the text alone shouldn’t be enough.</p>
+<p>Show More adds a few clues, like going down a level. You can press it as often as you like. After the easiest level it also shows words next to each other, until the whole page is there. Show Answer fills the page in, with the clues in green. Then say whether you knew it.</p>
+<p>Harder levels show fewer words, and more of them without their dots and harakat. Surah headings and the basmala before a surah are always hidden, so an empty line may be one of those. Pages 1 and 2 are left out.</p>
+<p>The pages need the internet, unless you have downloaded that mushaf in the planner.</p></div></div>
+
+<div id="game" hidden>
+<div class="bar" id="ask-bar"><button type="button" class="btn-secondary" data-act="settings">Change Settings</button><div><div id="score"></div><div id="score-more"></div></div></div>
+<div class="bar" id="result" role="status" hidden><div id="page-number"></div><div id="place"></div></div>
+<div id="area"><div id="page" role="img"></div><div id="note" role="status" hidden></div></div>
+<div class="buttons" id="ask-buttons"><button type="button" class="btn-secondary" id="more">Show More</button><button type="button" class="btn-primary" id="show">Show Answer</button></div>
+<div class="buttons" id="answer-buttons" hidden><button type="button" class="btn-secondary" data-act="settings">Change Settings</button><button type="button" class="btn-secondary" id="did-not">I Didn’t Know</button><button type="button" class="btn-primary" id="knew">I Knew It</button></div>
+</div>
+<script src="quran-picker.js"></script><script src="mushaf.js"></script><script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id), all = s => document.querySelectorAll(s);
+const LINES = 15;
+
+// The levels, from the most clues to the fewest. words: how many are shown. marks: the
+// share of them with their dots and harakat. circles: how many ayah circles.
+// Level 0 is only for Show More, which then goes on until the whole page is showing.
+const LEVELS = [
+  { words: 32, marks: 1, circles: 99 },
+  { words: 26, marks: 1, circles: 99 },
+  { words: 22, marks: 1, circles: 99 },
+  { words: 19, marks: 1, circles: 99 },
+  { words: 16, marks: .8, circles: 99 },
+  { words: 13, marks: .65, circles: 99 },
+  { words: 11, marks: .5, circles: 3 },
+  { words: 9, marks: .4, circles: 3 },
+  { words: 7, marks: .3, circles: 2 },
+  { words: 6, marks: 0, circles: 2 },
+  { words: 5, marks: 0, circles: 1 }
+];
+const HARDEST = LEVELS.length - 1;
+// The page has to be recognised by its shape, never by its text. So a word is only shown
+// if its bare shape is on many pages, and never close to another word shown.
+const COMMON = 25;          // the fewest pages a word's shape may be on, and on the levels with many clues:
+const COMMON_EASY = 15;
+const RARE = 45;            // a word on fewer pages than this is a stronger clue, so only a few are shown
+const MOST_RARE = 3;
+const REPEATED = 60;        // a word on fewer pages than this, and on this page twice, gives away its subject
+const APART = 3;            // the place of two words shown differs by at least this, also over the end of a line
+const SPACE = .2;           // and on the same line by this much of its width
+const MOST_OF_PAGE = .21;   // the largest part of a page's words that is shown
+const TRIES = 40;
+
+let words = [], metadata = null, lineData = null;
+let pool = [], print = null, book = null, layout = null;
+let level = 4, question = null, next = null;
+let known = 0, asked = 0, unhelped = 0;
+let phase = 'setup';                    // setup | ask | answer
+
+// ---------- The words of each page ----------
+
+const sameAyah = (a, b) => a.sura === b.sura && a.aya === b.aya;
+
+// The bare shape of a word: letters that differ only by their dots are the same.
+function shapeOf(text){
+  const letters = text.normalize('NFD').replace(/ٱ/g, 'ا').replace(/[^ا-ي]|ء/g, '');
+  return letters.replace(/[بتث]/g, 'ب').replace(/[نيى](?!$)/g, 'ب').replace(/ي$/, 'ى').replace(/[جخ]/g, 'ح').replace(/ش/g, 'س').replace(/ض/g, 'ص')
+    .replace(/ظ/g, 'ط').replace(/غ/g, 'ع').replace(/ق(?!$)/g, 'ف').replace(/ذ/g, 'د').replace(/ز/g, 'ر').replace(/ة/g, 'ه');
+}
+// Names point to a few passages, so they are never shown.
+const NAMES = new Set('موسى فرعون إبراهيم مريم عيسى نوح لوط يوسف هارون إسرائيل آدم داوود سليمان إبليس يعقوب إسحاق إسماعيل عاد ثمود مدين صالح هود شعيب قارون هامان التوراة الإنجيل لقمان زكريا يحيى نوحا لوطا هودا صالحا شعيبا عادا داود'.split(' ')
+  .flatMap(name => ['', 'و', 'ف', 'ل', 'ب', 'يا', 'ال'].map(before => shapeOf(before + name))));
+
+// Every word and ayah circle of every page of a print: line, place along the line measured
+// from the right, shape, and place in the page's text. From tapthespot-lines.json, as in
+// Tap the Spot.
+const books = {};
+function bookOf(folder){
+  if(books[folder]) return books[folder];
+  const data = lineData.prints[folder], joined = new Set(data.joined), step = lineData.alphabet.length - 1;
+  const pages = [], slots = [];
+  data.pages.forEach((lines, p) => {
+    pages[p + 1] = [];
+    lines.forEach((line, n) => {
+      for(let i = 1; i < line.length; i++){
+        const right = lineData.alphabet.indexOf(line[i - 1]) / step, left = lineData.alphabet.indexOf(line[i]) / step;
+        const slot = { page: p + 1, line: n, right, left, middle: (right + left) / 2, at: pages[p + 1].length, circle: false, text: '', shape: '', place: 0, sura: 0, aya: 0 };
+        slots.push(slot);
+        pages[p + 1].push(slot);
+      }
+    });
+  });
+  let at = 0;
+  words.forEach((w, i) => {
+    if(w.basmala) return;
+    const slot = slots[at];
+    slot.sura = w.sura; slot.aya = w.aya;
+    slot.text += w.text;
+    if(joined.has(w.globalWordNumber)) return;                          // the next word is in the same slot
+    at++;
+    if(!words[i + 1] || !sameAyah(w, words[i + 1])) Object.assign(slots[at++], { circle: true, sura: w.sura, aya: w.aya });
+  });
+  if(at !== slots.length) throw Error('The line positions do not match the words');
+  // on: the pages each shape is on, one bit each. spots: where on a page each shape is.
+  const on = new Map(), spots = new Map();
+  pages.forEach(page => {
+    let place = 0;
+    page.forEach(slot => {
+      if(!slot.circle){
+        slot.place = ++place;
+        slot.shape = shapeOf(slot.text);
+        if(!on.has(slot.shape)) on.set(slot.shape, { bits: new Uint32Array(19), count: 0 });
+        const o = on.get(slot.shape), bit = 1 << (slot.page & 31);
+        if(!(o.bits[slot.page >> 5] & bit)){ o.bits[slot.page >> 5] |= bit; o.count++; }
+      }
+      const key = slot.line + slot.shape;
+      if(!spots.has(key)) spots.set(key, []);
+      spots.get(key).push(slot);
+    });
+  });
+  return books[folder] = { pages, on, spots };
+}
+const countOf = slot => book.on.get(slot.shape).count;
+function together(a, b){
+  const x = book.on.get(a.shape).bits, y = book.on.get(b.shape).bits;
+  let n = 0;
+  for(let i = 0; i < 19; i++) for(let v = x[i] & y[i]; v; v &= v - 1) n++;
+  return n;
+}
+
+// ---------- Choosing the clues ----------
+
+// The most clues that any other page has in the same places.
+function bestOther(clues){
+  const hits = new Map();
+  clues.forEach(c => {
+    const pages = new Set();
+    book.spots.get(c.line + c.shape).forEach(s => { if(s.page !== c.page && Math.abs(s.middle - c.middle) < .05) pages.add(s.page); });
+    pages.forEach(p => hits.set(p, (hits.get(p) || 0) + 1));
+  });
+  return Math.max(0, ...hits.values());
+}
+
+// The words of a page that may be shown.
+function usableWords(page, easy){
+  const codes = codesOf(page), times = new Map();
+  book.pages[page].forEach(s => times.set(s.shape, (times.get(s.shape) || 0) + 1));
+  return book.pages[page].filter(s => !s.circle && s.shape.length > 1 && codes[s.at].length === 1 && !NAMES.has(s.shape)
+    && countOf(s) >= (easy ? COMMON_EASY : COMMON) && (countOf(s) >= REPEATED || times.get(s.shape) === 1));
+}
+
+// Adds words to those already shown, at random, but wide ones and those at the ends of the
+// lines more often, as they say more about the shape of the page.
+function addWords(shown, usable, wanted){
+  const list = shown.slice(), perLine = new Array(LINES).fill(0), most = wanted > 16 ? 3 : 2, least = wanted > 16 ? 1 : wanted > 11 ? 2 : 5;
+  let rare = 0;
+  shown.forEach(s => { perLine[s.line]++; if(countOf(s) < RARE) rare++; });
+  usable.map(s => {
+    const weight = Math.pow((s.left - s.right) * 10, 1.5) * (s.right < .02 || s.left > .98 ? 2 : 1);
+    return [Math.pow(Math.random(), 1 / Math.max(weight, .01)), s];
+  }).sort((a, b) => b[0] - a[0]).forEach(([, s]) => {
+    if(list.length >= wanted || perLine[s.line] >= most || (countOf(s) < RARE && rare >= MOST_RARE)) return;
+    if(list.some(o => Math.abs(o.place - s.place) < APART || (o.line === s.line && Math.abs(o.middle - s.middle) < SPACE) || (o.shape === s.shape && wanted <= 16) || together(o, s) < least)) return;
+    list.push(s);
+    perLine[s.line]++;
+    if(countOf(s) < RARE) rare++;
+  });
+  return list;
+}
+const shuffled = list => list.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+
+// Sets the clues of a question to those of a level, keeping the ones already shown.
+function setClues(q, to){
+  const page = book.pages[q.page], easy = to <= 5, usable = usableWords(q.page, easy);
+  const wanted = Math.max(4, Math.min(LEVELS[to].words, Math.round(page.filter(s => !s.circle).length * (to ? MOST_OF_PAGE : .26))));
+  const circles = q.circles.concat(shuffled(page.filter(s => s.circle && !q.circles.includes(s)))).slice(0, Math.max(LEVELS[to].circles, q.circles.length));
+  let best = null, bestScore = -Infinity;
+  for(let i = 0; i < TRIES; i++){
+    const list = addWords(q.words, usable, wanted), other = bestOther(list.concat(circles));
+    // As many as wanted, spread over the page, and with no other page like it.
+    const score = list.length * 3 + new Set(list.map(s => s.line)).size * .5 - other * .3 - (other > (list.length + circles.length) / 2 ? 20 : 0)
+      - Math.abs(list.filter(s => s.middle < .5).length / (list.length || 1) - .5) * 2;
+    if(score > bestScore){ best = list; bestScore = score; }
+  }
+  // Those already shown with their marks keep them.
+  const marked = new Set(q.marked), marks = Math.round(best.length * LEVELS[to].marks);
+  // A hamza on its own is hard to tell from a mark, so such a word is shown as printed.
+  best.forEach(s => { if(s.text.includes('ء')) marked.add(s); });
+  shuffled(best).forEach(s => { if(marked.size < marks) marked.add(s); });
+  Object.assign(q, { words: best, circles, marked, level: to });
+}
+
+const codesOf = page => layout.pages[page - 1].slice(1).filter(l => l[0] !== 'S' && l[0] !== 'B').flatMap(l => l.replace('~', '').split(' ')).map(c => c.replace('*', ''));
+
+function makeQuestion(){
+  const q = { page: pool[Math.floor(Math.random() * pool.length)], words: [], circles: [], marked: new Set(), helped: false, whole: false };
+  setClues(q, level);
+  return q;
+}
+// Show More goes on for as long as anything is hidden. Down to level 0 it is one level
+// easier each time, on the same page, with the same rules. After that the rules no longer
+// hold: each press adds more words, those furthest from the ones shown first, then common
+// ones, and names last, until the whole page is there.
+function showMore(){
+  const q = question, count = () => q.words.length + q.circles.length + q.marked.size, before = count();
+  while(q.level > 0 && count() === before) setClues(q, q.level - 1);
+  if(count() === before) addAnyWords(q);
+  q.helped = true;
+  $('more').disabled = q.whole;
+  drawPage();
+}
+function addAnyWords(q){
+  const page = book.pages[q.page], text = page.filter(s => !s.circle), step = Math.max(6, Math.round(text.length * .08));
+  const gap = s => Math.min(4, ...q.words.map(o => Math.abs(o.place - s.place)));
+  for(let i = 0; i < step && q.words.length < text.length; i++){
+    let best = null, bestScore = -Infinity;
+    text.forEach(s => {
+      if(q.words.includes(s)) return;
+      const score = gap(s) * 10 + Math.log2(countOf(s)) - (NAMES.has(s.shape) ? 15 : 0) + Math.random();
+      if(score > bestScore){ best = s; bestScore = score; }
+    });
+    q.words.push(best);
+  }
+  q.words.forEach(s => q.marked.add(s));
+  q.circles = page.filter(s => s.circle);
+  q.whole = q.words.length === text.length;       // and then the surah headings are shown too
+}
+
+// ---------- The mushaf's page ----------
+
+const Files = Mushaf.Files;
+const make = (tag, className, text) => {
+  const e = document.createElement(tag);
+  if(className) e.className = className;
+  if(text !== undefined) e.textContent = text;
+  return e;
+};
+
+// The fonts of a page, as in mushaf.html. Only the headings' font and those of this
+// question and the next are kept.
+const fonts = new Map();
+const nameOf = page => page ? 'Quran' + print.folder + 'Page' + page : 'QuranHeads';
+function loadFont(page){
+  const name = nameOf(page);
+  if(!fonts.has(name)){
+    const ready = (async () => {
+      const face = new FontFace(name, await Files.font(print.folder, page));
+      await face.load();
+      document.fonts.add(face);
+      return face;
+    })();
+    fonts.set(name, ready);
+    ready.catch(() => { if(fonts.get(name) === ready) fonts.delete(name); });
+  }
+  return fonts.get(name).then(() => name);
+}
+function dropFonts(){
+  const keep = ['QuranHeads', ...[question, next].filter(Boolean).map(q => nameOf(q.page))];
+  fonts.forEach((ready, name) => {
+    if(keep.includes(name)) return;
+    fonts.delete(name);
+    ready.then(face => document.fonts.delete(face), () => {});
+  });
+}
+
+// The fonts of the 1441 hold their own colours. This puts them in the colours of
+// the theme (see mushaf.html, which explains the numbers).
+const canColour = window.CSS && CSS.supports && CSS.supports('font-palette', 'light');
+const palettes = document.head.appendChild(document.createElement('style'));
+const textColour = () => print.colours && !canColour ? '#000' : getComputedStyle(document.documentElement).getPropertyValue('--text').trim();
+function colourFont(name){
+  if(!print.colours || !canColour) return;
+  const light = document.documentElement.dataset.theme === 'plain-light';
+  palettes.textContent = '@font-palette-values --page{font-family:' + name + ';base-palette:' + (light ? 3 : 4) + ';override-colors:' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 15].map(k => k + ' ' + textColour()).join(',') + ',14 transparent}';
+}
+
+// ---------- Words without their marks ----------
+
+// In the mushaf's fonts, the dots, harakat and small signs are separate from the letters.
+// So the word is drawn large, split into its separate pieces, and the pieces that are
+// marks are taken out by their size and their height above the line. For an ayah circle,
+// the number inside it is taken out.
+const EM = 160, PAD = 40, ABOVE = 260, BELOW = 150;     // the size it is drawn at
+function pieces(mask, w, h){
+  const label = new Int32Array(w * h), found = [], stack = [];
+  for(let start = 0; start < mask.length; start++){
+    if(!mask[start] || label[start]) continue;
+    const id = found.length + 1, p = { id, x0: w, x1: 0, y0: h, y1: 0 };
+    label[start] = id;
+    stack.push(start);
+    while(stack.length){
+      const i = stack.pop(), x = i % w, y = (i - x) / w;
+      if(x < p.x0) p.x0 = x; if(x > p.x1) p.x1 = x; if(y < p.y0) p.y0 = y; if(y > p.y1) p.y1 = y;
+      if(x > 0 && mask[i - 1] && !label[i - 1]){ label[i - 1] = id; stack.push(i - 1); }
+      if(x < w - 1 && mask[i + 1] && !label[i + 1]){ label[i + 1] = id; stack.push(i + 1); }
+      if(y > 0 && mask[i - w] && !label[i - w]){ label[i - w] = id; stack.push(i - w); }
+      if(y < h - 1 && mask[i + w] && !label[i + w]){ label[i + w] = id; stack.push(i + w); }
+    }
+    found.push(p);
+  }
+  return { label, found };
+}
+// How much a piece covers, with the holes in it filled.
+function areaOf(p, label, w){
+  const bw = p.x1 - p.x0 + 3, bh = p.y1 - p.y0 + 3, out = new Uint8Array(bw * bh), stack = [0];
+  let outside = 1;
+  out[0] = 1;
+  const visit = (x, y) => {
+    if(x < 0 || y < 0 || x >= bw || y >= bh || out[y * bw + x]) return;
+    const inBox = x > 0 && y > 0 && x < bw - 1 && y < bh - 1;
+    if(inBox && label[(y + p.y0 - 1) * w + x + p.x0 - 1] === p.id) return;
+    out[y * bw + x] = 1; outside++; stack.push(y * bw + x);
+  };
+  while(stack.length){ const i = stack.pop(), x = i % bw, y = (i - x) / bw; visit(x - 1, y); visit(x + 1, y); visit(x, y - 1); visit(x, y + 1); }
+  return bw * bh - outside;
+}
+function isLetter(p, area, em, base){
+  const wide = (p.x1 - p.x0 + 1) / em, top = (base - p.y0) / em, bottom = (base - p.y1 - 1) / em, a = area / em / em;
+  if(top - bottom > .4 && wide < .35 && bottom < .28 && a > .015) return true;      // alif
+  if(a < .032 && bottom > .03 && top < .47 && wide < .36) return false;             // a hamza on the line
+  if(a < .024 && top < .47) return false;                                           // the small waw and ya
+  return a > .012 && bottom < .14 && top > .1;
+}
+const drawn = new Map();
+function withoutMarks(code, name, circle, scale){
+  const key = name + (circle ? 'circle' : code) + textColour();
+  if(drawn.has(key)) return drawn.get(key);
+  const canvas = document.createElement('canvas'), c = canvas.getContext('2d', { willReadFrequently: true }), font = EM + 'px ' + name;
+  c.font = font;
+  const advance = c.measureText(code).width, w = canvas.width = Math.ceil(advance) + 2 * PAD, h = canvas.height = ABOVE + BELOW;
+  c.font = font;
+  c.textBaseline = 'alphabetic';
+  c.direction = 'rtl';
+  c.textAlign = 'right';
+  c.fillText(code, w - PAD, ABOVE);
+  const image = c.getImageData(0, 0, w, h), d = image.data, mask = new Uint8Array(w * h);
+  // In the 1441, light colours are the filling of the frame, not lines.
+  for(let i = 0; i < mask.length; i++) mask[i] = d[i * 4 + 3] > 110 && (!print.colours || d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2] < 560) ? 1 : 0;
+  const { label, found } = pieces(mask, w, h), keep = new Uint8Array(found.length + 1);
+  if(circle){
+    const x0 = Math.min(...found.map(p => p.x0)), x1 = Math.max(...found.map(p => p.x1)), y0 = Math.min(...found.map(p => p.y0)), y1 = Math.max(...found.map(p => p.y1));
+    const x = (x0 + x1) / 2, y = (y0 + y1) / 2, near = (x1 - x0) * .3;
+    found.forEach(p => { keep[p.id] = Math.max(Math.abs(p.x0 - x), Math.abs(p.x1 - x)) > near || Math.max(Math.abs(p.y0 - y), Math.abs(p.y1 - y)) > near * 1.2 ? 1 : 0; });
+  }else found.forEach(p => { keep[p.id] = isLetter(p, areaOf(p, label, w), EM * scale, ABOVE) ? 1 : 0; });
+  // Each soft pixel at an edge belongs to the piece beside it.
+  const colour = document.createElement('canvas').getContext('2d');
+  colour.fillStyle = textColour();
+  colour.fillRect(0, 0, 1, 1);
+  const [r, g, b] = colour.getImageData(0, 0, 1, 1).data;
+  for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){
+    const i = y * w + x;
+    if(!d[i * 4 + 3]) continue;
+    let stays = 0;
+    if(label[i]) stays = keep[label[i]];
+    else for(let dy = -1; dy < 2 && !stays; dy++) for(let dx = -1; dx < 2; dx++){
+      const n = x + dx < 0 || x + dx >= w || y + dy < 0 || y + dy >= h ? 0 : label[i + dy * w + dx];
+      if(n && keep[n]) stays = 1;
+    }
+    if(!stays) d[i * 4 + 3] = 0;
+    d[i * 4] = r; d[i * 4 + 1] = g; d[i * 4 + 2] = b;
+  }
+  c.putImageData(image, 0, 0);
+  const result = { canvas, advance, kept: found.filter(p => keep[p.id]).length };
+  drawn.set(key, result);
+  return result;
+}
+
+// The page is the same size for every question, so its size gives nothing away.
+let width = 0, pitch = 0;
+function size(){
+  if(phase === 'setup') return;
+  const area = $('area'), wide = area.clientWidth, room = area.clientHeight - 8;
+  // On a phone held sideways the lines keep a readable size and the page scrolls.
+  const long = room < 330 && wide > innerHeight;
+  const em = print.em, usual = { 1405: 13.9, 1421: 15.6, 1441: 16 }[print.folder];    // how wide a line is, in letters' sizes
+  width = Math.min(wide * .955, long ? 640 : room / LINES * usual / (1.5 * em));
+  pitch = long ? width / usual * 1.9 * em : Math.min(room / LINES, width / usual * 2.35 * em);
+  area.classList.toggle('long', long);
+  $('page').style.width = width + 'px';
+  $('page').style.height = pitch * LINES + 'px';
+  drawPage();
+}
+
+let ready = false;                      // whether the fonts of this question are here
+function drawPage(){
+  const page = $('page');
+  page.className = phase === 'answer' ? 'answered' : '';
+  page.replaceChildren();
+  if(!ready) return;
+  if(phase === 'ask') for(let n = 1; n <= LINES; n++) page.append(Object.assign(make('div', 'rule'), { style: 'top:' + (n * pitch - 1) + 'px' }));
+  page.append(mushafLines());
+  if(phase !== 'ask') return;
+  // Now that the words have their places, the ones without marks are put on the line.
+  const first = page.querySelector('.word');
+  const probe = make('span', 'probe');
+  first.append(probe);
+  const base = probe.getBoundingClientRect().bottom - first.getBoundingClientRect().top;
+  probe.remove();
+  const data = layout.pages[question.page - 1], fontSize = width / (data[0] * 1.012), zoom = fontSize / EM;
+  const scale = print.folder === '1405' ? Math.min(1, data[0] / 14.164) : 1;          // some pages of the 1405 are drawn smaller
+  page.querySelectorAll('.word.bare').forEach(e => {
+    const { canvas, advance } = withoutMarks(e.dataset.code, nameOf(question.page), e.classList.contains('circle'), scale);
+    const copy = make('canvas'), sharp = Math.min(1, zoom * (window.devicePixelRatio || 1) * 1.5);
+    copy.width = Math.ceil(canvas.width * sharp);
+    copy.height = Math.ceil(canvas.height * sharp);
+    copy.getContext('2d').drawImage(canvas, 0, 0, copy.width, copy.height);
+    copy.style.cssText = 'width:' + canvas.width * zoom + 'px;height:' + canvas.height * zoom + 'px;top:' + (base - ABOVE * zoom) + 'px;left:' + ((e.offsetWidth - advance * zoom) / 2 - PAD * zoom) + 'px';
+    e.append(copy);
+  });
+}
+
+// The lines of the page, as in mushaf.html. In a question only the clues can be seen.
+function mushafLines(){
+  const lines = make('div'), data = layout.pages[question.page - 1], ask = phase === 'ask', slots = book.pages[question.page];
+  const clues = new Set(question.words.concat(question.circles));
+  let at = 0;
+  lines.id = 'lines';
+  if(ask) lines.setAttribute('aria-hidden', 'true');
+  lines.lang = 'ar';
+  lines.style.lineHeight = pitch + 'px';
+  data.slice(1).forEach(text => {
+    let line;
+    if(text[0] === 'S' || text[0] === 'B') line = ask && !question.whole ? make('div', 'line') : headLine(text);
+    else{
+      line = make('div', 'line' + (text[0] === '~' ? ' centre' : ''));
+      line.style.fontFamily = nameOf(question.page);
+      line.style.fontSize = width / (data[0] * 1.012) + 'px';
+      if(print.colours) line.style.fontPalette = '--page';
+      text.replace('~', '').split(' ').forEach(token => {
+        const slot = slots[at++], code = token.replace('*', ''), word = make('span', 'word', code);
+        if(clues.has(slot)){
+          if(!ask) word.classList.add('clue');
+          else if(!question.marked.has(slot)){ word.classList.add('bare'); word.dataset.code = code; if(slot.circle) word.classList.add('circle'); }
+        }else if(ask) word.classList.add('hidden');
+        line.append(word);
+      });
+    }
+    line.style.height = pitch + 'px';
+    lines.append(line);
+  });
+  return lines;
+}
+function headLine(text){
+  let line;
+  if(text === 'B'){
+    line = make('div', 'line basmala');
+    line.append(make('span', '', '\u00F3'));
+    line.style.fontSize = Math.min(width / 9.5, pitch * .72) + 'px';
+    return line;
+  }
+  const frame = Math.min(width / 8, pitch * 1.02), title = make('span', 'title'), around = make('span', 'frame', '\u00F2');
+  line = make('div', 'line head');
+  title.append(make('span', '', '\\'), make('span', '', layout.names[Number(text.slice(1)) - 1]));
+  around.style.fontSize = frame + 'px';
+  title.style.fontSize = frame * .52 + 'px';
+  line.append(around, title);
+  return line;
+}
+
+// ---------- The question ----------
+
+function showScore(){
+  $('score').textContent = 'Level ' + level + (asked ? ' · ' + known + ' of ' + asked + ' known' : '');
+  $('score-more').textContent = known ? unhelped + ' without Show More' : '';
+}
+function say(text, retry){
+  const note = $('note');
+  note.hidden = !text;
+  if(!text) return;
+  note.replaceChildren(text);
+  if(retry){
+    const again = make('button', 'btn-secondary', 'Try again');
+    again.type = 'button';
+    again.onclick = retry;
+    note.append(' ', again);
+  }
+}
+function go(to){
+  phase = to;
+  const answer = to === 'answer';
+  $('ask-bar').hidden = answer;
+  $('result').hidden = !answer;
+  $('ask-buttons').hidden = answer;
+  $('answer-buttons').hidden = !answer;
+}
+let turn = 0;                           // counts the questions, so that a late font is not used for the wrong one
+async function newQuestion(){
+  const now = ++turn;
+  question = null;
+  ready = false;
+  drawn.clear();
+  go('ask');
+  showScore();
+  $('area').scrollTop = 0;
+  $('more').disabled = $('show').disabled = true;
+  $('page').replaceChildren();
+  say('');
+  const slow = setTimeout(() => { if(now === turn) say('Loading the page…'); }, 300);
+  try{
+    layout = await Files.pages(print.folder);
+    if(now !== turn) return;
+    question = next || makeQuestion();
+    next = null;
+    const name = await loadFont(question.page);
+    if(now !== turn) return;
+    clearTimeout(slow);
+    say('');
+    ready = true;
+    colourFont(name);
+    $('more').disabled = false;
+    $('show').disabled = false;
+    $('page').setAttribute('aria-label', 'A mushaf page with only a few words shown');
+    size();
+    // The next one is fetched now, so that it can appear at once.
+    next = makeQuestion();
+    dropFonts();
+    Promise.all([loadFont(0), loadFont(next.page)]).catch(() => {});
+  }catch(e){
+    clearTimeout(slow);
+    if(now !== turn) return;
+    console.warn('Could not load the page.', e);
+    next = question;                    // the same page is tried again
+    say('This page needs the internet, unless you have downloaded this mushaf in the planner.', newQuestion);
+  }
+}
+async function showAnswer(){
+  if(phase !== 'ask' || !ready) return;
+  const page = book.pages[question.page], suras = [...new Set(page.map(s => s.sura))], name = make('bdi');
+  const from = page[0], to = page[page.length - 1];
+  name.lang = 'ar';
+  name.textContent = suras.map(n => metadata.suras.find(s => s.index === n).name).join(' – ');
+  $('page-number').textContent = 'Page ' + question.page;
+  $('place').replaceChildren(name, ' ' + from.sura + ':' + from.aya + ' – ' + (to.sura === from.sura ? '' : to.sura + ':') + to.aya);
+  const scrolled = $('area').scrollTop;
+  go('answer');
+  size();
+  $('area').scrollTop = scrolled;
+  $('knew').focus({ preventScroll: true });
+  // The headings' font is only needed on pages where a surah starts.
+  const now = turn;
+  if(layout.pages[question.page - 1].some(l => l[0] === 'S')) loadFont(0).catch(() => { if(now === turn && phase === 'answer') say('The surah headings need the internet.'); });
+}
+function finish(knew){
+  if(phase !== 'answer') return;
+  asked++;
+  if(knew){ known++; if(!question.helped) unhelped++; }
+  newQuestion();
+}
+
+$('more').onclick = showMore;
+$('show').onclick = showAnswer;
+$('knew').onclick = () => finish(true);
+$('did-not').onclick = () => finish(false);
+all('[data-act="settings"]').forEach(b => { b.onclick = () => {
+  phase = 'setup';
+  turn++;
+  next = null;
+  $('game').hidden = true;
+  $('setup').hidden = false;
+  document.body.classList.remove('game-active');
+  exitFullscreenIfActive();
+  $('last-score').hidden = !asked;
+  $('last-score').textContent = 'Your last score: ' + known + ' of ' + asked + ' known' + (known ? ', ' + unhelped + ' without Show More' : '');
+}; });
+window.addEventListener('resize', size);
+
+function requestFullscreenIfPossible(){
+  const el = document.documentElement, fn = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+  if(fn){ try{ const result = fn.call(el); if(result?.catch) result.catch(() => {}); }catch(e){} }
+}
+function exitFullscreenIfActive(){
+  if(!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement)) return;
+  const fn = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+  if(fn){ try{ const result = fn.call(document); if(result?.catch) result.catch(() => {}); }catch(e){} }
+}
+
+// ---------- Setup ----------
+
+const help = $('how-to-play-modal');
+function closeHelp(){ help.hidden = true; $('how-to-play-btn').focus(); }
+$('how-to-play-btn').onclick = () => { help.hidden = false; $('how-to-play-close').focus(); };
+$('how-to-play-close').onclick = closeHelp;
+help.onclick = e => { if(e.target === help) closeHelp(); };
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && !help.hidden) closeHelp(); });
+
+function showLevel(){
+  const n = Number($('level').value), l = LEVELS[n], some = l.marks === 0 ? 'none' : l.marks === 1 ? 'all' : 'some';
+  $('level-name').textContent = 'Level ' + n + ' of ' + HARDEST + (n === 1 ? ' (easiest)' : n === HARDEST ? ' (hardest)' : '');
+  $('level').setAttribute('aria-valuetext', $('level-name').textContent);
+  $('level-help').textContent = 'About ' + l.words + ' words, ' + some + ' of them with dots and harakat, and ' + (l.circles > 9 ? 'every ayah circle.' : l.circles === 1 ? 'one ayah circle.' : 'up to ' + l.circles + ' ayah circles.');
+}
+$('level').addEventListener('input', showLevel);
+
+// The pages mostly inside the portion, or if there are none, those with any of it. Pages 1
+// and 2 are left out, as anyone can recognise them.
+function pagesIn(isChosen){
+  const parts = book.pages.map((page, n) => {
+    if(n < 3) return 0;
+    const text = page.filter(s => !s.circle);
+    return text.filter(s => isChosen(s.sura, s.aya)).length / text.length;
+  });
+  const most = parts.flatMap((part, n) => part >= .5 ? [n] : []);
+  return most.length ? most : parts.flatMap((part, n) => part > 0 ? [n] : []);
+}
+
+$('start').onclick = () => {
+  const portionProblem = portionSelector.problem();
+  if(portionProblem){ $('status').textContent = portionProblem; return; }
+  const chosen = Files.PRINTS.find(p => p.id === document.querySelector('input[name="mushaf"]:checked').value);
+  if(!print || print.folder !== chosen.folder){ fonts.forEach(f => f.then(face => document.fonts.delete(face), () => {})); fonts.clear(); }
+  print = chosen;
+  try{ book = bookOf(print.folder); }catch(e){ console.error(e); $('status').textContent = ERROR; return; }
+  pool = pagesIn(portionSelector.chosen());
+  if(!pool.length){ $('status').textContent = 'Pages 1 and 2 are not used. Choose a larger portion.'; return; }
+  $('status').textContent = READY;
+  settingsStore.save();
+  requestFullscreenIfPossible();
+  document.body.classList.add('game-active');
+  document.body.classList.toggle('paper', !!print.colours && !canColour);
+  $('setup').hidden = true;
+  $('game').hidden = false;
+  level = Number($('level').value);
+  next = null;
+  known = asked = unhelped = 0;
+  newQuestion();
+};
+
+const READY = 'Ready', ERROR = 'Could not load data. Refresh to retry.';
+const portionSelector = QuranPicker.wirePortionSelector({ lang: 'en', portionTypeName: 'portion-type' });
+QuranPicker.wireSideMenu('pageshape', 'en');
+// On a first visit, the mushaf in use in the planner is chosen.
+if(Files.print()) $('mushaf-' + Files.print().folder).checked = true;
+// Remembers the settings for the next visit.
+const settingsStore = QuranPicker.createSettingsStore('quranTester:pageshape', QuranPicker.PORTION_FIELDS.concat(
+  { key: 'mushaf', type: 'radioGroup', name: 'mushaf' },
+  { key: 'level', type: 'text', id: 'level' }
+));
+settingsStore.restore();
+showLevel();
+
+const get = async name => { const r = await fetch(name); if(!r.ok) throw Error(name + ' ' + r.status); return r; };
+(async () => {
+  try{
+    const lines = get('tapthespot-lines.json').then(r => r.json());
+    lines.catch(() => {});      // reported below, once it is awaited
+    words = (await (await get('quran_words.csv')).text()).trim().split('\n').map(line => {
+      const p = line.replace(/\r$/, '').split(',');
+      return { globalWordNumber: Number(p[0]), sura: Number(p[1]), aya: Number(p[2]), wordInAya: Number(p[3]), text: p.slice(4).join(',') };
+    });
+    metadata = await QuranPicker.loadMetadataXML('app_quran_metadata.xml');
+    lineData = await lines;
+    words.forEach(w => {
+      w.basmala = w.aya === 1 && w.wordInAya <= 4 && w.sura !== 1 && w.sura !== 9;
+      w.juz = QuranPicker.findJuz(metadata, w.sura, w.aya);
+      w.page = QuranPicker.findPage(metadata, w.sura, w.aya); // the portion selector's pages: always 1405
+    });
+    portionSelector.ready(metadata, settingsStore, words);
+    $('status').textContent = READY;
+    $('start').disabled = false;
+  }catch(e){
+    console.error(e);
+    $('status').textContent = ERROR;
+  }
+})();
+})();
+</script><div class="home-footer">
+    Qur'an text from <a href="https://tanzil.net/download/" target="_blank" rel="noopener">tanzil.net</a>. Mushaf fonts by the King Fahd Complex for the Printing of the Holy Qur'an. Page layouts by the <a href="https://qul.tarteel.ai/" target="_blank" rel="noopener">Quranic Universal Library</a> (CC BY 4.0).
+</div>
+</body></html>
