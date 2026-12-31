@@ -175,6 +175,7 @@
       Both of the above (objection and round elimination) can be turned off, in which case early buzzing has no penalty.
         <br><br>
       The first player to reach the set point threshold wins.
+      <p>After each answer, everyone taps Ready, and the next round starts once all players are ready. If someone doesn’t tap it, the host can continue after a few seconds (set in More settings).</p>
       </div>
     </div>
   </div>
@@ -312,6 +313,7 @@
       <div class="range-row">
         <label>Answer time after buzzing (s) <input type="number" id="answer-time" min="1" step="1" value="3"></label>
         <label>Time limit after an elimination (s) <input type="number" id="elimination-time-limit" min="1" step="1" value="20"></label>
+        <label>Host can continue without waiting after (s) <input type="number" id="ready-wait" min="1" step="1" value="10"></label>
       </div>
     </div>
 
@@ -609,6 +611,7 @@
     { key: 'pointsToWin', type: 'text', id: 'points-to-win' },
     { key: 'answerTime', type: 'text', id: 'answer-time' },
     { key: 'eliminationTime', type: 'text', id: 'elimination-time-limit' },
+    { key: 'readyWait', type: 'text', id: 'ready-wait' },
     { key: 'matchListCap', type: 'text', id: 'match-list-cap' },
     { key: 'objections', type: 'checkbox', id: 'enable-objections' },
     { key: 'penalizeEarlyBuzz', type: 'checkbox', id: 'penalize-early-buzz' },
@@ -965,10 +968,22 @@
     if(message) setStatus(message, false); else hideStatus();
   }
 
+  // A room that closes while an answer is on screen: a guest keeps that
+  // screen until they leave it themselves.
+  function keepLastAnswer(message){
+    if(isHost || screens.game.hidden || !latestState || !roundEnded(latestState)) return false;
+    const state = Object.assign({}, latestState, { closed: message }), index = myIndex;
+    forgetRoom();
+    latestState = state; myIndex = index;
+    renderGameScreen(state);
+    return true;
+  }
+
   // The room can't be read any more: either it is gone, or the game started
   // while this device was away.
   function roomLost(){
     const code = roomCode;
+    if(keepLastAnswer("The host ended the game.")) return;
     backToLanding("The host ended the game.");
     fb.get(fb.ref(fb.db, 'rooms/' + code)).catch(function(err){
       if(!roomCode && isDenied(err)) setStatus("That game has already started.", false);
@@ -994,6 +1009,8 @@
     hostGoneTimerId = setTimeout(function(){
       hostGoneTimerId = null;
       if(!roomCode || !connected || !hostIsOffline()) return;
+      const me = roomRef('/players/' + myId);
+      if(keepLastAnswer("The host left, so the game has ended.")){ fb.remove(me).catch(function(err){ console.error("Failed to leave the room:", err); }); return; }
       leaveRoom();
       backToLanding("The host left, so the game has ended.");
     }, Math.max(1000, Math.min(HOST_GONE_MS, HOST_GONE_MS - away)));
@@ -1082,9 +1099,9 @@
     if(!raw || !raw.players) return null;
     const num = function(v){ return Number(v) || 0; };
     const state = Object.assign({}, raw);
-    ["answerRemaining", "objectionRemaining", "countdownRemaining", "eliminationCountdownRemaining", "matchListCap", "pointsToWin"].forEach(function(k){ state[k] = num(raw[k]); });
+    ["answerRemaining", "objectionRemaining", "countdownRemaining", "eliminationCountdownRemaining", "matchListCap", "pointsToWin", "round"].forEach(function(k){ state[k] = num(raw[k]); });
     state.players = Object.values(raw.players).slice(0, 4).map(function(p, i){
-      return { id: i, name: String(p.name), color: PLAYER_COLORS[i], score: num(p.score), eliminatedThisRound: !!p.eliminatedThisRound, offline: !!p.offline, left: !!p.left };
+      return { id: i, name: String(p.name), color: PLAYER_COLORS[i], score: num(p.score), eliminatedThisRound: !!p.eliminatedThisRound, offline: !!p.offline, left: !!p.left, ready: !!p.ready };
     });
     ["activeBuzzerId", "objectorId"].forEach(function(k){ state[k] = state.players[raw[k]] ? num(raw[k]) : null; });
     if(((state.phase === "answering" || state.phase === "checking") && state.activeBuzzerId === null) ||
@@ -1137,6 +1154,7 @@
     const revealDelay = validatePositiveNumber(document.getElementById("reveal-delay"), "timing-error", 1, false);
     const answerTime = validatePositiveNumber(document.getElementById("answer-time"), "timing-error", 1, true);
     const eliminationTimeLimit = validatePositiveNumber(document.getElementById("elimination-time-limit"), "timing-error", 1, true);
+    const readyWait = validatePositiveNumber(document.getElementById("ready-wait"), "timing-error", 1, true);
     const matchListCap = validatePositiveNumber(document.getElementById("match-list-cap"), "match-list-cap-error", 1, true);
     const maxPlayers = getMaxPlayers();
     const objectionsWanted = document.getElementById("enable-objections").checked;
@@ -1155,7 +1173,7 @@
       if(pages === undefined){ showFieldError('page-range-error', 'Invalid range'); return; }
     }
 
-    if(pointsToWin === null || startWords === null || revealDelay === null || answerTime === null || eliminationTimeLimit === null || matchListCap === null) return;
+    if(pointsToWin === null || startWords === null || revealDelay === null || answerTime === null || eliminationTimeLimit === null || readyWait === null || matchListCap === null) return;
     if(!quranDataReady){ setSettingsStatus("Still loading Qur'an data - try again in a moment.", true); return; }
 
     const questionSettings = {
@@ -1168,7 +1186,7 @@
 
     hostState = {
       pointsToWin: pointsToWin, startWords: startWords, revealDelayMs: revealDelay * 1000,
-      answerTimeSeconds: answerTime, eliminationTimeLimitSeconds: eliminationTimeLimit,
+      answerTimeSeconds: answerTime, eliminationTimeLimitSeconds: eliminationTimeLimit, readyWaitSeconds: readyWait,
       matchListCap: matchListCap, objectionsWanted: objectionsWanted, objectionTimeSeconds: objectionTimeSeconds,
       showAyahMarker: document.getElementById('show-ayah-marker').checked,
       questionSettings: questionSettings, portionWordNumbers: portionWordNumbers,
@@ -1179,7 +1197,7 @@
     const publicSettings = {
       portion: portionType === "entire" ? "Entire Qur’an" : activeTab === "page" ? "Pages: " + (document.getElementById("page-range").value.trim() || "all") : (activeTab === "juz" ? "Juz: " + selectedJuz.join(", ") : "Surahs: " + selectedSurahs.join(", ")),
       maxPlayers: maxPlayers, pointsToWin: pointsToWin, startWords: startWords, revealDelay: revealDelay,
-      answerTime: answerTime, eliminationTimeLimit: eliminationTimeLimit,
+      answerTime: answerTime, eliminationTimeLimit: eliminationTimeLimit, readyWait: readyWait,
       objections: maxPlayers === 2 && objectionsWanted, objectionTime: maxPlayers === 2 && objectionsWanted ? objectionTimeSeconds : null,
       penalizeEarlyBuzz: hostState.penalizeEarlyBuzz,
       singleVerseOnly: questionSettings.singleVerseOnly, startOfAyah: questionSettings.startOfAyah,
@@ -1378,6 +1396,7 @@
       (settings.maxPlayers === 2 ? row("Objections", yesNo(settings.objections)) + (settings.objections ? row("Objection answer time (s)", settings.objectionTime) : "") : "") +
       '<details><summary>More settings</summary>' + row("Points to Win", settings.pointsToWin) +
       row("Answer time after buzzing (s)", settings.answerTime) + row("Time limit after an elimination (s)", settings.eliminationTimeLimit) +
+      row("Host can continue without waiting after (s)", settings.readyWait) +
       (settings.maxPlayers > 2 ? row("Eliminate early buzzers from the next round", yesNo(settings.penalizeEarlyBuzz)) : "") +
       row("Keep questions within one ayah", yesNo(settings.singleVerseOnly)) +
       row("Keep questions at the beginning of an ayah", yesNo(settings.startOfAyah)) +
@@ -1439,6 +1458,7 @@
       revealDelayMs: hostState.revealDelayMs,
       answerTimeSeconds: hostState.answerTimeSeconds,
       eliminationTimeLimitSeconds: hostState.eliminationTimeLimitSeconds,
+      readyWaitSeconds: hostState.readyWaitSeconds, readyRemaining: 0, readyTimerId: null, round: 0,
       matchListCap: hostState.matchListCap,
       objectionsEnabled: objectionsEnabled,
       penalizeEarlyBuzz: playerCount > 2 && hostState.penalizeEarlyBuzz,
@@ -1495,25 +1515,76 @@
         p.offline = !!entry.offline; changed = true;
       }
     });
-    if(!justLeft.length){ if(changed) syncState(); return; }
+    if(!justLeft.length){ if(changed && !continueIfReady()) syncState(); return; }
 
     const waiting = waitingFor();
     if(hg.players.filter(function(p){ return !p.left; }).length < 2){
       if(hg.phase !== "gameOver"){
         stopAllTimers();
-        hg.finalMessage = "Everyone else has left the game."; hg.winnerName = null; hg.hideAnswer = true; hg.phase = "gameOver";
+        // Whoever is left still sees the answer of a round that had started.
+        if(hg.phase === "countdown" || hg.phase === "searchFailed") hg.hideAnswer = true;
+        else if(hg.phase !== "roundOver" && hg.currentQuestion) hg.checkOccurrences = findPortionOccurrences(hg.displayedWords);
+        hg.finalMessage = "Everyone else has left the game."; hg.winnerName = null; hg.phase = "gameOver";
       }
       syncState();
     }else if(waiting && waiting.left) cancelRound(waiting);
     else if(hg.phase === "revealing" && hg.players.every(function(p){ return p.eliminatedThisRound; })) manualReveal();
-    else syncState();
+    else if(!continueIfReady()) syncState();
   }
 
   function cancelRound(player){
     stopAllTimers();
     hg.notice = player.name + (player.left ? " left the game, so that round doesn’t count." : " lost the connection, so that round doesn’t count.");
-    beginCountdownThenStartRound();
+    hg.checkOccurrences = findPortionOccurrences(hg.displayedWords);
+    finishRound(hg.notice);
   }
+
+  // ---------- Ready: nobody moves on before everyone has seen the answer ----------
+
+  function roundEnded(state){ return state.phase === "roundOver" || state.phase === "gameOver"; }
+
+  function canPlayAgain(){ return hg.players.filter(function(p){ return !p.left; }).length > 1; }
+
+  function moveOn(){
+    if(hg.phase === "roundOver") nextRound();
+    else if(hg.phase === "gameOver" && canPlayAgain()) playAgain();
+  }
+
+  // Someone who is offline is waited for too, but only as long as the host is.
+  function continueIfReady(){
+    if(!roundEnded(hg) || (hg.phase === "gameOver" && !canPlayAgain())) return false;
+    if(!hg.players.every(function(p){ return p.left || p.ready || (p.offline && hg.readyRemaining <= 0); })) return false;
+    moveOn();
+    return true;
+  }
+
+  function markReady(player, round){
+    if(!roundEnded(hg) || round !== hg.round || player.left || player.ready) return;
+    player.ready = true;
+    if(continueIfReady()) return;
+    // Only this one value is sent: the answer itself can be long.
+    const code = roomCode;
+    fb.update(roomRef('/game'), { ['players/' + player.id + '/ready']: true }).then(function(){
+      if(roomCode !== code || !latestState || latestState.round !== round) return;
+      latestState.players[player.id].ready = true;
+      renderGameScreen(latestState);
+    }).catch(function(err){ console.error("Could not share who is ready:", err); });
+  }
+
+  // Counts down on the host's screen only, from when the answer was shown.
+  function startReadyWait(){
+    if(hg.readyTimerId || hg.readyRemaining <= 0) return;
+    hg.readyTimerId = setInterval(function(){
+      if(!connected) return;
+      hg.readyRemaining--;
+      if(hg.readyRemaining <= 0){
+        stopReadyWait();
+        if(continueIfReady()) return;
+      }
+      if(latestState && roundEnded(latestState)) renderHostWait();
+    }, 1000);
+  }
+  function stopReadyWait(){ if(hg.readyTimerId){ clearInterval(hg.readyTimerId); hg.readyTimerId = null; } }
 
   // Called on every change: a short grace period for a dropped answerer.
   function watchAnswerer(){
@@ -1532,6 +1603,7 @@
   function stopAllTimers(){
     stopRevealTimer(); stopAnswerTimer(); stopObjectionTimer(); stopObjectionCooldownTimer(); stopCountdownTimer(); stopEliminationCountdown();
     if(hg.waitTimerId){ clearTimeout(hg.waitTimerId); hg.waitTimerId = null; }
+    stopReadyWait();
   }
 
   function stopRevealTimer(){ if(hg.revealTimerId){ clearInterval(hg.revealTimerId); hg.revealTimerId = null; } }
@@ -1751,6 +1823,9 @@
   const NEXT_ROUND_COUNTDOWN_SECONDS = 3;
   function beginCountdownThenStartRound(){
     stopCountdownTimer();
+    stopReadyWait();
+    hg.round++; hg.notice = null; hg.readyRemaining = hg.readyWaitSeconds;
+    hg.players.forEach(function(p){ p.ready = false; });
     hg.phase = "countdown"; hg.countdownRemaining = NEXT_ROUND_COUNTDOWN_SECONDS;
     syncState();
     hg.countdownTimerId = setInterval(function(){
@@ -1779,7 +1854,7 @@
       pointsToWin: hg.pointsToWin,
       matchListCap: hg.matchListCap,
       objectionsEnabled: hg.objectionsEnabled,
-      players: hg.players.map(function(p){ return { id: p.id, name: p.name, color: p.color, score: p.score, eliminatedThisRound: p.eliminatedThisRound, offline: p.offline, left: p.left }; }),
+      players: hg.players.map(function(p){ return { id: p.id, name: p.name, color: p.color, score: p.score, eliminatedThisRound: p.eliminatedThisRound, offline: p.offline, left: p.left, ready: !!p.ready }; }),
       activeBuzzerId: hg.activeBuzzerId,
       objectorId: hg.objectorId,
       answerRemaining: hg.answerRemaining,
@@ -1794,7 +1869,7 @@
       winnerName: hg.winnerName,
       finalMessage: hg.finalMessage,
       notice: hg.notice,
-      canPlayAgain: hg.players.filter(function(p){ return !p.left; }).length > 1,
+      canPlayAgain: canPlayAgain(), round: hg.round,
       searchFailMessage: hg.searchFailMessage,
       revealText: hg.displayedWords && hg.displayedWords.length ? buildPhraseText(hg.displayedWords, hg.showAyahMarker) : "",
       answerHTML: (hg.currentQuestion && !hg.hideAnswer) && (hg.phase === "roundOver" || hg.phase === "gameOver" || (hg.phase === "checking" && hg.revealedToBuzzer)) ? buildAnswerBlockHTML(hg) : null,
@@ -1828,6 +1903,7 @@
     fb.set(roomRef('/game'), safePayload).then(function(){
       if(roomCode !== code) return;
       latestState = safePayload;
+      if(hg && roundEnded(safePayload) && safePayload.round === hg.round && roundEnded(hg)) startReadyWait();
       renderGameScreen(safePayload);
     }).catch(function(err){
       console.error('Failed to sync game state:', err);
@@ -1870,7 +1946,8 @@
     const player = hg.players.find(function(p){ return p.uid === playerUid; });
     if(!player || player.left) return;
     const id = player.id;
-    if(type === "raise-objection" && hg.phase === "answering" && id !== hg.activeBuzzerId) raiseObjection(id);
+    if(type === "ready") markReady(player, data && data.round);
+    else if(type === "raise-objection" && hg.phase === "answering" && id !== hg.activeBuzzerId) raiseObjection(id);
     else if(type === "finish-objecting" && hg.phase === "objecting" && id === hg.objectorId) finishObjecting();
     else if(type === "check-answer" && hg.phase === "checking" && id === hg.activeBuzzerId) checkAnswer();
     else if(type === "mark-correct" && hg.phase === "checking" && id === hg.activeBuzzerId && hg.revealedToBuzzer) markCorrect();
@@ -1886,6 +1963,7 @@
   let latestState = null;
 
   function enterGame(){
+    readyRound = 0; endedShownAt = 0;
     showScreen("game");
     gameScreenEl.innerHTML = "";
     // The host deliberately does NOT attach this listener - it already
@@ -1933,15 +2011,13 @@
       html += '<div class="buzz-status-note">' + escapeHTML(state.searchFailMessage) + '</div>';
       if(isHost) html += buildActionButtons(['next-round:Try Again:btn-primary']);
     }else if(state.phase === "countdown"){
-      if(state.notice) html += '<div class="win-message">' + escapeHTML(state.notice) + '</div>';
       html += '<div class="buzz-countdown">' + state.countdownRemaining + '</div><div class="buzz-status-note">Get ready\u2026</div>';
     }else if(state.phase === "roundOver" || state.phase === "gameOver"){
       html += '<div class="win-message">' + (state.phase === "gameOver" ? ((state.winnerName ? '\ud83c\udfc6 ' : '') + escapeHTML(state.finalMessage || (state.winnerName + ' wins!'))) : escapeHTML(state.roundOverMessage)) + '</div>';
+      if(state.phase === "gameOver" && state.notice) html += '<div class="buzz-status-note">' + escapeHTML(state.notice) + '</div>';
       if(state.answerHTML) html += state.answerHTML;
-      if(isHost){
-        if(state.phase === "gameOver") html += buildActionButtons((state.canPlayAgain ? ['play-again:Play Again:btn-primary'] : []).concat(['change-settings:Change Settings:btn-secondary']));
-        else html += buildActionButtons(['next-round:Next Round \u25b6:btn-primary']);
-      }
+      html += buildReadyHTML(state);
+      if(isHost && state.phase === "gameOver") html += buildActionButtons(['change-settings:Change Settings:btn-secondary']);
     }else if(state.phase === "revealing"){
       html += buildRevealHTML(state);
       const eliminated = me && me.eliminatedThisRound;
@@ -2001,7 +2077,7 @@
     }
 
     html += '<div class="scoreboard">' + state.players.map(function(p){
-      return '<span class="score-chip' + ((p.left || p.eliminatedThisRound) && state.phase !== "roundOver" && state.phase !== "gameOver" ? ' eliminated' : '') + '" style="border-color:' + p.color + '">' + escapeHTML(p.name) + ': ' + p.score + (p.left ? ' (left)' : p.offline ? ' (offline)' : '') + '</span>';
+      return '<span class="score-chip' + ((p.left || p.eliminatedThisRound) && state.phase !== "roundOver" && state.phase !== "gameOver" ? ' eliminated' : '') + '" style="border-color:' + p.color + '">' + escapeHTML(p.name) + ': ' + p.score + (p.left ? ' (left)' : p.offline ? ' (offline)' : '') + (roundEnded(state) && p.ready ? ' \u2713' : '') + '</span>';
     }).join('') + '</div>';
 
     html += buildEndGameButtonHTML();
@@ -2010,7 +2086,31 @@
     // not lose what the objector has ticked so far.
     const ticks = state.phase === "objectingChecking" ? Array.from(gameScreenEl.querySelectorAll(".objection-tick")).map(function(el){ return el.checked; }) : [];
     gameScreenEl.innerHTML = html;
+    if(!roundEnded(state)) endedShownAt = 0;
+    else if(!endedShownAt) endedShownAt = performance.now();
+    if(isHost) renderHostWait();
     gameScreenEl.querySelectorAll(".objection-tick").forEach(function(el, i){ el.checked = !!ticks[i]; });
+  }
+
+  let readyRound = 0;     // the last round this player tapped Ready for
+  let endedShownAt = 0;   // when the current answer appeared on this screen
+
+  function buildReadyHTML(state){
+    if(state.closed) return '<div class="buzz-status-note">' + escapeHTML(state.closed) + '</div>';
+    const me = state.players[myIndex];
+    if(!me || (state.phase === "gameOver" && !state.canPlayAgain)) return '';
+    if(!me.ready && readyRound !== state.round) return buildActionButtons(['ready:' + (state.phase === "gameOver" ? 'Ready to play again' : 'Ready for the next round') + ':btn-primary']) + '<div id="host-wait"></div>';
+    const others = state.players.filter(function(p){ return p.id !== me.id && !p.left && !p.ready; }).map(function(p){ return '<bdi>' + escapeHTML(p.name) + '</bdi>'; });
+    return '<div class="button-group"><button type="button" class="btn-primary" disabled>\u2713 Ready</button></div>' +
+      (others.length ? '<div class="buzz-status-note">Waiting for: ' + others.join(', ') + '</div>' : '') + '<div id="host-wait"></div>';
+  }
+
+  // Host only: goes on without the others once the chosen time has passed.
+  function renderHostWait(){
+    const el = document.getElementById("host-wait");
+    if(!el || !hg) return;
+    if(hg.readyRemaining > 0) el.innerHTML = '<div class="buzz-status-note">' + 'You can continue without waiting in {n} s'.replace('{n}', hg.readyRemaining) + '</div>';
+    else if(!el.querySelector("button")) el.innerHTML = buildActionButtons(['continue-now:Continue without waiting:btn-secondary']);
   }
 
   function buildRevealHTML(state){
@@ -2075,6 +2175,8 @@
     }
 
     const action = target.dataset.action;
+    // A quick second tap on "I got it right" must not land on these.
+    if((action === "change-settings" || action === "end-game") && latestState.phase === "gameOver" && performance.now() - endedShownAt < 800) return;
     if(action !== "end-game" && confirmingEndGame){ confirmingEndGame = false; }
 
     if(action === "check-answer") sendIntent("check-answer");
@@ -2094,14 +2196,21 @@
     }
     else if(action === "reveal-fallback" && isHost) manualReveal();
     else if(action === "next-round" && isHost) nextRound();
-    else if(action === "play-again" && isHost) playAgain();
+    else if(action === "ready"){
+      if(!roundEnded(latestState) || latestState.closed) return;
+      readyRound = latestState.round;
+      sendIntent("ready", { round: latestState.round });
+      renderGameScreen(latestState);
+    }
+    else if(action === "continue-now" && isHost && hg && hg.readyRemaining <= 0) moveOn();
     else if(action === "change-settings" && isHost){
       leaveRoom();
       showScreen("hostSetup");
     }
     else if(action === "end-game"){
-      if(!confirmingEndGame && latestState.phase !== "gameOver"){ confirmingEndGame = true; renderGameScreen(latestState); return; }
+      if(!confirmingEndGame && latestState.phase !== "gameOver" && !latestState.closed){ confirmingEndGame = true; renderGameScreen(latestState); return; }
       leaveRoom();
+      latestState = null;
       showScreen("landing");
     }
   });
