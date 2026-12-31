@@ -1164,10 +1164,10 @@ const QuranPicker = (function () {
             { id: 'meaningtest-competitive', kind: 'oneDevice', en: 'meaningtest-competitive.html' },
             { id: 'meaningtest-online', kind: 'online', en: 'meaningtest-online.html' }
         ] },
-        { name: { en: 'Page Shape' }, versions: [
-            { id: 'pageshape', kind: 'solo', en: 'pageshape.html' },
-            { id: 'pageshape-competitive', kind: 'oneDevice', en: 'pageshape-competitive.html' },
-            { id: 'pageshape-online', kind: 'online', en: 'pageshape-online.html' }
+        { name: { en: 'Page Shape', ar: 'شكل الصفحة' }, versions: [
+            { id: 'pageshape', kind: 'solo', en: 'pageshape.html', ar: 'pageshape-ar.html' },
+            { id: 'pageshape-competitive', kind: 'oneDevice', en: 'pageshape-competitive.html', ar: 'pageshape-competitive-ar.html' },
+            { id: 'pageshape-online', kind: 'online', en: 'pageshape-online.html', ar: 'pageshape-online-ar.html' }
         ] },
         { name: { en: "I'rab Tester", ar: 'اختبار الإعراب كلمة كلمة' }, versions: [
             { id: 'irab', kind: 'solo', en: 'irab.html', ar: 'irab.html' }

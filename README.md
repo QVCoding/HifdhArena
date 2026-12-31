@@ -37,7 +37,7 @@ One-device games are for one phone, tablet or computer between you. Online games
 | **Occurrence Tester** | Asks where, and how many times, a phrase appears in the Qur'an. | [English](https://hifdharena.com/occurrencetest) · [العربية](https://hifdharena.com/occurrencetest-ar) |
 | **Tap the Spot** | Shows a phrase. You tap where it sits on a blank mushaf page. | [English](https://hifdharena.com/tapthespot) · [العربية](https://hifdharena.com/tapthespot-ar) |
 | **From the Meaning** | Shows the translation of an ayah. You recite the ayah in Arabic. | [English](https://hifdharena.com/meaningtest) |
-| **Page Shape** | Shows a mushaf page with only a few scattered words and ayah circles. You recognise the page from its shape. | [English](https://hifdharena.com/pageshape) |
+| **Page Shape** | Shows a mushaf page with only a few scattered words and ayah circles. You recognise the page from its shape. | [English](https://hifdharena.com/pageshape) · [العربية](https://hifdharena.com/pageshape-ar) |
 | **I'rab Tester** | Shows only the i'rab of an ayah, word by word. You identify the ayah. | [العربية](https://hifdharena.com/irab) |
 | **Khatmah Clock** | A countdown for a khatmah, showing the page the reciter must be up to in order to finish on time. | [English](https://hifdharena.com/khatmahclock) |
 

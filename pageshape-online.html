@@ -1193,6 +1193,24 @@
     return s;
   }
 
+  // What happened in a round. The host only sends which of these it is, because
+  // the players of a room can be on pages in different languages.
+  const MESSAGES = {
+    scored: "{name} scores a point!",
+    wrong: "{name} got it wrong, so the round is over.",
+    nobody: "No one got it this time.",
+    whole: "The whole page was shown — no one got it in time.",
+    left: "{name} left the game, so that round doesn’t count.",
+    dropped: "{name} lost the connection, so that round doesn’t count.",
+    alone: "Everyone else has left the game.",
+    won: "🏆 {name} wins!"
+  };
+  function messageText(message){
+    if(!message || !MESSAGES[message.key]) return "";
+    // The marks around the name keep its own direction inside the sentence.
+    return MESSAGES[message.key].replace("{name}", function(){ return "\u2068" + (message.name || "") + "\u2069"; });
+  }
+
   function escapeHTML(s){
     const div = document.createElement("div");
     div.textContent = s;
@@ -1452,6 +1470,7 @@
     state.clues = String(raw.clues || "").slice(0, 400).replace(/[^012]/g, "0");
     state.whole = !!raw.whole;
     ["suras", "ayahs"].forEach(function(k){ state[k] = String(raw[k] || ""); });
+    ["message", "notice", "finalMessage"].forEach(function(k){ state[k] = raw[k] ? { key: String(raw[k].key), name: String(raw[k].name || "") } : null; });
     return state;
   }
 
@@ -1802,7 +1821,7 @@
         stopAllTimers();
         // Whoever is left still sees the answer of a round that had started.
         if(hg.phase === "countdown") hg.hideAnswer = true;
-        hg.finalMessage = "Everyone else has left the game."; hg.winnerName = null; hg.phase = "gameOver";
+        hg.finalMessage = { key: "alone" }; hg.winnerName = null; hg.phase = "gameOver";
       }
       syncState();
     }else if(waiting && waiting.left) cancelRound(waiting);
@@ -1812,7 +1831,7 @@
 
   function cancelRound(player){
     stopAllTimers();
-    hg.notice = player.name + (player.left ? " left the game, so that round doesn’t count." : " lost the connection, so that round doesn’t count.");
+    hg.notice = { key: player.left ? "left" : "dropped", name: player.name };
     finishRound(hg.notice);
   }
 
@@ -1908,7 +1927,7 @@
     hg.phase = "revealing";
     startTimer(function add(){
       moreClues(hg.question);
-      if(hg.question.whole){ finishRound("The whole page was shown — no one got it in time."); return; }
+      if(hg.question.whole){ finishRound({ key: "whole" }); return; }
       if(seconds !== hg.settings.clueDelay){ seconds = hg.settings.clueDelay; startTimer(add, seconds * 1000); }
       syncState();
     }, seconds * 1000);
@@ -1947,20 +1966,20 @@
   function markCorrect(){
     const player = hg.players[hg.activeBuzzerId];
     player.score++;
-    finishRound(player.name + " scores a point!");
+    finishRound({ key: "scored", name: player.name });
   }
 
   function markWrong(){
     const player = hg.players[hg.activeBuzzerId];
     player.score -= hg.settings.pointsLost;
     player.out = true;
-    if(!hg.settings.lockOut) finishRound(player.name + " got it wrong, so the round is over.");
-    else if(hg.players.every(function(p){ return p.out; })) finishRound("No one got it this time.");
+    if(!hg.settings.lockOut) finishRound({ key: "wrong", name: player.name });
+    else if(hg.players.every(function(p){ return p.out; })) finishRound({ key: "nobody" });
     else{ hg.activeBuzzerId = null; hg.answerRevealed = false; resetBuzzClaim(); addCluesFrom(hg.settings.clueDelay); }
   }
 
   function manualReveal(){
-    if(hg.phase === "revealing") finishRound("No one got it this time.");
+    if(hg.phase === "revealing") finishRound({ key: "nobody" });
   }
 
   const NEXT_ROUND_COUNTDOWN_SECONDS = 3;
@@ -2159,8 +2178,8 @@
     else top = clock + lines(me ? escapeHTML(me.name) : '', me ? me.score + ' point' + (me.score === 1 ? '' : 's') : '');
 
     if(ended){
-      const message = state.phase === "gameOver" ? (state.winnerName ? '🏆 ' : '') + (state.finalMessage || state.winnerName + ' wins!') : state.message;
-      strip = '<div class="win-message">' + escapeHTML(state.closed || (state.phase === "gameOver" && state.notice) || message || '') + '</div>';
+      const message = state.phase !== "gameOver" ? state.message : state.notice || state.finalMessage || { key: "won", name: state.winnerName };
+      strip = '<div class="win-message">' + escapeHTML(state.closed || messageText(message)) + '</div>';
     }else if(checkingMine) strip = '<div>Only you can see this.</div>';
     else if(state.phase === "answering" || state.phase === "checking") strip = '<div>' + (isBuzzer ? 'The clues have stopped.' : buzzerName + (state.phase === "answering" ? ' is answering…' : ' is checking their answer…')) + '</div>';
     strip += '<div class="scoreboard">' + state.players.map(function(p){
