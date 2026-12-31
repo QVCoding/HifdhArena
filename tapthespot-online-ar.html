@@ -1,0 +1,2151 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<script>(function(){try{var t=localStorage.getItem('quranTester:theme');if(t&&t!=='gold')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>حدّد الموضع — عبر الإنترنت</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&amp;family=Spectral:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  /* The online version of tapthespot.html. Rooms, joining and reconnecting work
+     the same way as in phraseorder-online.html, and the page of the mushaf is
+     drawn as in tapthespot.html. */
+  :root{--rule:rgba(147,168,155,.42)}
+  [data-theme="plain-light"]{--rule:rgba(44,62,80,.3)}
+  [data-theme="plain-dark"]{--rule:rgba(255,255,255,.32)}
+  body{ font-family:var(--quran-font); padding:1.5rem 1.1rem 3rem; }
+  #app{ max-width:520px; margin:0 auto; }
+  header{ margin-bottom:1.5rem; border-bottom:1px solid var(--border); padding-bottom:1.1rem; }
+  h1{ font-size:1.5rem; margin:0 0 0.35rem; }
+  header p{ margin:0; color:var(--text-muted); font-size:0.9rem; }
+
+  h2{ font-family:"Spectral",Georgia,serif; font-weight:500; font-size:1.05rem; margin:0 0 0.9rem; }
+  h2.section-heading{ margin-top:1.7rem; padding-top:1.3rem; border-top:1px solid var(--border); }
+  h2.section-heading:first-child{ margin-top:0; padding-top:0; border-top:none; }
+
+  .panel{ background:var(--panel); border:1px solid var(--border); border-radius:4px; padding:1.4rem; }
+  .status{ padding:0.85rem 1rem; border:1px solid var(--border); border-radius:4px; background:var(--panel); color:var(--text-muted); font-size:0.9rem; margin-bottom:1.5rem; }
+  .status.error{ border-color:var(--danger); color:var(--danger); }
+  .status.hidden{ display:none; }
+
+  .field{ margin-bottom:1.3rem; }
+  .field:last-child{ margin-bottom:0; }
+  .field-label{ display:block; font-size:0.9rem; font-weight:600; margin-bottom:0.4rem; }
+  .range-row{ display:flex; gap:1rem; align-items:center; flex-wrap:wrap; }
+  .range-row label{ font-size:0.85rem; color:var(--text-muted); display:flex; align-items:center; gap:0.5rem; }
+  input[type="number"]{ width:5.5rem; }
+  input[type="text"].wide{ width:100%; }
+
+  .more-settings-toggle{display:flex;align-items:center;gap:.4rem;background:none;border:none;color:var(--text-muted);font-family:inherit;font-size:.88rem;cursor:pointer;padding:.4rem 0;margin-bottom:.5rem}
+  .more-settings-toggle:hover{color:var(--text)}
+  .more-settings-toggle .chevron{display:inline-block;transition:transform .15s ease;font-size:1.1rem;line-height:1}
+  .more-settings-toggle[aria-expanded="true"] .chevron{transform:rotate(-90deg)}
+  #more-settings{border-top:1px solid var(--border);padding-top:1.3rem;margin-bottom:1.3rem}
+  .option-row{margin-top:6px}.option-row label{display:inline;font-weight:normal}
+
+  .lobby-settings{ margin:1.2rem 0; padding:1rem; border:1px solid var(--border); border-radius:4px; background:var(--panel-alt); font-size:0.88rem; }
+  .lobby-settings h3{ margin:0 0 0.7rem; font-size:1rem; }
+  .lobby-settings p{ margin:0.4rem 0; }
+  .settings-status{ font-size:0.88rem; color:var(--text-muted); margin:0 0 0.85rem; }
+  .settings-status.error{ color:var(--danger); }
+  .settings-status:empty{ display:none; }
+
+  [hidden]{ display:none !important; }
+
+  /* ---------- Landing / role choice ---------- */
+  .role-cards{ display:flex; flex-direction:column; gap:1rem; }
+  .role-card{ background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:1.2rem; text-align:center; cursor:pointer; }
+  .role-card:hover{ border-color:var(--accent); }
+  .role-card h3{ margin:0 0 0.4rem; font-family:"Spectral",Georgia,serif; font-weight:500; }
+  .role-card p{ margin:0; font-size:0.85rem; color:var(--text-muted); }
+
+  /* ---------- Lobby ---------- */
+  .room-code{ font-size:2.2rem; font-weight:700; letter-spacing:0.3em; text-align:center; padding:1rem; background:var(--panel-alt); border-radius:6px; margin-bottom:1rem; }
+  .player-roster{ display:flex; flex-direction:column; gap:0.5rem; margin:1rem 0; }
+  .player-row{ display:flex; align-items:center; gap:0.6rem; padding:0.6rem 0.8rem; border:1px solid var(--border); border-radius:4px; background:var(--panel-alt); }
+  .player-row .dot{ width:12px; height:12px; border-radius:50%; flex:none; }
+  .player-row .you-tag{ margin-inline-start:auto; font-size:0.75rem; color:var(--text-muted); }
+  .segmented{ display:inline-flex; border:1px solid var(--border); border-radius:4px; overflow:hidden; flex-wrap:wrap; }
+  .segment-btn{ background:var(--panel-alt); border:none; color:var(--text-muted); padding:0.45rem 1.1rem; font-size:0.88rem; font-family:inherit; cursor:pointer; }
+  .segment-btn + .segment-btn{ border-inline-start:1px solid var(--border); }
+  .segment-btn.active{ background:var(--accent); color:var(--accent-text); font-weight:600; }
+  .number-row{ display:flex; align-items:center; gap:.6rem; margin-top:.6rem; }
+  .number-row label{ flex:1; font-size:.92rem; }
+  .number-row span{ min-width:2.6rem; font-size:.88rem; color:var(--text-muted); }
+  #more-settings input[type=number]{ width:4.4rem; text-align:center; font-size:16px; }
+  .points-table{ width:100%; border-collapse:collapse; margin:.9rem 0; font-size:.92rem; }
+  .points-table th, .points-table td{ border:1px solid var(--border); padding:5px 6px; text-align:center; }
+  .points-table th:first-child{ text-align:start; font-weight:normal; }
+  .points-table thead th{ font-weight:600 !important; }
+
+  /* ---------- Game screen: fills the whole screen ---------- */
+  body.game-active{ overflow:hidden; }
+  body.game-active .side-menu-toggle, body.game-active .side-menu-overlay, body.game-active .side-menu-panel{ display:none !important; }
+  body.game-active .connection-notice{ position:fixed; z-index:1001; bottom:calc(70px + env(safe-area-inset-bottom)); left:10px; right:10px; margin:0; }
+  #game-screen{ position:fixed; inset:0; z-index:1000; background:var(--panel); display:flex; flex-direction:column; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #top{ flex:none; display:flex; align-items:center; gap:8px; height:44px; padding:0 8px; background:var(--panel-alt); border-bottom:1px solid var(--border); }
+  #clock{ flex:none; min-width:2.2rem; text-align:center; font-size:1.55rem; line-height:1; font-weight:700; font-variant-numeric:tabular-nums; color:var(--accent); }
+  #clock.low{ color:var(--danger); }
+  #chips{ flex:1; min-width:0; display:flex; justify-content:center; gap:5px; }
+  .chip{ flex:0 1 auto; min-width:0; display:flex; align-items:center; gap:4px; font-size:13px; padding-block:3px; padding-inline:3px 7px; border:1px solid var(--border); border-radius:20px; }
+  .chip bdi{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  /* No space for more than two names on a phone. The badges are the same as in the answers. */
+  @media(max-width:600px){ .many .chip{ gap:3px; padding-inline-end:3px; } .many .chip.locked{ padding-inline-end:7px; } .many .chip bdi{ display:none; } }
+  .chip.locked{ border-color:var(--success); }
+  .chip.away{ opacity:.5; }
+  .badge{ flex:none; display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; background:var(--seat); color:#101010; font:700 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; }
+  #where{ flex:1; min-width:0; font-size:13px; line-height:1.3; }
+  #where div{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #where bdi{ font-family:var(--quran-font); font-weight:700; font-size:1.2em; line-height:1; color:var(--accent); }
+  #where .round-name{ color:var(--text-muted); font-size:12px; }
+  #leave{ flex:none; max-width:6rem; min-height:34px; font-size:12.5px; line-height:1.15; padding:3px 9px; }
+  #leave.confirming{ border-color:var(--danger); color:var(--danger); }
+
+  .step{ flex:1; min-height:0; display:flex; flex-direction:column; }
+  .phrase{ font-family:var(--quran-font); direction:rtl; text-align:center; line-height:1.8; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .phrase > span{ display:block; max-width:100%; }
+  .buttons{ flex:none; display:flex; gap:8px; justify-content:center; align-items:center; padding:6px 10px; background:var(--panel-alt); border-top:1px solid var(--border); }
+  .buttons button{ min-height:44px; padding:4px 10px; font-size:clamp(13px,3.7vw,16px); line-height:1.2; flex:1 1 0; max-width:260px; }
+  .buttons p{ flex:1 1 0; min-height:44px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:14px; line-height:1.3; overflow-wrap:anywhere; }
+
+  #count-step{ align-items:center; justify-content:center; gap:.4rem; text-align:center; }
+  #count-step div{ font-size:4.5rem; line-height:1.1; font-weight:700; color:var(--accent); font-variant-numeric:tabular-nums; min-height:1.1em; }
+
+  #side-step{ width:100%; max-width:760px; margin:0 auto; padding:10px; gap:10px; }
+  #side-step .round-name{ text-align:center; font-size:14px; color:var(--text-muted); line-height:1.2; }
+  #side-step .phrase{ flex:1 1 0; min-height:0; background:var(--panel-alt); border:1px solid var(--border); border-radius:8px; padding:8px 14px; font-size:clamp(28px,8vw,44px); }
+  #side-step h2{ text-align:center; margin:0; }
+  .sides{ direction:ltr; flex:none; display:grid; grid-template-columns:1fr 1fr; gap:3px; height:clamp(96px,30vh,260px); max-width:420px; width:100%; margin:0 auto 6px; }
+  .sides button{ font-size:1.3rem; font-weight:600; border-width:2px; padding:4px; }
+  .sides button:first-child{ border-radius:12px 3px 3px 12px; } .sides button:last-child{ border-radius:3px 12px 12px 3px; }
+  /* A phone keeps the last tapped button "hovered", which looked like a hint in the next question. */
+  @media(hover:none){ #game-screen .btn-secondary:hover{ border-color:var(--border); color:var(--text); } }
+  .sides button:hover{ border-color:var(--border); color:var(--text); }
+
+  #page-step .bar{ flex:none; height:clamp(56px,10vh,88px); padding:3px 12px; background:var(--panel-alt); border-bottom:1px solid var(--border); font-size:clamp(20px,5.6vw,30px); }
+  #area{ flex:1 1 0; min-height:0; min-width:0; display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative; }
+  #area.long{ overflow-y:auto; align-items:flex-start; }
+  #page{ position:relative; flex:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  #page.asking{ cursor:crosshair; touch-action:none; }
+  #page.sent{ cursor:default; }
+  .long #page.asking{ touch-action:pan-y; }
+  #page:focus-visible{ outline:2px solid var(--accent); outline-offset:3px; }
+  .rule{ position:absolute; inset-inline:0; height:1px; background:var(--rule); }
+  .spot, .tap, .tap-line, .plain{ position:absolute; }
+  .tap-line{ inset-inline:0; background:var(--accent-soft); }
+  .tap{ border:2px solid var(--accent); border-radius:8px; background:var(--accent-soft); pointer-events:none; }
+  .sent .tap{ border-style:solid; opacity:.8; }
+  /* Everyone's marks, each with its badge on a corner of its own, so that two marks in the same place can both be seen. */
+  .tap.player{ border:3px solid var(--seat); background:none; transition:opacity .15s; }
+  /* Filled in for the correct page, and only a dashed outline for the other one. */
+  .tap.player:not(.other-side)::before{ content:""; position:absolute; inset:0; border-radius:4px; background:var(--seat); opacity:.42; }
+  .tap.player.other-side{ border-style:dashed; }
+  .tap.player .badge{ position:absolute; width:18px; height:18px; font-size:10px; box-shadow:0 0 0 1px rgba(0,0,0,.35); }
+  .seat-0 .badge{ top:-9px; right:-8px; } .seat-1 .badge{ top:-9px; left:-8px; } .seat-2 .badge{ bottom:-9px; right:-8px; } .seat-3 .badge{ bottom:-9px; left:-8px; }
+  .picked .tap.player:not(.chosen){ opacity:.15; }
+  .tap.player.chosen{ z-index:2; box-shadow:0 0 0 3px var(--panel), 0 0 0 6px var(--seat); }
+  .spot{ background:rgba(76,175,110,.34); box-shadow:0 0 0 2px var(--success); border-radius:6px; }
+  .plain{ font-family:var(--quran-font); direction:rtl; display:flex; align-items:center; justify-content:center; white-space:nowrap; line-height:1; }
+  #lines{ position:absolute; inset:0; direction:rtl; pointer-events:none; }
+  .line{ display:flex; justify-content:space-between; white-space:nowrap; position:relative; }
+  .line.centre, .line.head, .line.basmala{ justify-content:center; }
+  .line.head{ align-items:center; }
+  .line.head, .line.basmala{ font-family:QuranHeads; }
+  .line.head .frame{ position:absolute; inset:0; display:flex; justify-content:center; color:var(--accent); }
+  .line.head .title{ position:relative; top:.09em; display:flex; gap:.18em; }
+  /* The codes of these shapes include brackets, which are turned around in Arabic text. */
+  .line.head .title span{ direction:ltr; unicode-bidi:bidi-override; }
+  .word{ flex:none; }
+  /* The colours of the 1441 are inside its fonts. Browsers that cannot change them show it on white. */
+  .paper #page.answered{ background:#fff; color:#000; }
+  #note{ position:absolute; inset-inline:0; bottom:0; text-align:center; font-size:14px; padding:8px 12px; background:var(--panel-alt); border-top:1px solid var(--border); z-index:3; }
+  #note button{ margin-inline-start:8px; padding:6px 12px; }
+
+  /* Who tapped where, best first. */
+  #list{ flex:none; padding:3px 8px 5px; background:var(--panel-alt); border-top:1px solid var(--border); font-size:13px; }
+  #list > *{ width:100%; max-width:700px; margin:0 auto; }
+  .row{ display:grid; grid-template-columns:20px minmax(0,1fr) 9.4rem 2.6rem 2rem 1.9rem; gap:4px; align-items:center; text-align:start; padding:2px 4px; min-height:26px; line-height:1.15; background:none; border:none; border-radius:6px; color:var(--text); font-family:inherit; font-size:inherit; }
+  button.row{ cursor:pointer; }
+  button.row:disabled{ cursor:default; }
+  .row > :nth-child(n+4){ text-align:center; font-variant-numeric:tabular-nums; }
+  .row bdi{ text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .row.head{ min-height:0; padding-block:0; font-size:11px; color:var(--text-muted); }
+  .row .round-points{ font-weight:700; color:var(--accent); font-size:1.1em; }
+  .row[aria-pressed="true"]{ background:var(--accent-soft); outline:1px solid var(--accent); }
+  .row .good{ color:var(--success); } .row .bad{ color:var(--danger); }
+  .legend{ font-size:11.5px; color:var(--text-muted); text-align:center; line-height:1.3; }
+
+  #final-step{ overflow:auto; }
+  #final-box{ flex:1; width:100%; max-width:520px; margin:0 auto; padding:1.2rem 1rem; display:flex; flex-direction:column; justify-content:center; gap:1rem; }
+  #final-title{ font-size:1.7rem; line-height:1.3; font-weight:700; text-align:center; color:var(--accent); overflow-wrap:anywhere; }
+  #final-note{ text-align:center; font-size:.92rem; color:var(--text-muted); }
+  #ranking{ width:100%; border-collapse:collapse; }
+  #ranking th{ font-size:.82rem; font-weight:normal; color:var(--text-muted); }
+  #ranking th, #ranking td{ padding:.55rem .4rem; text-align:center; border-bottom:1px solid var(--border); font-variant-numeric:tabular-nums; }
+  #ranking td:nth-child(2), #ranking th:nth-child(2){ text-align:start; overflow-wrap:anywhere; }
+  #ranking td .badge{ margin-inline-end:.4rem; vertical-align:middle; }
+  #ranking tr.me{ background:var(--accent-soft); }
+
+  @media(max-height:480px){
+    #top{ height:38px; } #page-step .bar{ height:48px; }
+    .buttons{ padding:4px 10px; } .buttons button, .buttons p{ min-height:38px; }
+    #side-step{ padding:6px 10px; gap:5px; } .sides{ height:64px; }
+    #final-box{ justify-content:flex-start; padding-block:.6rem; }
+  }
+  /* A phone held sideways: the page beside the list. */
+  @media(orientation:landscape) and (max-height:480px){
+    #page-step.answer{ display:grid; grid-template-columns:minmax(0,1fr) minmax(350px,50%); grid-template-rows:minmax(0,1fr) auto; }
+    #page-step.answer #area{ grid-row:1 / 3; }
+    #page-step.answer #list{ overflow:auto; border-top:none; border-inline-start:1px solid var(--border); }
+  }
+
+  .connection-notice{ margin:0 0 1rem; padding:0.6rem 0.8rem; border:1px solid var(--border); border-radius:8px; background:var(--panel-alt); text-align:center; font-size:0.9rem; }
+
+  .modal-overlay{
+    position:fixed; inset:0; z-index:2000;
+    background:rgba(0,0,0,0.5);
+    display:flex; align-items:center; justify-content:center;
+    padding:1.2rem;
+  }
+  .modal-box{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:1.4rem;
+    max-width:480px;
+    width:100%;
+    max-height:80vh;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+    position:relative;
+  }
+  .modal-close{
+    position:absolute; top:0.6rem; inset-inline-end:0.8rem;
+    background:none; border:none; font-size:1.6rem; line-height:1;
+    color:var(--text-muted); cursor:pointer; padding:0.2rem 0.4rem;
+  }
+  .modal-close:hover{ color:var(--text); }
+
+  #how-to-play-content p + p{ margin-top:0.8rem; }
+  .end-game-link{ background:none; border:none; padding:0; margin:0; font:inherit; font-size:0.78rem; color:var(--text-muted); text-decoration:underline; cursor:pointer; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header>
+    <h1>حدّد الموضع — عبر الإنترنت</h1>
+    <p>تظهر لك عبارة، فاضغط على موضعها في صفحة فارغة من المصحف. من لاعبَين إلى أربعة، كلٌّ منهم على جهازه.</p>
+    <button type="button" class="btn-secondary" id="how-to-play-btn" style="margin-top:0.8rem;">طريقة اللعب</button>
+  </header>
+
+  <div id="how-to-play-modal" class="modal-overlay" hidden>
+    <div class="modal-box">
+      <button type="button" class="modal-close" id="how-to-play-close" aria-label="إغلاق">&times;</button>
+      <h2 style="margin-top:0;">طريقة اللعب</h2>
+      <div id="how-to-play-content">
+      <p>تظهر للجميع العبارة نفسها، وهي لا ترد في القرآن إلا في موضع واحد. تخيّل المصحف مفتوحًا أمامك، واختر: أهي في الصفحة اليمنى أم اليسرى؟</p>
+      <p>ثم تظهر صفحة فارغة من 15 سطرًا. اضغط على موضع العبارة. ويمكنك الضغط مرة أخرى أو تحريك إصبعك لنقل العلامة. واضغط «تثبيت» حين تتأكد. وإذا انتهى الوقت قبل ذلك، احتُسبت العلامة التي وضعتها.</p>
+      <p>بعد أن يثبّت الجميع إجاباتهم، أو ينتهي الوقت، تظهر الصفحة مكتوبة والعبارة باللون الأخضر، وترى أين ضغط كل لاعب. العلامة الملوّنة تعني أن اللاعب اختار الصفحة الصحيحة، والإطار المتقطّع يعني أنه اختار الصفحة الخاطئة. اضغط على اسم لاعب لإبراز علامته.</p>
+      <table class="points-table" id="help-table"></table>
+      <p>يمكن للمضيف تغيير هذه النقاط في الإعدادات الإضافية. يفوز صاحب أكثر النقاط في النهاية. وإذا تساوت النقاط، فاز صاحب الوقت الإجمالي الأقصر. ويقيس كل جهاز وقت لاعبه منذ ظهور العبارة، فلا يؤثر بطء الاتصال.</p>
+      <p>الضغط قبل العبارة أو بعدها بنحو كلمة يُحتسب عليها. وإذا كانت العبارة في سطرين، فالضغط على أيٍّ منهما صحيح. والأسطر التي فيها اسم السورة أو البسملة محسوبة أيضًا. أما الصفحتان 1 و2 فمستثناتان لاختلاف تنسيقهما.</p>
+      <p>يستضيف أحد اللاعبين اللعبة، فيختار الإعدادات ويشارك رمز الغرفة. بعد كل إجابة يضغط الجميع زر «جاهز»، وتبدأ الجولة التالية عندما يصبح جميع اللاعبين جاهزين. وإذا لم يضغطه أحدهم، يمكن للمضيف المتابعة بعد ثوانٍ قليلة.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="status" class="status hidden"></div>
+
+  <!-- ================= Landing ================= -->
+  <section id="screen-landing" class="panel">
+    <h2>اللعب عبر الإنترنت</h2>
+    <div class="role-cards">
+      <div class="role-card" id="choose-host">
+        <h3>استضافة لعبة</h3>
+        <p>اضبط الإعدادات، واحصل على رمز الغرفة، وانتظر انضمام الآخرين.</p>
+      </div>
+      <div class="role-card" id="choose-join">
+        <h3>الانضمام إلى لعبة</h3>
+        <p>أدخل رمز الغرفة الذي شاركه معك أحد اللاعبين.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Join form ================= -->
+  <section id="screen-join" class="panel" hidden>
+    <h2>الانضمام إلى لعبة</h2>
+    <div class="field">
+      <span class="field-label">رمز الغرفة</span>
+      <input type="text" class="wide" id="join-code" maxlength="4" placeholder="مثال: ABCD" style="text-transform:uppercase; letter-spacing:0.3em; text-align:center; font-size:1.3rem;">
+    </div>
+    <div class="field">
+      <span class="field-label">اسمك</span>
+      <input type="text" class="wide" id="join-name" maxlength="40" placeholder="اسمك (اختياري)">
+    </div>
+    <p class="settings-status" id="join-status"></p>
+    <div class="button-group">
+      <button type="button" class="btn-primary" id="join-submit-btn">انضم</button>
+      <button type="button" class="btn-secondary" id="join-back-btn">رجوع</button>
+    </div>
+  </section>
+
+  <!-- ================= Host setup ================= -->
+  <section id="screen-host-setup" class="panel" hidden>
+    <h2 class="section-heading">إعداد اللعبة</h2>
+
+    <div class="field">
+      <label><strong>اختر الجزء المراد اختباره:</strong></label>
+      <div style="margin-top: 10px;">
+        <input type="radio" id="entire-quran" name="portion-type" value="entire" checked>
+        <label for="entire-quran" style="display: inline; font-weight: normal;">القرآن كاملًا (الافتراضي)</label>
+      </div>
+      <div style="margin-top: 5px;">
+        <input type="radio" id="select-portion" name="portion-type" value="select">
+        <label for="select-portion" style="display: inline; font-weight: normal;">اختيار جزء محدد</label>
+      </div>
+    </div>
+
+    <div id="filter-options" class="filter-options-box" style="display: none;">
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-tab="juz">الجزء</button>
+        <button type="button" class="tab-btn" data-tab="surah">السورة</button>
+        <button type="button" class="tab-btn" data-tab="page">الصفحة أو الآية</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-juz">
+        <div class="select-all-row">
+          <input type="checkbox" id="juz-select-all">
+          <label for="juz-select-all">تحديد جميع الأجزاء</label>
+        </div>
+        <div class="checkbox-list juz-grid" id="juz-list"><div class="list-loading">جارٍ تحميل بيانات القرآن<span class="loading-dots">.</span></div></div>
+      </div>
+
+      <div class="tab-panel" id="tab-surah">
+        <div class="select-all-row">
+          <input type="checkbox" id="surah-select-all">
+          <label for="surah-select-all">تحديد جميع السور</label>
+        </div>
+        <div class="checkbox-list" id="surah-list"><div class="list-loading">جارٍ تحميل بيانات القرآن<span class="loading-dots">.</span></div></div>
+      </div>
+
+      <div class="tab-panel" id="tab-page">
+        <label for="page-range">نطاقات الصفحات (مثل ⁦1-100⁩ أو ⁦1-100, 150-200⁩):</label>
+        <input type="text" id="page-range" dir="ltr" autocomplete="off">
+        <p class="field-error" id="page-range-error"></p>
+        <label class="spaced" for="ayah-range">الآيات (مثل ⁦2:142-252, 18:1-10⁩) أو سور كاملة (مثل ⁦36, 67⁩):</label>
+        <input type="text" id="ayah-range" dir="ltr" autocomplete="off">
+        <p class="field-error" id="ayah-range-error"></p>
+      </div>
+
+      <p class="field-help">يمكنك الجمع بين التبويبات، وكل ما تختاره في أيٍّ منها يُحتسب.</p>
+      <p class="chosen" id="portion-chosen" aria-live="polite"></p>
+    </div>
+
+    <div class="field">
+      <strong>المصحف</strong>
+      <div class="option-row"><input type="radio" id="mushaf-1405" name="mushaf" value="1405" checked> <label for="mushaf-1405">مصحف المدينة 1405هـ (الطبعة القديمة)</label></div>
+      <div class="option-row"><input type="radio" id="mushaf-1421" name="mushaf" value="1421"> <label for="mushaf-1421">مصحف المدينة 1421هـ</label></div>
+      <div class="option-row"><input type="radio" id="mushaf-1441" name="mushaf" value="1441"> <label for="mushaf-1441">مصحف المدينة 1441هـ (أحدث طبعة)</label></div>
+      <div class="option-row"><input type="radio" id="mushaf-1441-tajweed" name="mushaf" value="1441-tajweed"> <label for="mushaf-1441-tajweed">مصحف المدينة 1441هـ بالتجويد</label></div>
+      <p class="field-help">يستخدم جميع اللاعبين هذا المصحف، فقد تقع الكلمة نفسها في سطر آخر في طبعة أخرى. وأرقام الصفحات في «اختيار جزء محدد» هي دائمًا أرقام طبعة 1405هـ.</p>
+    </div>
+
+    <div class="field">
+      <span class="field-label">عدد اللاعبين</span>
+      <div class="segmented" id="player-count-toggle">
+        <button type="button" class="segment-btn active" data-players="2">2</button>
+        <button type="button" class="segment-btn" data-players="3">3</button>
+        <button type="button" class="segment-btn" data-players="4">4</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="field-label">اسمك</span>
+      <input type="text" class="wide" id="host-name" maxlength="40" placeholder="اسمك">
+    </div>
+
+    <button type="button" class="more-settings-toggle" id="more-settings-toggle" aria-expanded="false" aria-controls="more-settings"><span class="chevron">&rsaquo;</span> إعدادات إضافية</button>
+    <div id="more-settings" hidden>
+      <div class="field"><strong>الجولات</strong>
+        <div class="number-row"><label for="rounds">عدد الجولات</label><input type="number" id="rounds" min="1" max="50" step="1" value="10" required><span></span></div>
+        <div class="number-row"><label for="seconds">مدة كل جولة (بالثواني)</label><input type="number" id="seconds" min="5" max="300" step="1" value="15" required><span></span></div>
+        <div class="number-row"><label for="ready-wait">يمكن للمضيف المتابعة دون انتظار بعد (بالثواني)</label><input type="number" id="ready-wait" min="1" max="300" step="1" value="10" required><span></span></div>
+      </div>
+      <div class="field"><strong>العبارة</strong>
+        <div class="option-row"><input type="checkbox" id="show-ayah-marker" checked> <label for="show-ayah-marker">إظهار علامة نهاية الآية</label></div>
+        <div class="option-row"><input type="checkbox" id="hints"> <label for="hints">إضافة الكلمات التالية تدريجيًا، تلميحًا للجميع</label></div>
+        <div class="number-row" id="hint-row" hidden><label for="hint-every">إضافة كلمة كل (بالثواني)</label><input type="number" id="hint-every" min="1" max="299" step="1" value="4" required><span></span></div>
+      </div>
+      <div class="field"><strong>النقاط</strong>
+        <div class="number-row"><label for="close">قريب جدًا (أقصى بُعد بالأسطر)</label><input type="number" id="close" min="1" max="13" step="1" value="1" required><span id="close-unit"></span></div>
+        <div class="number-row"><label for="near">قريب (أقصى بُعد بالأسطر)</label><input type="number" id="near" min="2" max="14" step="1" value="3" required><span></span></div>
+        <table class="points-table" id="points-table"></table>
+        <p class="field-help">النقاط أعداد صحيحة من 0 إلى 10. والضغط قبل العبارة أو بعدها بنحو كلمة يُحتسب عليها.</p>
+      </div>
+      <button type="button" class="btn-secondary" id="reset-settings">استعادة الإعدادات الافتراضية</button>
+    </div>
+
+    <p class="settings-status" id="settings-status"></p>
+    <div class="button-group">
+      <button class="btn-primary" id="create-room-btn" disabled>إنشاء غرفة</button>
+      <span class="loading-note" id="create-room-loading">جارٍ تحميل بيانات القرآن<span class="loading-dots">.</span></span>
+      <button type="button" class="btn-secondary" id="host-back-btn">رجوع</button>
+    </div>
+  </section>
+
+  <!-- ================= Lobby ================= -->
+  <p id="connection-notice" class="connection-notice" role="status" hidden></p>
+  <section id="screen-lobby" class="panel" hidden>
+    <h2>في انتظار اللاعبين</h2>
+    <div class="room-code" id="lobby-room-code">----</div>
+    <p style="text-align:center; color:var(--text-muted); font-size:0.85rem;">شارك هذا الرمز مع اللاعبين الآخرين.</p>
+    <div class="player-roster" id="lobby-roster"></div>
+    <div id="lobby-settings" class="lobby-settings" aria-live="polite"></div>
+    <p class="settings-status" id="lobby-status"></p>
+    <div class="button-group" id="lobby-host-controls" hidden>
+      <button type="button" class="btn-primary" id="start-game-btn" disabled>ابدأ اللعبة</button>
+    </div>
+    <button type="button" class="end-game-link" id="lobby-leave-btn">مغادرة</button>
+  </section>
+
+  <!-- ================= Game screen ================= -->
+  <section id="game-screen" hidden>
+    <div id="top">
+      <div id="clock" role="timer"></div>
+      <div id="chips"></div>
+      <div id="where" hidden></div>
+      <button type="button" class="btn-secondary" id="leave"></button>
+    </div>
+    <div id="count-step" class="step"><p id="count-round"></p><div id="count"></div><p>استعدّ…</p></div>
+    <div id="side-step" class="step" hidden>
+      <p class="round-name" id="side-round"></p>
+      <div class="phrase" lang="ar"><span></span></div>
+      <h2 id="side-question">في أيّ صفحة هي؟</h2>
+      <div class="sides"><button type="button" class="btn-secondary" data-side="0">يسار</button><button type="button" class="btn-secondary" data-side="1">يمين</button></div>
+    </div>
+    <div id="page-step" class="step" hidden>
+      <div class="bar phrase" id="page-phrase" lang="ar"><span></span></div>
+      <div id="area"><div id="page" tabindex="0"></div><div id="note" hidden></div></div>
+      <div id="list" hidden></div>
+      <div class="buttons" id="ask-buttons"><button type="button" class="btn-secondary" id="back"></button><button type="button" class="btn-primary" id="lock">تثبيت</button></div>
+      <div class="buttons" id="sent-buttons" hidden><p id="sent-text" role="status"></p></div>
+      <div class="buttons" id="answer-buttons" hidden></div>
+    </div>
+    <div id="final-step" class="step" hidden>
+      <div id="final-box"><div id="final-title" role="status"></div><p id="final-note"></p><table id="ranking"></table></div>
+      <div class="buttons"><button type="button" class="btn-secondary" id="last-answer">عرض آخر إجابة</button><button type="button" class="btn-secondary" id="change-settings">تغيير الإعدادات</button></div>
+      <div class="buttons" id="final-buttons"></div>
+    </div>
+  </section>
+
+</div>
+
+<script type="module">
+  // Firebase - modular CDN import, no bundler/npm needed. Pinned to the
+  // version the console registered this app with.
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDxvhV0iL8JOeDlQI59-LfY2TBWRNwDDHY",
+    authDomain: "qurantester-4e466.firebaseapp.com",
+    databaseURL: "https://qurantester-4e466-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "qurantester-4e466",
+    storageBucket: "qurantester-4e466.firebasestorage.app",
+    messagingSenderId: "423141219944",
+    appId: "1:423141219944:web:3522d3373e2f169743e5dd"
+  };
+
+  const CDN = "https://www.gstatic.com/firebasejs/12.19.0/";
+  let attempt = null;
+  let failedDownloads = 0;
+
+  async function signIn(){
+    let libs;
+    try{
+      libs = await Promise.all([
+        import(CDN + "firebase-app.js"), import(CDN + "firebase-database.js"), import(CDN + "firebase-auth.js")
+      ]);
+    }catch(err){
+      // Some browsers don't download a failed file again until the page is refreshed.
+      failedDownloads++;
+      const problem = new Error("Could not load Firebase: " + err.message);
+      problem.needsRefresh = failedDownloads > 2;
+      throw problem;
+    }
+    const { initializeApp } = libs[0];
+    const { getDatabase, ref, set, get, update, remove, push, onValue, onChildAdded, serverTimestamp, onDisconnect, runTransaction } = libs[1];
+    const { getAuth, signInAnonymously } = libs[2];
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const userCredential = await signInAnonymously(auth);
+    const db = getDatabase(app);
+    const authUserId = userCredential.user.uid;
+
+    // Exposed for the classic script below - keeps this file's game logic in
+    // the same plain-script style as the rest of the project instead of
+    // converting the whole thing to a module.
+    window.fb = { db, ref, set, get, update, remove, push, onValue, onChildAdded, serverTimestamp, onDisconnect, runTransaction, authUserId };
+    return window.fb;
+  }
+
+  // One attempt at a time; after a failure the next call starts a new one.
+  window.connectFirebase = function(){
+    if(!attempt) attempt = signIn().catch(function(err){ attempt = null; throw err; });
+    return attempt;
+  };
+  window.connectFirebase().catch(function(err){ console.warn("Not connected yet:", err); });
+</script>
+
+<script src="quran-picker.js"></script>
+<script src="mushaf.js"></script>
+<script type="module">
+(function(){
+  "use strict";
+
+  // Far from the green of the answer, on light and dark pages.
+  const PLAYER_COLORS = ['#ef8e2c', '#4aa3e8', '#e667a6', '#a58af0'];
+
+  // ---------- Local identity (persists across reloads on this device) ----------
+  function getOrCreateDeviceId(){
+    let id = null;
+    try{ id = localStorage.getItem('quranTester:onlineDeviceId'); }catch(e){}
+    if(!id){
+      id = 'p' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      try{ localStorage.setItem('quranTester:onlineDeviceId', id); }catch(e){}
+    }
+    return id;
+  }
+  let fb = window.fb || null;
+  let myId = fb && fb.authUserId ? fb.authUserId : null;
+  let myName = "";
+  let roomCode = null;
+  let isHost = false;
+  let myIndex = null;
+
+  let roomMaxPlayers = 2;
+
+  // ---------- DOM refs ----------
+  const statusEl = document.getElementById("status");
+  const screens = {
+    landing: document.getElementById("screen-landing"),
+    join: document.getElementById("screen-join"),
+    hostSetup: document.getElementById("screen-host-setup"),
+    lobby: document.getElementById("screen-lobby"),
+    game: document.getElementById("game-screen")
+  };
+  function showScreen(name){
+    Object.keys(screens).forEach(function(k){ screens[k].hidden = (k !== name); });
+    document.body.classList.toggle("game-active", name === "game");
+  }
+  function setStatus(msg, isError){
+    statusEl.textContent = msg;
+    statusEl.classList.toggle("error", !!isError);
+    statusEl.classList.remove("hidden");
+  }
+  function hideStatus(){ statusEl.classList.add("hidden"); }
+
+  const howToPlayModal = document.getElementById("how-to-play-modal");
+  document.getElementById("how-to-play-btn").addEventListener("click", function(){ howToPlayModal.hidden = false; });
+  document.getElementById("how-to-play-close").addEventListener("click", function(){ howToPlayModal.hidden = true; });
+  howToPlayModal.addEventListener("click", function(e){ if(e.target === howToPlayModal) howToPlayModal.hidden = true; });
+
+  document.getElementById("choose-host").addEventListener("click", function(){ showScreen("hostSetup"); ensureQuranDataLoading(); });
+  document.getElementById("choose-join").addEventListener("click", function(){
+    showScreen("join");
+    // After a dropped game or a refresh, the same code gets you back in.
+    const codeEl = document.getElementById("join-code");
+    if(!codeEl.value) codeEl.value = recall(LAST_ROOM_KEY);
+  });
+  document.getElementById("join-back-btn").addEventListener("click", function(){ showScreen("landing"); });
+  document.getElementById("host-back-btn").addEventListener("click", function(){ showScreen("landing"); });
+
+  // =====================================================================
+  // Qur'an data - only the host ever loads this. Everyone else is sent the
+  // phrase, and after each round where it is.
+  // =====================================================================
+  const LEFT = 0, RIGHT = 1, LINES = 15;
+  const NEAR = 0.1;          // how far from the phrase still counts as on it: about a word, as part of the line
+  const MOST_WORDS = 30;     // hints stop here, so that the phrase stays readable
+  const Files = Mushaf.Files;
+
+  let words = [], keys = [], index = new Map(), metadata = null, lineData = null, places = [];
+  let quranDataLoading = false;
+  let quranDataReady = false;
+
+  function make(tag, className, text){
+    const e = document.createElement(tag);
+    if(className) e.className = className;
+    if(text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function ensureQuranDataLoading(){
+    if(quranDataLoading || quranDataReady) return;
+    quranDataLoading = true;
+    loadQuranData().catch(function(err){
+      console.error(err);
+      setStatus("تعذّر تحميل بيانات القرآن. يُرجى تحديث الصفحة والمحاولة مجددًا.", true);
+      document.getElementById("create-room-loading").textContent = "البيانات غير متوفرة.";
+    });
+  }
+
+  async function getFile(name){
+    const response = await fetch(name);
+    if(!response.ok) throw new Error('Could not fetch ' + name + ' (HTTP ' + response.status + ')');
+    return response;
+  }
+  async function loadQuranData(){
+    QuranPicker.startLoadingAnimation();
+    const lines = getFile('tapthespot-lines.json').then(function(r){ return r.json(); });
+    lines.catch(function(){});      // reported below, once it is awaited
+    words = (await (await getFile('quran_words.csv')).text()).trim().split('\n').map(function(line){
+      const p = line.replace(/\r$/, '').split(',');
+      return { globalWordNumber: Number(p[0]), sura: Number(p[1]), aya: Number(p[2]), wordInAya: Number(p[3]), text: p.slice(4).join(',') };
+    });
+    metadata = await QuranPicker.loadMetadataXML('app_quran_metadata.xml');
+    lineData = await lines;
+    words.forEach(function(w, i){
+      w.basmala = w.aya === 1 && w.wordInAya <= 4 && w.sura !== 1 && w.sura !== 9;
+      w.juz = QuranPicker.findJuz(metadata, w.sura, w.aya);
+      w.page = QuranPicker.findPage(metadata, w.sura, w.aya); // the portion selector's pages: always 1405
+      keys[i] = normalize(w.text);
+      if(!index.has(keys[i])) index.set(keys[i], []);
+      index.get(keys[i]).push(i);
+    });
+    portionSelector.ready(metadata, settingsStore, words);
+    quranDataReady = true;
+    QuranPicker.stopLoadingAnimation();
+    document.getElementById("create-room-btn").disabled = false;
+    document.getElementById("create-room-loading").hidden = true;
+    hideStatus();
+  }
+
+  // ---------- Where each word is, and what a tap is worth (as in tapthespot.html) ----------
+
+  const sameAyah = (a, b) => a.sura === b.sura && a.aya === b.aya;
+
+  // For each word: its page, its line (0 to 14) and its right and left edge, as
+  // parts of the line measured from the right. The basmala before a surah has no
+  // place. tapthespot-lines.json is made from the mushaf folders, which aren't
+  // inside the Android app, so that this works offline.
+  const placesOf = {};
+  function placesIn(folder){
+    if(placesOf[folder]) return placesOf[folder];
+    const data = lineData.prints[folder], joined = new Set(data.joined), step = lineData.alphabet.length - 1;
+    const slots = [];
+    data.pages.forEach((lines, p) => lines.forEach((line, n) => {
+      for(let i = 1; i < line.length; i++) slots.push({ page: p + 1, line: n, right: lineData.alphabet.indexOf(line[i - 1]) / step, left: lineData.alphabet.indexOf(line[i]) / step });
+    }));
+    let at = 0;
+    const out = words.map((w, i) => {
+      if(w.basmala) return null;
+      const slot = slots[at];
+      if(!joined.has(w.globalWordNumber)) at++;                           // else the next word is in the same slot
+      if(!words[i + 1] || !sameAyah(w, words[i + 1])) at++;               // the ayah number
+      return slot;
+    });
+    if(at !== slots.length) throw Error('The line positions do not match the words');
+    return placesOf[folder] = out;
+  }
+
+  const pageOf = p => places[p.start].page;
+  // In an open mushaf, even pages are on the left and odd pages on the right.
+  const sideOf = p => pageOf(p) % 2 === 0 ? LEFT : RIGHT;
+
+  // The phrase's part of each line it is on.
+  function spansOf(p){
+    const spans = [];
+    for(let i = p.start; i <= p.end; i++){
+      const w = places[i], last = spans[spans.length - 1];
+      if(last && last.line === w.line){ last.left = w.left; last.end = i; }
+      else spans.push({ line: w.line, right: w.right, left: w.left, start: i, end: i });
+    }
+    return spans;
+  }
+
+  // What a tap is worth. x is measured from the right, as part of the line.
+  function mark(spans, x, line, correctSide, rules){
+    const off = spans.map(s => line - s.line).sort((a, b) => Math.abs(a) - Math.abs(b))[0];
+    const on = spans.some(s => s.line === line && x >= s.right - NEAR && x <= s.left + NEAR);
+    const away = Math.abs(off), row = on ? 'on' : away === 0 ? 'line' : away <= rules.close ? 'close' : away <= rules.near ? 'near' : 'else';
+    return { off, on, points: rules.points[row][correctSide ? 0 : 1] };
+  }
+
+  // ---------- Phrases ----------
+
+  // Use the same initial-shaddah comparison rule as Minimal Test.
+  const normalize = s => s.length >= 2 && s.charCodeAt(1) === 0x651 ? s[0] + s.slice(2) : s;
+
+  // The smallest phrase from this word that is found only once in the Qur'an.
+  function minimal(start){
+    let candidates = index.get(keys[start]).slice(), length = 1;
+    while(candidates.length > 1){
+      if(start + length >= words.length) return null;
+      const key = words[start + length].text;
+      candidates = candidates.filter(i => words[i + length]?.text === key);
+      length++;
+    }
+    return candidates.length === 1 ? { start, end: start + length - 1 } : null;
+  }
+
+  // Every phrase wholly inside the portion and on one page. Pages 1 and 2 are left
+  // out, and so are phrases with the basmala before a surah in them.
+  function findPhrases(isChosen){
+    const usable = words.map((w, i) => !!places[i] && places[i].page > 2 && isChosen(w.sura, w.aya)), found = [];
+    for(let i = 0; i < words.length; i++){
+      if(!usable[i]) continue;
+      const p = minimal(i);
+      if(!p || !places[p.end] || places[p.start].page !== places[p.end].page) continue;
+      let inside = true;
+      for(let n = p.start; n <= p.end; n++) if(!usable[n]) inside = false;
+      if(inside) found.push(p);
+    }
+    return found;
+  }
+
+  // A phrase that hasn't been asked in this room yet. Left and right are equally
+  // likely for as long as both have phrases left, and phrases sharing words with
+  // one already asked come last. Once all have been asked, they start again.
+  function draw(){
+    let left = hg.pool.filter(p => !hg.used.has(p.start));
+    if(!left.length){ hg.used.clear(); hg.seen.clear(); left = hg.pool; }
+    const wanted = Math.random() < .5 ? LEFT : RIGHT, onSide = left.filter(p => sideOf(p) === wanted);
+    const usable = onSide.length ? onSide : left;
+    const fresh = usable.filter(p => { for(let i = p.start; i <= p.end; i++) if(hg.seen.has(i)) return false; return true; });
+    const from = fresh.length ? fresh : usable, p = from[Math.floor(Math.random() * from.length)];
+    hg.used.add(p.start);
+    for(let i = p.start; i <= p.end; i++) hg.seen.add(i);
+    return p;
+  }
+
+  // What to add to the text before a word: a space, and the marker between two
+  // ayahs as in the other games. It keeps to the line of the word before it.
+  function joinedWord(i){
+    return (hostState.showMarker && !sameAyah(words[i - 1], words[i]) ? '\u00a0\u06DD' : '') + ' ' + words[i].text;
+  }
+  function phraseText(p){
+    let text = words[p.start].text;
+    for(let i = p.start + 1; i <= p.end; i++) text += joinedWord(i);
+    return text;
+  }
+  // The words that will be added before the time runs out.
+  function hintWords(p){
+    if(!hostState.hintEvery) return [];
+    const list = [], count = Math.ceil(hostState.seconds / hostState.hintEvery) - 1;
+    for(let i = p.end + 1; list.length < count && i < words.length && i - p.start < MOST_WORDS; i++) list.push(joinedWord(i));
+    return list;
+  }
+
+  // =====================================================================
+  // Settings
+  // =====================================================================
+
+  const portionSelector = QuranPicker.wirePortionSelector({ lang: 'ar', portionTypeName: 'portion-type' });
+
+  function openMoreSettings(open){document.getElementById("more-settings").hidden = !open; document.getElementById("more-settings-toggle").setAttribute("aria-expanded", open ? "true" : "false");}
+  document.getElementById("more-settings-toggle").addEventListener("click", function(){ openMoreSettings(document.getElementById("more-settings").hidden); });
+  document.querySelectorAll("#player-count-toggle .segment-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll("#player-count-toggle .segment-btn").forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+    });
+  });
+  function getMaxPlayers(){ return Number(document.querySelector("#player-count-toggle .segment-btn.active").dataset.players); }
+
+  // The points for each place, for the correct side and the wrong side.
+  const ROWS = ['on', 'line', 'close', 'near', 'else'];
+  const DEFAULT_POINTS = { on: [4, 3], line: [3, 2], close: [2, 1], near: [1, 0], else: [0, 0] };
+  const HEADINGS = ['موضع الضغط', 'الصفحة الصحيحة', 'الصفحة الخاطئة'];
+  const linesOf = n => n === 1 ? 'سطر واحد' : n === 2 ? 'سطرين' : n + (n <= 10 ? ' أسطر' : ' سطرًا');
+  function rowNames(close, near){
+    const lines = (a, b) => 'على بُعد ' + (a === b ? linesOf(a) : b === a + 1 ? (a === 1 ? 'سطر' : a === 2 ? 'سطرين' : a) + ' أو ' + linesOf(b) : 'من ' + a + ' إلى ' + linesOf(b));
+    return { on: 'على العبارة', line: 'السطر الصحيح، لكن في موضع آخر منه', close: lines(1, close), near: lines(close + 1, near), else: 'أي موضع آخر' };
+  }
+  function fillTable(table, names, cell){
+    const head = make('thead'), body = make('tbody'), top = make('tr');
+    top.append(...HEADINGS.map(h => make('th', '', h)));
+    head.append(top);
+    ROWS.forEach(row => {
+      const tr = make('tr'), name = make('th', '', names[row]);
+      name.dataset.row = row;
+      tr.append(name, ...[0, 1].map(i => { const td = make('td'); td.append(cell(row, i)); return td; }));
+      body.append(tr);
+    });
+    table.replaceChildren(head, body);
+  }
+
+  const field = function(id){ return document.getElementById(id); };
+  const pointBoxes = ROWS.flatMap(row => [0, 1].map(i => 'points-' + row + '-' + i));
+  const numberBoxes = ['rounds', 'seconds', 'ready-wait', 'hint-every', 'close', 'near'];
+  const usualNames = rowNames(1, 3);
+  fillTable(field('help-table'), usualNames, (row, i) => String(DEFAULT_POINTS[row][i]));
+  fillTable(field('points-table'), usualNames, (row, i) => Object.assign(make('input'), { type: 'number', id: 'points-' + row + '-' + i, min: 0, max: 10, step: 1, required: true, value: DEFAULT_POINTS[row][i] }));
+  const DEFAULTS = {};
+  numberBoxes.concat(pointBoxes).forEach(function(id){ DEFAULTS[id] = field(id).value; });
+
+  // Keeps the names in the table and the messages up to date while typing.
+  function settingsChanged(){
+    const close = Number(field('close').value), near = Number(field('near').value), hints = field('hints').checked;
+    field('close-unit').textContent = '';
+    field('near').setCustomValidity(near <= close && field('near').value !== '' ? 'يجب أن تكون مسافة «قريب» أكبر من مسافة «قريب جدًا».' : '');
+    field('hint-row').hidden = !hints;
+    field('hint-every').setCustomValidity(hints && Number(field('hint-every').value) >= Number(field('seconds').value) ? 'يجب أن تكون أقل من مدة كل جولة.' : '');
+    if(Number.isInteger(close) && Number.isInteger(near) && close >= 1 && near > close){
+      const names = rowNames(close, near);
+      document.querySelectorAll('#points-table [data-row]').forEach(function(e){ e.textContent = names[e.dataset.row]; });
+      ROWS.forEach(row => [0, 1].forEach(i => field('points-' + row + '-' + i).setAttribute('aria-label', names[row] + ', ' + HEADINGS[i + 1].toLowerCase())));
+    }
+  }
+  field('more-settings').addEventListener('input', settingsChanged);
+  field('reset-settings').addEventListener('click', function(){
+    Object.keys(DEFAULTS).forEach(function(id){ field(id).value = DEFAULTS[id]; });
+    field('show-ayah-marker').checked = true;
+    field('hints').checked = false;
+    settingsChanged();
+  });
+  // Reads More settings, or shows which box needs changing.
+  function readSettings(){
+    settingsChanged();
+    const hints = field('hints').checked;
+    const wrong = numberBoxes.concat(pointBoxes).filter(function(id){ return id !== 'hint-every' || hints; }).map(field).find(function(e){ return !e.checkValidity(); });
+    if(wrong){ openMoreSettings(true); wrong.reportValidity(); return null; }
+    const points = {}, value = function(id){ return Number(field(id).value); };
+    ROWS.forEach(row => { points[row] = [0, 1].map(i => value('points-' + row + '-' + i)); });
+    if(!ROWS.some(row => points[row].some(n => n > 0))){ openMoreSettings(true); setSettingsStatus('امنح نقاطًا لموضع واحد على الأقل في جدول النقاط.', true); return null; }
+    return { points: points, close: value('close'), near: value('near'), rounds: value('rounds'), seconds: value('seconds'), readyWait: value('ready-wait'), hintEvery: hints ? value('hint-every') : 0, showMarker: field('show-ayah-marker').checked };
+  }
+
+  // On a first visit, the mushaf in use in the planner is chosen.
+  if(Files.print()) field('mushaf-' + Files.print().id).checked = true;
+  // Remembers the settings of the last room, and the names, for the next visit.
+  const settingsStore = QuranPicker.createSettingsStore('quranTester:tapthespot-online-ar', QuranPicker.PORTION_FIELDS.concat([
+    { key: 'hostName', type: 'text', id: 'host-name' },
+    { key: 'mushaf', type: 'radioGroup', name: 'mushaf' },
+    { key: 'playerCount', type: 'segment', id: 'player-count-toggle', attr: 'players' },
+    { key: 'showAyahMarker', type: 'checkbox', id: 'show-ayah-marker' },
+    { key: 'hints', type: 'checkbox', id: 'hints' }
+  ], numberBoxes.concat(pointBoxes).map(function(id){ return { key: id, type: 'text', id: id }; })));
+  const joinStore = QuranPicker.createSettingsStore('quranTester:tapthespot-online-ar-join', [{ key: 'name', type: 'text', id: 'join-name' }]);
+  settingsStore.restore();
+  joinStore.restore();
+  settingsChanged();
+
+  function setSettingsStatus(msg, isError){
+    const el = document.getElementById("settings-status");
+    el.textContent = msg;
+    el.classList.toggle("error", !!isError);
+  }
+
+  function escapeHTML(s){
+    const div = document.createElement("div");
+    div.textContent = s;
+    return div.innerHTML;
+  }
+
+  // =====================================================================
+  // Connection, leaving and coming back (as in the other online games)
+  //
+  // A dropped connection never removes a player. The server marks their
+  // entry in the room with an "offline" time instead, and their own device
+  // clears it as soon as it is back, so they keep their place and score.
+  // =====================================================================
+
+  const GAME_TYPE = 'tapthespot';
+  const HOST_GONE_MS = 60000;      // how long guests wait for a dropped host
+  const LAST_ROOM_KEY = 'quranTester:' + GAME_TYPE + '-online:room';
+  const HOSTED_ROOM_KEY = 'quranTester:' + GAME_TYPE + '-online:hosted';
+
+  let connected = false;
+  let connectionWatched = false;
+  let connectionWaiters = [];
+  let serverTimeOffset = 0;
+  let roomPlayers = {};
+  let roomListeners = [];
+  let hostUid = null;
+  let hostGoneTimerId = null;
+
+  function remember(key, value){
+    try{ if(value) localStorage.setItem(key, value); else localStorage.removeItem(key); }catch(e){}
+  }
+  function recall(key){
+    try{ return localStorage.getItem(key) || ""; }catch(e){ return ""; }
+  }
+  function withTimeout(promise, ms){
+    return new Promise(function(resolve, reject){
+      const id = setTimeout(function(){ reject(new Error("Timed out")); }, ms);
+      promise.then(function(v){ clearTimeout(id); resolve(v); }, function(e){ clearTimeout(id); reject(e); });
+    });
+  }
+  function isDenied(err){
+    return /permission.?denied/i.test(((err && err.code) || "") + " " + ((err && err.message) || ""));
+  }
+  function connectionErrorText(err){
+    return err && err.needsRefresh ? "تعذّر الاتصال. تحقق من الإنترنت ثم حدّث الصفحة." : "تعذّر الاتصال. تحقق من الإنترنت ثم حاول مجددًا.";
+  }
+
+  // Signs in, then waits for a live connection. Can be called again after a
+  // failure: every attempt really tries again.
+  async function ensureFirebaseReady(){
+    if(!fb) fb = await withTimeout(window.connectFirebase(), 20000);
+    if(!myId) myId = fb.authUserId || getOrCreateDeviceId();
+    if(!connectionWatched){
+      connectionWatched = true;
+      fb.onValue(fb.ref(fb.db, '.info/serverTimeOffset'), function(snap){ serverTimeOffset = snap.val() || 0; });
+      fb.onValue(fb.ref(fb.db, '.info/connected'), function(snap){
+        connected = snap.val() === true;
+        if(connected){
+          syncClock();
+          connectionWaiters.forEach(function(resolve){ resolve(); });
+          connectionWaiters = [];
+          announcePresence();
+          watchForMissingHost();
+        }
+        updateConnectionNotice();
+      });
+    }
+    if(!connected) await withTimeout(new Promise(function(resolve){ connectionWaiters.push(resolve); }), 10000);
+    return fb;
+  }
+
+  function roomRef(path){ return fb.ref(fb.db, 'rooms/' + roomCode + (path || '')); }
+
+  // Tells the room this device is here, and asks the server to mark it as
+  // offline if the connection drops.
+  function announcePresence(){
+    if(!roomCode) return Promise.resolve();
+    const mark = roomRef('/players/' + myId + '/offline');
+    return fb.onDisconnect(mark).set(fb.serverTimestamp()).then(function(){
+      return fb.set(mark, null);
+    }).catch(function(err){ console.error("Could not update presence:", err); });
+  }
+
+  function listenToRoom(path, handler){
+    const code = roomCode;
+    roomListeners.push(fb.onValue(roomRef(path), function(snap){
+      if(roomCode === code) handler(snap);
+    }, function(err){
+      if(roomCode !== code) return;
+      if(isDenied(err)) roomLost(); else console.error("Room listener failed:", err);
+    }));
+  }
+
+  function forgetRoom(){
+    roomListeners.forEach(function(stop){ stop(); });
+    roomListeners = [];
+    if(hostGoneTimerId){ clearTimeout(hostGoneTimerId); hostGoneTimerId = null; }
+    if(hg){ stopAllTimers(); hg = null; }
+    roomCode = null; isHost = false; myIndex = null; latestState = null;
+    roomPlayers = {}; hostUid = null; turn = null;
+    remember(LAST_ROOM_KEY, "");
+    updateConnectionNotice();
+  }
+
+  // Leaving on purpose: the host closes the room for everyone, anyone else
+  // only gives up their own place.
+  function leaveRoom(){
+    if(!roomCode) return;
+    const target = isHost ? roomRef() : roomRef('/players/' + myId);
+    if(isHost) remember(HOSTED_ROOM_KEY, "");
+    forgetRoom();
+    fb.remove(target).catch(function(err){ console.error("Failed to leave the room:", err); });
+  }
+
+  function backToLanding(message){
+    forgetRoom();
+    showScreen("landing");
+    if(message) setStatus(message, false); else hideStatus();
+  }
+
+  // A room that closes while an answer is on screen: a guest keeps that
+  // screen until they leave it themselves.
+  function keepLastAnswer(message){
+    if(isHost || screens.game.hidden || !latestState || !roundEnded(latestState)) return false;
+    const state = Object.assign({}, latestState, { closed: message }), index = myIndex;
+    forgetRoom();
+    latestState = state; myIndex = index;
+    renderGameScreen(state);
+    return true;
+  }
+
+  // The room can't be read any more: either it is gone, or the game started
+  // while this device was away.
+  function roomLost(){
+    const code = roomCode;
+    if(keepLastAnswer("أنهى المضيف اللعبة.")) return;
+    backToLanding("أنهى المضيف اللعبة.");
+    fb.get(fb.ref(fb.db, 'rooms/' + code)).catch(function(err){
+      if(!roomCode && isDenied(err)) setStatus("بدأت هذه اللعبة بالفعل.", false);
+    });
+  }
+
+  function hostIsOffline(){
+    const host = roomPlayers[hostUid];
+    return !isHost && !!hostUid && (!host || !!host.offline);
+  }
+
+  // Guests only: once a game is on, a host who stays away ends it. In the
+  // lobby everyone can simply wait or leave.
+  function watchForMissingHost(){
+    const waiting = !!roomCode && connected && hostIsOffline() && !screens.game.hidden;
+    if(!waiting){
+      if(hostGoneTimerId){ clearTimeout(hostGoneTimerId); hostGoneTimerId = null; }
+      return;
+    }
+    if(hostGoneTimerId) return;
+    const since = (roomPlayers[hostUid] && roomPlayers[hostUid].offline) || 0;
+    const away = since ? Date.now() + serverTimeOffset - since : 0;
+    hostGoneTimerId = setTimeout(function(){
+      hostGoneTimerId = null;
+      if(!roomCode || !connected || !hostIsOffline()) return;
+      const me = roomRef('/players/' + myId);
+      if(keepLastAnswer("غادر المضيف، فانتهت اللعبة.")){ fb.remove(me).catch(function(err){ console.error("Failed to leave the room:", err); }); return; }
+      leaveRoom();
+      backToLanding("غادر المضيف، فانتهت اللعبة.");
+    }, Math.max(1000, Math.min(HOST_GONE_MS, HOST_GONE_MS - away)));
+  }
+
+  function updateConnectionNotice(){
+    const el = document.getElementById("connection-notice");
+    const text = !roomCode ? "" : !connected ? "انقطع اتصالك. جارٍ إعادة الاتصال…" : hostIsOffline() ? "انقطع اتصال المضيف. بانتظار عودته…" : "";
+    el.textContent = text;
+    el.hidden = !text;
+  }
+
+  function seatOrder(players){
+    return Object.keys(players).sort(function(a, b){
+      return (players[a].joinedAt || 0) - (players[b].joinedAt || 0) || (a < b ? -1 : 1);
+    });
+  }
+  // Someone who has been offline for a while doesn't hold a seat in the lobby.
+  function seatGivenUp(player){
+    return !!player.offline && Date.now() + serverTimeOffset - player.offline > HOST_GONE_MS;
+  }
+
+  // Host only. Two people can take the last seat at the same moment, so the
+  // host's device decides: the first to join stay.
+  function keepRoomToLimit(){
+    const ids = seatOrder(roomPlayers).filter(function(id){ return id !== myId; });
+    const extra = ids.length + 1 - hostState.maxPlayers;
+    if(extra <= 0) return;
+    const gone = ids.filter(function(id){ return seatGivenUp(roomPlayers[id]); });
+    const others = ids.filter(function(id){ return gone.indexOf(id) === -1; }).reverse();
+    gone.concat(others).slice(0, extra).forEach(function(id){ fb.remove(roomRef('/players/' + id)); });
+  }
+
+  function playersChanged(players){
+    roomPlayers = players;
+    const mine = players[myId];
+    if(!mine){
+      if(!isHost && Object.keys(players).length){
+        const full = Object.keys(players).length >= roomMaxPlayers;
+        backToLanding(!screens.game.hidden ? "بدأت هذه اللعبة بالفعل." : full ? "الغرفة ممتلئة." : "لم تعد في هذه الغرفة. يمكنك الانضمام مجددًا بالرمز نفسه.");
+      }
+      return; // an empty list means the room is gone, which the status listener handles
+    }
+    // An old connection can be declared dead after the new one is already up.
+    if(mine.offline && connected) fb.set(roomRef('/players/' + myId + '/offline'), null);
+    if(typeof mine.index === "number" && mine.index !== myIndex){
+      myIndex = mine.index;
+      if(latestState && !screens.game.hidden) renderGameScreen(latestState);
+    }
+    if(screens.game.hidden){
+      if(isHost && !hg) keepRoomToLimit();
+      renderLobbyRoster(roomPlayers); // may just have changed
+    }
+    if(isHost && hg && hg.started) followPlayers();
+    watchForMissingHost();
+    updateConnectionNotice();
+  }
+
+  // Closing or reloading the page. A guest in the middle of a game keeps
+  // their place and can come back with the same code.
+  window.addEventListener("pagehide", function(){
+    if(!roomCode || (!isHost && !screens.game.hidden)) return;
+    const code = roomCode, wasHost = isHost;
+    leaveRoom();
+    // The page may close before that gets through. If so, guests are told
+    // once the host has been gone for a minute, and the leftover room is
+    // deleted when this device next creates one.
+    remember(wasHost ? HOSTED_ROOM_KEY : LAST_ROOM_KEY, code);
+    showScreen("landing");
+  });
+
+  // ---------- Safety: whatever arrives from the room is shown as plain text ----------
+  const PHASES = ["playing", "roundOver", "gameOver"];
+  function cleanState(raw){
+    if(!raw || !raw.players || PHASES.indexOf(raw.phase) === -1) return null;
+    const num = function(v){ return Number(v) || 0; }, list = function(v){ return Object.values(v || {}); };
+    const print = Files.PRINTS.find(function(p){ return p.id === raw.mushaf; });
+    if(!print) return null;
+    const r = raw.result, h = raw.hints;
+    const state = {
+      phase: raw.phase, round: num(raw.round), question: num(raw.question), rounds: num(raw.rounds), seconds: num(raw.seconds), most: num(raw.most),
+      showAt: num(raw.showAt), print: print, text: String(raw.text || ""), canPlayAgain: !!raw.canPlayAgain,
+      hints: h && num(h.every) > 0 ? { every: num(h.every), words: list(h.words).slice(0, MOST_WORDS).map(String) } : null,
+      players: list(raw.players).slice(0, 4).map(function(p, i){
+        return { id: i, name: String(p.name), score: num(p.score), tenths: num(p.tenths), offline: !!p.offline, left: !!p.left, ready: !!p.ready, locked: !!p.locked };
+      }),
+      result: null
+    };
+    if(r && num(r.page) >= 1 && num(r.page) <= 604) state.result = {
+      page: num(r.page), names: list(r.names).slice(0, 2).map(String), ref: String(r.ref),
+      spans: list(r.spans).slice(0, LINES).map(function(s){ return { line: num(s.line), right: num(s.right), left: num(s.left), text: String(s.text) }; }),
+      answers: state.players.map(function(p, i){
+        const a = (r.answers || {})[i];
+        if(!a) return null;
+        return { none: !!a.none, side: num(a.side), line: num(a.line), x: num(a.x), off: num(a.off), on: !!a.on, points: num(a.points), tenths: num(a.tenths) };
+      })
+    };
+    return state.phase !== "playing" && !state.result ? null : state;
+  }
+
+  // =====================================================================
+  // HOST: room creation
+  // =====================================================================
+
+  document.getElementById("create-room-btn").addEventListener("click", createRoom);
+
+  function makeRoomCode(){
+    const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // no I/O to avoid confusion
+    let code = "";
+    for(let i = 0; i < 4; i++) code += letters[Math.floor(Math.random() * letters.length)];
+    return code;
+  }
+
+  let creatingRoom = false;
+  async function createRoom(){
+    if(creatingRoom) return;
+    creatingRoom = true;
+    try{ await openNewRoom(); }finally{ creatingRoom = false; }
+  }
+
+  async function openNewRoom(){
+    setSettingsStatus("جارٍ الاتصال…", false);
+    try{
+      await ensureFirebaseReady();
+    }catch(err){
+      console.error("Firebase sign-in failed:", err);
+      setSettingsStatus(connectionErrorText(err), true);
+      return;
+    }
+    setSettingsStatus("", false);
+
+    const chosen = readSettings();
+    if(!chosen) return;
+    const portionProblem = portionSelector.problem();
+    if(portionProblem){ setSettingsStatus(portionProblem, true); return; }
+    if(!quranDataReady){ setSettingsStatus("لا تزال بيانات القرآن قيد التحميل؛ حاول بعد قليل.", true); return; }
+
+    const hostName = (document.getElementById("host-name").value || "").trim() || "المضيف";
+    const maxPlayers = getMaxPlayers();
+    const print = Files.PRINTS.find(function(p){ return p.id === document.querySelector('input[name="mushaf"]:checked').value; });
+    places = placesIn(print.folder);
+    const pool = findPhrases(portionSelector.chosen());
+    if(!pool.length){ setSettingsStatus("لا توجد في هذا الجزء عبارات يمكن السؤال عنها. اختر جزءًا أكبر. الصفحتان 1 و2 غير مستخدمتين.", true); return; }
+    if(pool.length < chosen.rounds){ setSettingsStatus("عبارات هذا الجزء لا تكفي إلا " + (pool.length === 1 ? "لجولة واحدة" : pool.length === 2 ? "لجولتين" : "لـ" + pool.length + (pool.length <= 10 ? " جولات" : " جولة")) + ". اختر جزءًا أكبر، أو قلّل عدد الجولات في الإعدادات الإضافية.", true); return; }
+    hostState = Object.assign(chosen, { print: print, pool: pool, maxPlayers: maxPlayers });
+    const publicSettings = {
+      portion: portionSelector.describe(), mushaf: print.id, maxPlayers: maxPlayers, rounds: chosen.rounds, seconds: chosen.seconds, readyWait: chosen.readyWait,
+      hintEvery: chosen.hintEvery, showMarker: chosen.showMarker, close: chosen.close, near: chosen.near,
+      points: ROWS.map(function(row){ return chosen.points[row].join(","); }).join(";")
+    };
+
+    settingsStore.save();
+    setSettingsStatus("جارٍ الاتصال…", false);
+
+    const leftover = recall(HOSTED_ROOM_KEY);
+    if(leftover){ fb.remove(fb.ref(fb.db, 'rooms/' + leftover)).catch(function(){}); remember(HOSTED_ROOM_KEY, ""); }
+
+    // A code that is already taken is refused, so try another one.
+    let newCode = null, problem = null;
+    for(let attempt = 0; attempt < 5 && !newCode; attempt++){
+      const code = makeRoomCode();
+      const newRoom = fb.ref(fb.db, 'rooms/' + code);
+      try{
+        await withTimeout(fb.set(newRoom, {
+          status: 'lobby',
+          gameType: GAME_TYPE,
+          hostId: myId,
+          maxPlayers: maxPlayers,
+          settings: publicSettings,
+          createdAt: fb.serverTimestamp(),
+          players: {
+            [myId]: { name: hostName, joinedAt: fb.serverTimestamp() }
+          }
+        }), 15000);
+        newCode = code;
+      }catch(err){
+        problem = err;
+        if(!isDenied(err)){ fb.remove(newRoom).catch(function(){}); break; }
+      }
+    }
+    if(!newCode){
+      console.error("Room creation failed:", problem);
+      setSettingsStatus(isDenied(problem) ? "تعذّر إنشاء الغرفة. حاول مجددًا." : connectionErrorText(problem), true);
+      return;
+    }
+    setSettingsStatus("", false);
+
+    myName = hostName;
+    isHost = true;
+    myIndex = 0;
+    roomCode = newCode;
+    hostUid = myId;
+    roomMaxPlayers = maxPlayers;
+    remember(HOSTED_ROOM_KEY, newCode);
+    await announcePresence();
+    if(roomCode !== newCode) return;
+    syncClock();
+
+    enterLobby();
+  }
+
+  // =====================================================================
+  // GUEST: joining
+  // =====================================================================
+
+  document.getElementById("join-submit-btn").addEventListener("click", joinRoom);
+
+  let joining = false;
+  async function joinRoom(){
+    if(joining) return;
+    joining = true;
+    try{ await tryToJoin(); }finally{ joining = false; }
+  }
+
+  // The N of "Player N", or 0. Both languages count, because English and Arabic
+  // pages can share a room.
+  function playerNumber(name){
+    const match = /^(?:Player|اللاعب) (\d+)$/i.exec(String(name).trim());
+    return match ? Number(match[1]) : 0;
+  }
+  // A guest who leaves the name empty is "Player N": the host is player 1, and
+  // each guest gets the lowest number that nobody in the room has.
+  function freePlayerName(room){
+    const others = seatOrder(room.players || {}).filter(function(id){ return id !== myId; });
+    // The host's device removes these to make space (see keepRoomToLimit).
+    const making = others.filter(function(id){ return id !== room.hostId && seatGivenUp(room.players[id]); }).slice(0, Math.max(0, others.length + 1 - room.maxPlayers));
+    const used = others.filter(function(id){ return making.indexOf(id) === -1; }).map(function(id){
+      return playerNumber(room.players[id].name);
+    });
+    let n = 2;
+    while(used.indexOf(n) !== -1) n++;
+    return "اللاعب " + n;
+  }
+
+  // Two guests without a name can join at the same moment and get the same
+  // number. The one who joined later takes the next free number.
+  async function settlePlayerName(code, name){
+    try{
+      for(let attempt = 0; attempt < 4; attempt++){
+        const room = (await withTimeout(fb.get(fb.ref(fb.db, 'rooms/' + code)), 15000)).val();
+        if(!room || !room.players || !room.players[myId]) return name;
+        const order = seatOrder(room.players);
+        const clash = order.slice(0, order.indexOf(myId)).some(function(id){
+          return playerNumber(room.players[id].name) === playerNumber(name);
+        });
+        if(!clash) return name;
+        const next = freePlayerName(room);
+        await withTimeout(fb.set(fb.ref(fb.db, 'rooms/' + code + '/players/' + myId + '/name'), next), 15000);
+        name = next;
+      }
+    }catch(err){ console.error("Could not check the player name:", err); }
+    return name;
+  }
+
+  async function tryToJoin(){
+    const code = document.getElementById("join-code").value.trim().toUpperCase();
+    const typedName = (document.getElementById("join-name").value || "").trim();
+    const statusEl2 = document.getElementById("join-status");
+    const refuse = function(msg){ statusEl2.textContent = msg; statusEl2.classList.add("error"); };
+    const refuseCode = function(msg){ refuse(msg); const box = document.getElementById("join-code"); box.focus(); box.select(); };
+    statusEl2.textContent = ""; statusEl2.classList.remove("error");
+
+    if(code.length !== 4){ refuseCode("أدخل رمز الغرفة المكوّن من أربعة أحرف."); return; }
+    joinStore.save();
+    statusEl2.textContent = "جارٍ الاتصال…";
+    let room;
+    try{
+      await ensureFirebaseReady();
+      const roomSnap = await withTimeout(fb.get(fb.ref(fb.db, 'rooms/' + code)), 15000);
+      room = roomSnap.val();
+    }catch(err){
+      console.error("Joining failed:", err);
+      // Only its own players can read a room once the game is on.
+      refuse(isDenied(err) ? "بدأت هذه اللعبة بالفعل." : connectionErrorText(err));
+      return;
+    }
+    if(!room){ refuseCode("لم يُعثر على غرفة بهذا الرمز."); return; }
+    if(room.gameType !== GAME_TYPE){ refuseCode("هذا الرمز خاص بلعبة أخرى."); return; }
+    if(room.hostId === myId){ refuse("أُنشئت هذه الغرفة على هذا الجهاز، لذا يجب الانضمام إليها من جهاز آخر."); return; }
+
+    const players = room.players || {};
+    const mine = players[myId];
+    // Someone who is already in the game is let back in.
+    if(room.status !== 'lobby' && !mine){ refuse("بدأت هذه اللعبة بالفعل."); return; }
+    let name = typedName || (mine && mine.name) || freePlayerName(room);
+    if(room.status === 'lobby'){
+      const taken = Object.keys(players).filter(function(id){ return id !== myId && !seatGivenUp(players[id]); }).length;
+      if(taken >= room.maxPlayers){ refuse("الغرفة ممتلئة."); return; }
+      const mySeat = fb.ref(fb.db, 'rooms/' + code + '/players/' + myId);
+      try{
+        await withTimeout(fb.set(mySeat, { name: name, joinedAt: (mine && mine.joinedAt) || fb.serverTimestamp() }), 15000);
+      }catch(err){
+        console.error("Joining failed:", err);
+        if(!isDenied(err)) fb.remove(mySeat).catch(function(){});
+        refuse(isDenied(err) ? "بدأت هذه اللعبة بالفعل." : connectionErrorText(err));
+        return;
+      }
+      if(!typedName && !mine) name = await settlePlayerName(code, name);
+    }
+    statusEl2.textContent = "";
+
+    myName = name;
+    isHost = false;
+    roomCode = code;
+    hostUid = room.hostId;
+    roomMaxPlayers = room.maxPlayers;
+    remember(LAST_ROOM_KEY, code);
+    await announcePresence();
+    if(roomCode !== code) return;
+    syncClock();
+
+    enterLobby();
+  }
+
+  // =====================================================================
+  // Lobby (shared by host and guests)
+  // =====================================================================
+
+  function enterLobby(){
+    hideStatus();
+    showScreen("lobby");
+    document.getElementById("lobby-room-code").textContent = roomCode;
+    document.getElementById("lobby-host-controls").hidden = !isHost;
+    document.getElementById("start-game-btn").disabled = true;
+
+    listenToRoom('/settings', function(snap){ renderLobbySettings(snap.val()); });
+    listenToRoom('/players', function(snap){ playersChanged(snap.val() || {}); });
+    listenToRoom('/status', function(snap){
+      if(snap.val() === 'playing' && screens.game.hidden) enterGame();
+      else if(!snap.exists() || snap.val() === 'ended') roomLost();
+    });
+  }
+  document.getElementById("start-game-btn").addEventListener("click", startGameAsHost);
+
+  function renderLobbySettings(settings){
+    const el = document.getElementById("lobby-settings");
+    if(!settings){ el.textContent = "بانتظار إعدادات الغرفة…"; return; }
+    const row = function(label, value){ return '<p><strong>' + label + ':</strong> ' + escapeHTML(String(value)) + '</p>'; };
+    const print = Files.PRINTS.find(function(p){ return p.id === settings.mushaf; });
+    el.innerHTML = '<h3>إعداد اللعبة</h3>' + row("الجزء المختار", settings.portion) + row("المصحف", print ? print.ar.name : settings.mushaf) +
+      row("عدد اللاعبين", settings.maxPlayers) + row("عدد الجولات", settings.rounds) + row("مدة كل جولة (بالثواني)", settings.seconds) +
+      row("يمكن للمضيف المتابعة دون انتظار بعد (بالثواني)", settings.readyWait) +
+      row("إظهار علامة نهاية الآية", settings.showMarker ? "نعم" : "لا") +
+      row("الكلمات التالية تلميحًا", settings.hintEvery ? "كلمة كل " + settings.hintEvery + " ث" : "لا") + '<table class="points-table"></table>';
+    const points = String(settings.points).split(";").map(function(p){ return p.split(","); });
+    fillTable(el.querySelector("table"), rowNames(Number(settings.close), Number(settings.near)), function(name, i){ return (points[ROWS.indexOf(name)] || [])[i] || "0"; });
+    // Fetched now, so that the first answer can appear at once.
+    if(print) getPrintReady(print);
+  }
+
+  function renderLobbyRoster(players){
+    const ids = seatOrder(players);
+    const ready = ids.filter(function(id){ return !players[id].offline; }).length;
+    const roster = document.getElementById("lobby-roster");
+    roster.innerHTML = ids.map(function(id, idx){
+      return '<div class="player-row"><span class="dot" style="background:' + PLAYER_COLORS[idx % 4] + '"></span>' +
+        escapeHTML(players[id].name) + (id === myId ? '<span class="you-tag">أنت</span>' : players[id].offline ? '<span class="you-tag">غير متصل</span>' : '') + '</div>';
+    }).join('');
+    if(isHost){
+      document.getElementById("start-game-btn").disabled = ready < 2;
+      document.getElementById("lobby-status").textContent = ready < 2 ? "يلزم لاعبان على الأقل لبدء اللعبة." : "";
+    }else{
+      document.getElementById("lobby-status").textContent = "بانتظار المضيف ليبدأ اللعبة…";
+    }
+  }
+
+  document.getElementById("lobby-leave-btn").addEventListener("click", function(){
+    leaveRoom();
+    showScreen("landing");
+  });
+
+  // =====================================================================
+  // One clock for all players
+  //
+  // The phrase is sent during the countdown and shown at a set moment, so
+  // slower internet doesn't mean seeing it later. That needs all the devices
+  // to agree on the time. Each one asks the server for the time and allows
+  // for how long the answer took, keeping the quickest of a few tries.
+  // =====================================================================
+  let clockOffset = null;
+  let syncingClock = false;
+  function serverNow(){ return Date.now() + (clockOffset === null ? serverTimeOffset : clockOffset); }
+  async function syncClock(){
+    if(syncingClock || !roomCode || !connected) return;
+    syncingClock = true;
+    const code = roomCode;
+    let best = null;
+    try{
+      for(let i = 0; i < 5 && roomCode === code && connected; i++){
+        const spot = roomRef('/players/' + myId + '/clock');
+        const sent = Date.now();
+        await fb.set(spot, fb.serverTimestamp());
+        const took = Date.now() - sent;
+        const time = (await fb.get(spot)).val();
+        if(typeof time === "number" && took >= 0 && (!best || took < best.took)) best = { took: took, offset: time - sent - took / 2 };
+      }
+    }catch(err){ /* no longer in the room: nothing to set */ }
+    syncingClock = false;
+    if(best && best.took < 3000 && roomCode === code && !(latestState && latestState.phase === "playing")) clockOffset = best.offset;
+  }
+
+  // =====================================================================
+  // HOST: runs the game and sends its state to the room. Only ever runs on
+  // the host's device.
+  //
+  // A round isn't a race to the server. Each device times its own player,
+  // from when the phrase appears on its screen, and sends the tap with that
+  // time. Points come first; the time only decides between equal points.
+  // =====================================================================
+
+  const COUNTDOWN_MS = 3000;
+  const LATE_MS = 5000; // how long after the time a slow connection's answer is still waited for
+
+  let hostState = null; // settings captured at room-creation time
+  let hg = null;        // the live host-side game object
+
+  async function startGameAsHost(){
+    if(!isHost || hg) return;
+    // Whoever is offline right now is left out, so nobody waits for them.
+    const ids = seatOrder(roomPlayers).filter(function(id){ return id === myId || !roomPlayers[id].offline; }).slice(0, hostState.maxPlayers);
+    if(ids.length < 2) return;
+    const players = roomPlayers;
+    const updates = { status: 'playing' };
+    Object.keys(players).forEach(function(id){
+      const seat = ids.indexOf(id);
+      if(seat === -1) updates['players/' + id] = null;
+      else updates['players/' + id + '/index'] = seat;
+    });
+    hg = {
+      players: ids.map(function(id, idx){ return { id: idx, uid: id, name: players[id].name, score: 0, tenths: 0, offline: false, left: false, ready: false, lock: null, expected: true }; }),
+      pool: hostState.pool, used: new Set(), seen: new Set(),
+      phase: "playing", round: 0, question: 0, phrase: null, showAt: 0, endsAt: 0, graceUntil: 0,
+      result: null, judgeTimerId: null, readyRemaining: 0, readyTimerId: null, started: false
+    };
+    const game = hg;
+    try{
+      await withTimeout(fb.update(roomRef(), updates), 15000);
+    }catch(err){
+      console.error("Could not start the game:", err);
+      if(hg === game){ hg = null; document.getElementById("lobby-status").textContent = "تعذّر بدء اللعبة. تحقق من الإنترنت ثم حاول مجددًا."; }
+      return;
+    }
+    if(hg !== game) return;
+    hg.started = true;
+    listenForIntents();
+    startRound();
+    followPlayers();
+  }
+
+  function stopAllTimers(){
+    clearInterval(hg.judgeTimerId); hg.judgeTimerId = null;
+    clearInterval(hg.readyTimerId); hg.readyTimerId = null;
+  }
+  function canPlayAgain(){ return hg.players.filter(function(p){ return !p.left; }).length > 1; }
+
+  // A dropped player keeps their place and score. If everyone else leaves, the game ends.
+  function followPlayers(){
+    let changed = false;
+    hg.players.forEach(function(p){
+      if(p.uid === myId || p.left) return;
+      const entry = roomPlayers[p.uid];
+      if(!entry){ p.left = true; p.offline = false; changed = true; }
+      else if(p.offline !== !!entry.offline){
+        p.offline = !!entry.offline; changed = true;
+        if(!p.offline) p.expected = true;
+      }
+    });
+    if(!changed) return;
+    if(hg.phase === "playing"){
+      if(!canPlayAgain()) settle();
+      else if(!settleIfAllIn()) syncState();
+    }else{
+      if(!canPlayAgain()) hg.phase = "gameOver";
+      if(!continueIfReady()) syncState();
+    }
+  }
+
+  function startRound(){
+    stopAllTimers();
+    hg.phase = "playing"; hg.round++; hg.question++; hg.result = null;
+    hg.phrase = draw();
+    hg.players.forEach(function(p){ p.ready = false; p.lock = null; p.expected = !p.left && !p.offline; });
+    hg.showAt = serverNow() + COUNTDOWN_MS;
+    hg.endsAt = hg.showAt + hostState.seconds * 1000;
+    hg.graceUntil = 0;
+    syncState(true);
+    hg.judgeTimerId = setInterval(function(){
+      if(!connected){ hg.graceUntil = serverNow() + 3000; return; }
+      if(serverNow() > Math.max(hg.endsAt + LATE_MS, hg.graceUntil)) settle();
+    }, 200);
+  }
+
+  function lockIn(player, data){
+    const whole = function(v, most){ return Number.isInteger(v) && v >= 0 && v <= most; };
+    if(hg.phase !== "playing" || !data || data.round !== hg.round || player.left || player.lock) return;
+    const tapped = whole(data.side, 1) && whole(data.line, LINES - 1) && data.x >= 0 && data.x <= 1;
+    player.lock = { tap: tapped ? { side: data.side, line: data.line, x: data.x } : null, ms: Number(data.ms) || 0 };
+    if(!settleIfAllIn()) syncState();
+  }
+  function settleIfAllIn(){
+    if(!hg.players.every(function(p){ return p.left || p.lock || !p.expected; })) return false;
+    settle();
+    return true;
+  }
+
+  // Everyone has answered, or the time is up: marks every tap.
+  function settle(){
+    if(hg.phase !== "playing") return;
+    stopAllTimers();
+    const phrase = hg.phrase, spans = spansOf(phrase), correct = sideOf(phrase), full = hostState.seconds * 10;
+    const first = words[phrase.start], last = words[phrase.end];
+    const answers = {};
+    hg.players.forEach(function(p){
+      if(p.left) return;
+      const tap = p.lock && p.lock.tap;
+      const a = tap ? Object.assign({}, tap, mark(spans, tap.x, tap.line, tap.side === correct, hostState)) : { none: true, points: 0 };
+      // In tenths of a second, as shown, so that the totals add up on screen. No answer counts as the full time.
+      a.tenths = tap ? Math.max(0, Math.min(full, Math.round(p.lock.ms / 100))) : full;
+      p.score += a.points;
+      p.tenths += a.tenths;
+      answers[p.id] = a;
+    });
+    hg.result = {
+      page: pageOf(phrase),
+      names: Array.from(new Set([first.sura, last.sura])).map(function(n){ return metadata.suras.find(function(s){ return s.index === n; }).name; }),
+      ref: first.sura + ":" + first.aya + (sameAyah(first, last) ? "" : " – " + last.sura + ":" + last.aya),
+      spans: spans.map(function(s){ return { line: s.line, right: s.right, left: s.left, text: words.slice(s.start, s.end + 1).map(function(w){ return w.text; }).join(" ") }; }),
+      answers: answers
+    };
+    hg.phase = hg.question >= hostState.rounds || !canPlayAgain() ? "gameOver" : "roundOver";
+    hg.readyRemaining = hostState.readyWait;
+    syncState();
+  }
+
+  // ---------- Ready: nobody moves on before everyone has seen the answer ----------
+
+  function moveOn(){
+    if(hg.phase === "playing" || !canPlayAgain()) return;
+    if(hg.phase === "gameOver"){
+      hg.question = 0;
+      hg.players.forEach(function(p){ p.score = 0; p.tenths = 0; });
+    }
+    startRound();
+  }
+  // Someone who is offline is waited for too, but only as long as the host is.
+  function continueIfReady(){
+    if(hg.phase === "playing" || !canPlayAgain()) return false;
+    if(!hg.players.every(function(p){ return p.left || p.ready || (p.offline && hg.readyRemaining <= 0); })) return false;
+    moveOn();
+    return true;
+  }
+  function markReady(player, round){
+    if(hg.phase === "playing" || round !== hg.round || player.left || player.ready) return;
+    player.ready = true;
+    if(!continueIfReady()) syncState();
+  }
+  // Counts down on the host's screen only, from when the answer was shown.
+  function startReadyWait(){
+    if(hg.readyTimerId || hg.readyRemaining <= 0) return;
+    hg.readyTimerId = setInterval(function(){
+      if(!connected) return;
+      hg.readyRemaining--;
+      if(hg.readyRemaining <= 0){
+        clearInterval(hg.readyTimerId); hg.readyTimerId = null;
+        if(continueIfReady()) return;
+      }
+      renderHostWait();
+    }, 1000);
+  }
+
+  // The most points one round can give.
+  function mostPoints(){ return Math.max.apply(null, ROWS.flatMap(function(row){ return hostState.points[row]; })); }
+
+  // Where the phrase is, and where anyone tapped, are only sent once the round is over.
+  function syncState(newRound){
+    if(!hg) return;
+    const hints = hg.phase === "playing" ? hintWords(hg.phrase) : [];
+    const payload = JSON.parse(JSON.stringify({
+      phase: hg.phase, round: hg.round, question: hg.question, rounds: hostState.rounds, seconds: hostState.seconds, most: mostPoints() * hg.question,
+      mushaf: hostState.print.id, showAt: hg.showAt, text: phraseText(hg.phrase), hints: hints.length ? { every: hostState.hintEvery, words: hints } : null,
+      players: hg.players.map(function(p){ return { name: p.name, score: p.score, tenths: p.tenths, offline: p.offline, left: p.left, ready: p.ready, locked: !!p.lock }; }),
+      result: hg.result, canPlayAgain: canPlayAgain()
+    }));
+    const code = roomCode, version = hg.version = (hg.version || 0) + 1;
+    // The host's own screen waits for the server too, so it is never ahead.
+    fb.set(roomRef('/game'), payload).then(function(){
+      if(roomCode !== code || !hg) return;
+      // If the connection dropped during the countdown, everyone sees the phrase late, so the round ends later.
+      if(newRound && payload.round === hg.round) hg.endsAt = Math.max(hg.endsAt, serverNow() + hostState.seconds * 1000);
+      if(version !== hg.version) return; // a newer one is on its way
+      latestState = cleanState(payload);
+      renderGameScreen(latestState);
+      if(hg.phase !== "playing" && canPlayAgain()) startReadyWait();
+    }).catch(function(err){ console.error("Failed to sync game state:", err); });
+  }
+
+  function listenForIntents(){
+    const code = roomCode;
+    roomListeners.push(fb.onChildAdded(roomRef('/intents'), function(snap){
+      const intent = snap.val();
+      if(!intent || roomCode !== code) return;
+      const player = hg && hg.players.find(function(p){ return p.uid === intent.playerId; });
+      if(player && intent.data){
+        if(intent.type === "lock") lockIn(player, intent.data);
+        else if(intent.type === "ready") markReady(player, intent.data.round);
+      }
+      fb.remove(snap.ref);
+    }));
+  }
+
+  // =====================================================================
+  // EVERY PLAYER (host included): show the state and send taps
+  // =====================================================================
+
+  let latestState = null;
+  let turn = null;          // this player's round: { round, startedAt, side, tap, sent, ms, hints }
+  let view = "";            // count | side | page | answer | final
+  let viewSince = 0;        // when this view appeared
+  let answerRound = 0, picked = null, finalSeen = 0, readyRound = 0, joinedMidGame = false;
+  let confirmingEndGame = false, confirmingAt = 0, confirmTimerId = null;
+
+  const el = function(id){ return document.getElementById(id); };
+  const all = function(s){ return document.querySelectorAll(s); };
+  const roundEnded = function(state){ return state.phase !== "playing"; };
+  const seconds = function(tenths){ return (tenths / 10).toFixed(1) + " ث"; };
+  const points = function(n){ return n + (n === 1 ? " point" : " points"); };
+  // Keeps a name's own direction inside a sentence of the other direction.
+  const nameText = function(name){ return "\u2068" + name + "\u2069"; };
+
+  function enterGame(){
+    latestState = null; turn = null; layout = null; answerRound = finalSeen = readyRound = 0; picked = null;
+    joinedMidGame = true;
+    el("count").textContent = ""; el("count-round").textContent = ""; el("chips").replaceChildren(); el("clock").textContent = "";
+    cancelEnd();
+    showScreen("game");
+    view = "";
+    go("count");
+    // Ready before the first phrase appears, so that its size and place don't change.
+    if(document.fonts && document.fonts.load) document.fonts.load("20px Amiri", "ب").catch(function(){});
+    // The host already has the state, and shows it once the server has it too.
+    if(!isHost){
+      listenToRoom('/game', function(snap){
+        const state = cleanState(snap.val());
+        if(!state) return;
+        latestState = state;
+        renderGameScreen(state);
+      });
+      watchForMissingHost();
+    }
+  }
+
+  function go(next){
+    if(view !== next) viewSince = performance.now();
+    view = next;
+    const answer = view === "answer", onPage = view === "page" || answer;
+    el("count-step").hidden = view !== "count";
+    el("side-step").hidden = view !== "side";
+    el("page-step").hidden = !onPage;
+    el("page-step").classList.toggle("answer", answer);
+    el("final-step").hidden = view !== "final";
+    el("page-phrase").hidden = answer;
+    el("list").hidden = !answer;
+    el("answer-buttons").hidden = !answer;
+    el("where").hidden = !answer && view !== "final";
+    el("clock").hidden = el("chips").hidden = answer || view === "final";
+    showSent();
+    if(view === "side" || view === "page") showPhrase();
+    size();
+  }
+
+  // The letter that stands for each player: more of it if two names start the same.
+  function badgeNames(players){
+    const number = players.map(function(p){ return playerNumber(p.name); });
+    const start = function(name, n){ return Array.from(name.trim()).slice(0, n).join("").toLocaleUpperCase(); };
+    return players.map(function(p, i){
+      if(number[i]) return String(number[i]);
+      for(let n = 1; n < 3; n++){
+        const mine = start(p.name, n);
+        if(mine && !players.some(function(o, j){ return j !== i && !number[j] && start(o.name, n) === mine; })) return mine;
+      }
+      return String(i + 1);
+    });
+  }
+  function badge(state, id){
+    const b = make("span", "badge", badgeNames(state.players)[id]);
+    b.style.setProperty("--seat", PLAYER_COLORS[id]);
+    b.setAttribute("aria-hidden", "true");
+    return b;
+  }
+
+  function renderGameScreen(state){
+    if(screens.game.hidden || !state || !state.players[myIndex]) return;
+    const roundText = "الجولة " + state.question + " من " + state.rounds;
+    el("count-round").textContent = el("side-round").textContent = roundText;
+    if(roundEnded(state)){
+      const fresh = answerRound !== state.round;
+      answerRound = state.round;
+      if(fresh){ picked = null; layout = null; cancelEnd(); }
+      renderAnswer(state, roundText);
+      renderFinal(state);
+      if(fresh || (view !== "answer" && view !== "final")){ go("answer"); fillPage(); scrollToPhrase(); }
+      return;
+    }
+    el("chips").classList.toggle("many", state.players.length > 2);
+    el("chips").replaceChildren(...state.players.map(function(p){
+      const chip = make("div", "chip" + (p.locked ? " locked" : "") + (p.left || p.offline ? " away" : "")), name = make("bdi", "", p.name);
+      chip.append(badge(state, p.id), name);
+      if(p.locked) chip.append("✓");
+      chip.setAttribute("aria-label", p.name + (p.left ? "، غادر" : p.offline ? "، غير متصل" : p.locked ? "، ثبّت إجابته" : ""));
+      return chip;
+    }));
+    if(!turn || turn.round !== state.round){
+      turn = { round: state.round, startedAt: 0, side: null, tap: null, sent: false, ms: 0, hints: 0 };
+      el("clock").textContent = "";
+      cancelEnd();
+      go("count");
+    }
+    showSent();
+    tick();
+  }
+
+  // Runs all the time during a game: the countdown, the clock, the hints, and
+  // showing the phrase at the agreed moment.
+  function tick(){
+    const state = latestState;
+    if(!state || !roomCode || roundEnded(state) || !turn || turn.round !== state.round || screens.game.hidden) return;
+    if(!turn.startedAt){
+      const wait = state.showAt - serverNow();
+      if(wait > 0){ setText("count", String(Math.ceil(Math.min(COUNTDOWN_MS, wait) / 1000))); return; }
+      // The player's own time starts here, as the phrase appears on this screen.
+      // Coming back into a round that was already on doesn't give the time again.
+      turn.startedAt = performance.now() - (joinedMidGame && wait < -1500 ? -wait : 0);
+      joinedMidGame = false;
+      if(state.players[myIndex].locked) turn.sent = true;
+      all(".sides button").forEach(function(b){ b.disabled = turn.sent; });
+      el("side-question").textContent = turn.sent ? "لقد أجبت بالفعل." : "في أيّ صفحة هي؟";
+      go("side");
+    }
+    const spent = performance.now() - turn.startedAt, left = Math.max(0, state.seconds * 1000 - spent);
+    setText("clock", String(Math.ceil(left / 1000)));
+    el("clock").classList.toggle("low", left < 5000 && left > 0);
+    if(state.hints && left > 0){
+      const due = Math.min(state.hints.words.length, Math.floor(spent / 1000 / state.hints.every));
+      if(due > turn.hints){ turn.hints = due; showPhrase(); }
+    }
+    // When the time runs out, a mark that wasn't locked in still counts.
+    if(!left && !turn.sent) send(state.seconds * 1000);
+  }
+  function setText(id, text){ if(el(id).textContent !== text) el(id).textContent = text; }
+  setInterval(tick, 50);
+
+  function send(ms){
+    const mine = turn;
+    mine.sent = true; mine.ms = ms; mine.failed = false;
+    const data = { round: mine.round, ms: Math.round(ms) };
+    if(mine.tap){ data.side = mine.side; data.line = mine.tap.line; data.x = Math.round(mine.tap.x * 1000) / 1000; }
+    all(".sides button").forEach(function(b){ b.disabled = true; });
+    if(!mine.tap) el("side-question").textContent = "انتهى الوقت";
+    showSent();
+    fb.push(roomRef('/intents'), { type: "lock", playerId: myId, data: data, ts: fb.serverTimestamp() }).catch(function(err){
+      console.error("The answer didn't get through:", err);
+      mine.failed = true;
+      if(turn === mine) showSent();
+    });
+  }
+  function showSent(){
+    if(view === "answer"){ el("ask-buttons").hidden = el("sent-buttons").hidden = true; return; }
+    if(!turn || !latestState) return;
+    el("ask-buttons").hidden = turn.sent;
+    el("sent-buttons").hidden = !turn.sent;
+    el("page").classList.toggle("sent", turn.sent);
+    el("lock").disabled = !turn.tap;
+    if(!turn.sent) return;
+    const others = latestState.players.filter(function(p){ return p.id !== myIndex && !p.locked && !p.left; }).map(function(p){ return nameText(p.name); });
+    const done = turn.failed ? "تعذّر إرسال إجابتك." : !turn.tap ? "انتهى الوقت." : "ثبّتَّ إجابتك في " + seconds(Math.round(turn.ms / 100)) + ".";
+    setText("sent-text", done + (others.length && !turn.failed ? " بانتظار " + others.join("، ") + "." : ""));
+  }
+
+  // ---------- The answer ----------
+
+  function placeText(a){
+    const lines = Math.abs(a.off);
+    return a.on ? "على العبارة" : !lines ? "السطر صحيح" : (a.off > 0 ? "أسفل " : "أعلى ") + (lines < 3 ? "ب" : "بـ") + linesOf(lines);
+  }
+  // Best first: points, then the faster time.
+  function better(a, b){ return b.points - a.points || a.tenths - b.tenths; }
+
+  function renderAnswer(state, roundText){
+    const r = state.result, correct = r.page % 2, place = make("div");
+    r.names.forEach(function(name, i){ const b = make("bdi", "", name); b.lang = "ar"; if(i) place.append(" – "); place.append(b); });
+    place.append(" " + r.ref + " · " + (correct === LEFT ? "الصفحة اليسرى" : "الصفحة اليمنى") + "، " + r.page);
+    el("where").replaceChildren(place, make("div", "round-name", state.closed || roundText));
+
+    const list = el("list"), head = make("div", "row head");
+    ["", "", "", "الوقت", "الجولة", "المجموع"].forEach(function(t){ head.append(make("span", "", t)); });
+    list.replaceChildren(head);
+    const none = { none: true, points: -1, tenths: 0 };
+    const order = state.players.slice().sort(function(a, b){ return better(r.answers[a.id] || none, r.answers[b.id] || none) || a.id - b.id; });
+    order.forEach(function(p){
+      const a = r.answers[p.id], row = make("button", "row"), what = make("span");
+      row.type = "button";
+      row.disabled = !a || a.none;
+      if(p.id === picked) row.setAttribute("aria-pressed", "true");
+      if(!a) what.textContent = "غادر اللعبة";
+      else if(a.none) what.textContent = "لم يُجب";
+      else what.append(make("span", a.side === correct ? "good" : "bad", (a.side === LEFT ? "يسار" : "يمين") + (a.side === correct ? " ✓" : " ✗")), " · " + placeText(a));
+      const nameBox = make("bdi", "", (p.ready ? "✓ " : "") + p.name + (p.left && a ? " (غادر)" : p.offline ? " (غير متصل)" : ""));
+      if(p.id === myIndex) nameBox.style.fontWeight = "700";
+      row.append(badge(state, p.id), nameBox, what, make("span", "", a && !a.none ? seconds(a.tenths) : "–"), make("span", "round-points", a ? "\u2066+" + a.points + "\u2069" : "–"), make("span", "", String(p.score)));
+      row.onclick = function(){ picked = picked === p.id ? null : p.id; renderAnswer(latestState, roundText); drawPage(); };
+      list.append(row);
+    });
+    if(r.answers.some(function(a){ return a && !a.none && a.side !== correct; })) list.append(make("p", "legend", "العلامة الملوّنة: الصفحة الصحيحة. الإطار المتقطّع: الصفحة الخاطئة."));
+    renderButtons(state);
+  }
+
+  function readyButton(state){
+    const me = state.players[myIndex], over = state.phase === "gameOver", done = me.ready || readyRound === state.round;
+    const b = make("button", "btn-primary", done ? "✓ جاهز" : over ? "جاهز للعب مجددًا" : "جاهز للجولة التالية");
+    b.type = "button"; b.disabled = done; b.dataset.action = "ready";
+    b.onclick = settled(function(){
+      readyRound = state.round;
+      if(isHost) markReady(hg.players[myIndex], state.round);
+      else fb.push(roomRef('/intents'), { type: "ready", playerId: myId, data: { round: state.round }, ts: fb.serverTimestamp() }).catch(function(err){
+        console.error("Could not reach the host:", err);
+        if(readyRound === state.round) readyRound = 0;
+        if(latestState) renderButtons(latestState);
+      });
+      if(latestState && roundEnded(latestState)) renderButtons(latestState);
+    });
+    return b;
+  }
+  // The short wait stops a late tap at the last screen from landing on these.
+  function settled(fn){ return function(){ if(performance.now() - viewSince > 700) fn(); }; }
+
+  function renderButtons(state){
+    const over = state.phase === "gameOver", answer = el("answer-buttons"), final = el("final-buttons");
+    const hostWait = function(){ const b = make("button", "btn-secondary host-wait"); b.type = "button"; b.onclick = settled(function(){ if(hg && hg.readyRemaining <= 0) moveOn(); }); return b; };
+    answer.replaceChildren(); final.replaceChildren();
+    if(over){
+      const b = make("button", "btn-primary", "عرض النتيجة النهائية");
+      b.type = "button"; b.dataset.action = "final"; b.onclick = settled(function(){ go("final"); });
+      answer.append(b);
+    }
+    if(state.closed || (over && !state.canPlayAgain)) final.append(make("p", "", state.closed || "غادر جميع اللاعبين الآخرين اللعبة."));
+    if(!state.closed && state.canPlayAgain){
+      const box = over ? final : answer;
+      if(isHost) box.append(hostWait());
+      box.append(readyButton(state));
+      if(isHost) renderHostWait();
+    }else if(!over) answer.append(make("p", "", state.closed || ""));
+    el("change-settings").hidden = !isHost;
+  }
+  function renderHostWait(){
+    all(".host-wait").forEach(function(b){
+      b.disabled = hg.readyRemaining > 0;
+      b.textContent = hg.readyRemaining > 0 ? "المتابعة دون انتظار بعد " + hg.readyRemaining + " ث" : "المتابعة دون انتظار";
+    });
+  }
+
+  function renderFinal(state){
+    const order = state.players.slice().sort(function(a, b){ return a.left - b.left || b.score - a.score || a.tenths - b.tenths; });
+    const same = function(a, b){ return a && b && a.left === b.left && a.score === b.score && a.tenths === b.tenths; };
+    const best = order[0], shared = order.filter(function(p){ return same(p, best); });
+    const mine = shared.some(function(p){ return p.id === myIndex; });
+    const early = state.question < state.rounds;
+    el("final-title").textContent = early && !state.canPlayAgain ? "انتهت اللعبة مبكرًا" : !best.score ? "لم يسجّل أحد نقاطًا" : shared.length > 1 ? "تعادل!" : "🏆 " + (mine ? "فزت!" : "فاز " + nameText(best.name) + "!");
+    const byTime = best.score && shared.length === 1 && order[1] && !order[1].left && order[1].score === best.score;
+    el("final-note").textContent = (byTime ? "تساوت النقاط، ففاز صاحب الوقت الإجمالي الأقصر. " : "") + "أعلى مجموع ممكن هو " + state.most + ".";
+    const head = make("tr"), table = el("ranking");
+    ["", "اللاعب", "النقاط", "الوقت الإجمالي"].forEach(function(t){ head.append(make("th", "", t)); });
+    table.replaceChildren(head, ...order.map(function(p){
+      const tr = make("tr", p.id === myIndex ? "me" : ""), name = make("td");
+      name.append(badge(state, p.id), make("bdi", "", (p.ready ? "✓ " : "") + p.name), p.left ? " (غادر)" : p.offline ? " (غير متصل)" : "");
+      tr.append(make("td", "", p.left ? "–" : String(1 + order.findIndex(function(o){ return same(o, p); }))), name, make("td", "", String(p.score)), make("td", "", seconds(p.tenths)));
+      return tr;
+    }));
+  }
+  el("last-answer").onclick = function(){ go("answer"); fillPage(); scrollToPhrase(); };
+  el("change-settings").onclick = settled(function(){ leaveRoom(); showScreen("hostSetup"); });
+
+  // ---------- The question ----------
+
+  function showPhrase(){
+    if(!latestState || !turn) return;
+    const hints = latestState.hints, text = latestState.text + (hints ? hints.words.slice(0, turn.hints).join("") : "");
+    all("#game-screen .phrase").forEach(function(e){
+      const inner = e.firstElementChild;
+      inner.textContent = text;
+      e.style.fontSize = e.style.lineHeight = "";
+      if(!e.clientHeight) return;
+      const c = getComputedStyle(e), room = e.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom);
+      let font = parseFloat(c.fontSize);
+      while(font > 9 && (inner.offsetHeight > room || inner.scrollWidth > inner.clientWidth)){
+        font--;
+        e.style.fontSize = font + "px";
+        if(font < 20) e.style.lineHeight = "1.6";
+      }
+    });
+  }
+
+  all("[data-side]").forEach(function(b){ b.onclick = function(){
+    if(view !== "side" || !turn || turn.sent) return;
+    turn.side = Number(b.dataset.side);
+    turn.tap = null;
+    const name = turn.side === LEFT ? "الصفحة اليسرى" : "الصفحة اليمنى";
+    el("back").textContent = "‹ " + name;
+    el("back").setAttribute("aria-label", "اخترت " + name + ". ارجع لتغييرها");
+    el("page").setAttribute("aria-label", name + " فارغة. اضغط على موضع العبارة، أو استخدم مفاتيح الأسهم.");
+    el("area").scrollTop = 0;
+    go("page");
+  }; });
+  // Going back takes the mark away, so only what is on the screen can count.
+  el("back").onclick = function(){ if(turn && !turn.sent){ turn.side = turn.tap = null; go("side"); } };
+  el("lock").onclick = function(){ if(view === "page" && turn && turn.tap && !turn.sent) send(Math.min(performance.now() - turn.startedAt, latestState.seconds * 1000)); };
+
+  const canTap = function(){ return view === "page" && turn && !turn.sent; };
+  function setTap(x, line){
+    turn.tap = { x: Math.min(1, Math.max(0, x)), line: Math.min(LINES - 1, Math.max(0, line)) };
+    el("lock").disabled = false;
+    drawPage();
+  }
+  const page = el("page");
+  let touching = false;
+  const point = function(e){ const r = page.getBoundingClientRect(); setTap((r.right - e.clientX) / r.width, Math.floor((e.clientY - r.top) / r.height * LINES)); };
+  page.addEventListener("pointerdown", function(e){
+    if(!canTap() || !e.isPrimary || e.pointerType === "mouse" && e.button !== 0) return;
+    // A page that scrolls takes a tap once it ends, so that scrolling does not move the mark.
+    if(el("area").classList.contains("long")) return;
+    touching = true;
+    page.setPointerCapture(e.pointerId);
+    point(e);
+  });
+  page.addEventListener("pointermove", function(e){ if(touching && canTap() && e.isPrimary) point(e); });
+  ["pointerup", "pointercancel"].forEach(function(n){ page.addEventListener(n, function(){ touching = false; }); });
+  page.addEventListener("click", function(e){ if(canTap() && el("area").classList.contains("long")) point(e); });
+  page.addEventListener("keydown", function(e){
+    if(!canTap()) return;
+    const by = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [.04, 0], ArrowRight: [-.04, 0] }[e.key];
+    if(e.key === "Enter" && turn.tap){ e.preventDefault(); el("lock").click(); }
+    if(!by) return;
+    e.preventDefault();
+    if(turn.tap) setTap(turn.tap.x + by[0], turn.tap.line + by[1]); else setTap(.5, 7);
+  });
+
+  // ---------- The mushaf's page (as in tapthespot.html) ----------
+
+  let print = null;
+  function getPrintReady(which){
+    if(!print || print.folder !== which.folder) fonts.clear();
+    print = which;
+    document.body.classList.toggle("paper", !!print.colours && !canColour);
+    if(navigator.onLine !== false) Promise.all([Files.pages(print.folder), loadFont(0)]).catch(function(){});
+  }
+
+  // The fonts of a page, as in mushaf.html. Only the headings' font and the latest page's are kept.
+  const fonts = new Map();
+  function loadFont(page){
+    const name = page ? 'Quran' + print.folder + 'Page' + page : 'QuranHeads';
+    if(!fonts.has(name)){
+      const ready = (async () => {
+        const face = new FontFace(name, await Files.font(print.folder, page));
+        await face.load();
+        document.fonts.add(face);
+        return face;
+      })();
+      fonts.set(name, ready);
+      ready.catch(() => fonts.delete(name));
+      if(page) fonts.forEach((old, key) => {
+        if(key === name || key === 'QuranHeads') return;
+        fonts.delete(key);
+        old.then(face => document.fonts.delete(face), () => {});
+      });
+    }
+    return fonts.get(name).then(() => name);
+  }
+
+  // The fonts of the 1441 hold their own colours. This puts them in the colours of
+  // the theme (see mushaf.html, which explains the numbers).
+  const canColour = window.CSS && CSS.supports && CSS.supports('font-palette', 'light');
+  const palettes = document.head.appendChild(document.createElement('style'));
+  function colourFont(name){
+    if(!print.colours || !canColour) return;
+    const text = getComputedStyle(document.documentElement).getPropertyValue('--text').trim(), light = document.documentElement.dataset.theme === 'plain-light';
+    const letters = print.tajweed ? [0, 13, 14] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 15];
+    palettes.textContent = '@font-palette-values --page{font-family:' + name + ';base-palette:' + ((print.tajweed ? 0 : 3) + (light ? 0 : 1)) + ';override-colors:' + letters.map(k => k + ' ' + text).join(',') + (print.tajweed ? '' : ',14 transparent') + '}';
+  }
+
+  // The page is the same size for every question, so its shape gives nothing away.
+  let width = 0, pitch = 0;
+  function size(){
+    if(el("page-step").hidden || !print) return;
+    const area = el("area"), wide = area.clientWidth, room = area.clientHeight - 8;
+    // On a phone held sideways the lines keep a readable size and the page scrolls.
+    const long = room < 330 && innerWidth > innerHeight;
+    const em = print.em, usual = { 1405: 13.9, 1421: 15.6, 1441: 16 }[print.folder];    // how wide a line is, in letters' sizes
+    width = Math.min(wide * .955, long ? 640 : room / LINES * usual / (1.5 * em));
+    pitch = long ? width / usual * 1.9 * em : Math.min(room / LINES, width / usual * 2.35 * em);
+    area.classList.toggle("long", long);
+    page.style.width = width + "px";
+    page.style.height = pitch * LINES + "px";
+    drawPage();
+  }
+
+  function box(className, line, right, left){
+    const e = make('div', className);
+    e.style.top = line * pitch + 2 + 'px';
+    e.style.height = pitch - 4 + 'px';
+    e.style.right = right * width + 'px';
+    e.style.width = (left - right) * width + 'px';
+    return e;
+  }
+
+  let layout = null, fontName = "";       // of the page in the answer, once they are here
+  function drawPage(){
+    const answer = view === "answer", result = latestState && latestState.result;
+    page.className = answer ? "answered" + (picked === null ? "" : " picked") : "asking" + (turn && turn.sent ? " sent" : "");
+    page.replaceChildren();
+    const rules = function(){ for(let n = 1; n <= LINES; n++) page.append(Object.assign(make("div", "rule"), { style: "top:" + (n * pitch - 1) + "px" })); };
+    // Kept inside the page, so near an edge the mark is not cut off.
+    const half = .055, tapBox = function(className, tap){ const x = Math.min(1 - half, Math.max(half, tap.x)); return box(className, tap.line, x - half, x + half); };
+    if(!answer){
+      const tap = turn && turn.tap;
+      if(tap) page.append(Object.assign(make("div", "tap-line"), { style: "top:" + tap.line * pitch + "px;height:" + pitch + "px" }));
+      rules();
+      if(tap) page.append(tapBox("tap", tap));
+      return;
+    }
+    if(!result) return;
+    result.spans.forEach(function(s){
+      const spot = box("spot", s.line, s.right, s.left);
+      page.append(spot);
+      if(layout) return;
+      // Without the mushaf's own font, only the phrase is shown, in ordinary text.
+      const text = make("div", "plain"), inner = make("span", "", s.text), font = pitch * .62;
+      text.style.cssText = spot.style.cssText;
+      text.append(inner);
+      page.append(text);
+      text.style.fontSize = font + "px";
+      if(inner.offsetWidth > (s.left - s.right) * width) text.style.fontSize = font * (s.left - s.right) * width / inner.offsetWidth + "px";
+    });
+    if(layout) page.append(mushafLines(result.page)); else rules();
+    result.answers.forEach(function(a, id){
+      if(!a || a.none) return;
+      const mark = tapBox("tap player seat-" + id + (a.side === result.page % 2 ? "" : " other-side") + (id === picked ? " chosen" : ""), a);
+      mark.style.setProperty("--seat", PLAYER_COLORS[id]);
+      mark.append(badge(latestState, id));
+      page.append(mark);
+    });
+  }
+
+  // The lines of the page, as in mushaf.html.
+  function mushafLines(pageNumber){
+    const lines = make('div'), data = layout.pages[pageNumber - 1];
+    lines.id = 'lines';
+    lines.lang = 'ar';
+    lines.style.lineHeight = pitch + 'px';
+    data.slice(1).forEach(text => {
+      let line;
+      if(text[0] === 'S'){
+        const frame = Math.min(width / 8, pitch * 1.02), title = make('span', 'title'), around = make('span', 'frame', '\u00F2');
+        line = make('div', 'line head');
+        title.append(make('span', '', '\\'), make('span', '', layout.names[Number(text.slice(1)) - 1]));
+        around.style.fontSize = frame + 'px';
+        title.style.fontSize = frame * .52 + 'px';
+        line.append(around, title);
+      }else if(text === 'B'){
+        line = make('div', 'line basmala');
+        line.append(make('span', '', '\u00F3'));
+        line.style.fontSize = Math.min(width / 9.5, pitch * .72) + 'px';
+      }else{
+        line = make('div', 'line' + (text[0] === '~' ? ' centre' : ''));
+        line.style.fontFamily = fontName;
+        line.style.fontSize = width / (data[0] * 1.012) + 'px';
+        if(print.colours) line.style.fontPalette = '--page';
+        text.replace('~', '').split(' ').forEach(code => line.append(make('span', 'word', code.replace('*', ''))));
+      }
+      line.style.height = pitch + 'px';
+      lines.append(line);
+    });
+    return lines;
+  }
+
+  function scrollToPhrase(){
+    const area = el("area"), result = latestState.result;
+    if(area.classList.contains("long") && result.spans[0]) area.scrollTop = Math.max(0, result.spans[0].line * pitch - area.clientHeight / 2);
+  }
+
+  // Fills the page in, or says that it could not be loaded.
+  async function fillPage(){
+    const state = latestState, note = el("note"), current = function(){ return view === "answer" && latestState && latestState.round === state.round; };
+    layout = null;
+    drawPage();
+    note.hidden = true;
+    const slow = setTimeout(function(){ if(current() && !layout){ note.textContent = "جارٍ تحميل الصفحة…"; note.hidden = false; } }, 300);
+    try{
+      const got = await Promise.all([Files.pages(print.folder), loadFont(0), loadFont(state.result.page)]);
+      clearTimeout(slow);
+      if(!current()) return;
+      layout = got[0];
+      fontName = got[2];
+      colourFont(fontName);
+      note.hidden = true;
+      drawPage();
+    }catch(e){
+      clearTimeout(slow);
+      if(!current()) return;
+      console.warn("Could not load the page.", e);
+      const again = make("button", "btn-secondary", "حاول مجددًا");
+      again.type = "button";
+      again.onclick = fillPage;
+      note.replaceChildren("تعذّر تحميل الصفحة كاملة. ", again);
+      note.hidden = false;
+    }
+  }
+
+  // ---------- Leaving ----------
+
+  function cancelEnd(){
+    clearTimeout(confirmTimerId); confirmingEndGame = false;
+    el("leave").textContent = isHost ? "إنهاء اللعبة" : "مغادرة";
+    el("leave").classList.remove("confirming");
+  }
+  // Two taps, as in the other games; a quick double tap doesn't count.
+  el("leave").addEventListener("click", function(){
+    const over = latestState && latestState.closed;
+    if(confirmingEndGame || over){
+      if(over || performance.now() - confirmingAt > 400){ cancelEnd(); if(over) forgetRoom(); else leaveRoom(); hideStatus(); showScreen("landing"); }
+      return;
+    }
+    confirmingEndGame = true; confirmingAt = performance.now();
+    el("leave").textContent = isHost ? "اضغط مجددًا للإنهاء" : "اضغط مجددًا للمغادرة";
+    el("leave").classList.add("confirming");
+    confirmTimerId = setTimeout(cancelEnd, 4000);
+  });
+
+  window.addEventListener("resize", function(){ if(!screens.game.hidden){ showPhrase(); size(); } });
+  if(document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", function(){ if(view === "side" || view === "page") showPhrase(); });
+
+  QuranPicker.wireSideMenu("tapthespot-online", "ar");
+})();
+</script>
+<div class="home-footer">
+    النص القرآني مأخوذ من <a href="https://tanzil.net/download/" target="_blank" rel="noopener">tanzil.net</a>. خطوط المصحف من مجمع الملك فهد لطباعة المصحف الشريف. تنسيق الصفحات وألوان التجويد من <a href="https://qul.tarteel.ai/" target="_blank" rel="noopener">Quranic Universal Library</a> (رخصة CC BY 4.0).
+</div>
+</body>
+</html>

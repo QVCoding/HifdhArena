@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- Applied as early as possible, before the page paints, so a saved
+         theme choice doesn't flash the default gold theme first. -->
+    <script>(function(){try{var t=localStorage.getItem('quranTester:theme');if(t&&t!=='gold')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>From the Meaning</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Spectral:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        /* Page-specific rules only - shared colours, fonts, tabs/checkbox-list,
+           buttons, field-help/error, and loading indicator live in styles.css. */
+
+        body {
+            padding: 70px 20px 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            margin-bottom: 10px;
+            font-size: 24px;
+        }
+
+        .controls {
+            margin-bottom: 20px;
+        }
+
+        input[type="text"], input[type="number"], select {
+            width: 100%;
+        }
+
+        .checkbox-group {
+            margin-top: 10px;
+        }
+
+        .checkbox-group input {
+            margin-right: 8px;
+        }
+
+        .checkbox-group label {
+            display: inline;
+            font-weight: normal;
+        }
+
+        .info-icon {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            line-height: 18px;
+            text-align: center;
+            background: var(--accent);
+            color: var(--accent-text);
+            border-radius: 50%;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-left: 5px;
+            vertical-align: middle;
+        }
+
+        .info-tooltip {
+            display: none;
+            background: var(--panel-alt);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 10px;
+            margin-top: 5px;
+            font-size: 13px;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        .info-tooltip.show {
+            display: block;
+        }
+
+        #new-question-loading {
+            color: var(--text-muted);
+            font-size: 14px;
+            margin-left: 4px;
+            display: none;
+        }
+
+        .test-area {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: var(--panel-alt);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            min-height: 200px;
+        }
+
+        /* The translation. Short ones sit in the middle; long ones fill the
+           width and read from the left like a paragraph. */
+        .meaning-display {
+            padding: 30px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            margin-bottom: 20px;
+            font-size: 21px;
+            line-height: 1.7;
+        }
+
+        .meaning-display p {
+            width: fit-content;
+            margin: 0 auto;
+        }
+
+        .meaning-display sup {
+            color: var(--accent);
+            font-size: 0.65em;
+            line-height: 0;
+            margin-left: 1px;
+        }
+
+        /* The Arabic words shown as a hint */
+        .hint-display {
+            font-family: var(--quran-font);
+            font-size: 28px;
+            text-align: center;
+            padding: 20px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            margin-bottom: 20px;
+            direction: rtl;
+            line-height: 1.8;
+        }
+
+        .answer-display {
+            margin-top: 20px;
+            padding: 20px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+        }
+
+        .answer-verse {
+            font-family: var(--quran-font);
+            font-size: 24px;
+            direction: rtl;
+            line-height: 2;
+            margin-bottom: 15px;
+            padding: 15px;
+            background: var(--panel-alt);
+            border-right: 4px solid var(--accent);
+        }
+
+        .answer-metadata {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .answer-metadata div {
+            margin-bottom: 5px;
+        }
+
+        /* styles.css provides the base flex layout for .button-group; this
+           app centres its buttons, which the other apps don't. */
+        .button-group {
+            justify-content: center;
+        }
+
+        .nav-buttons {
+            gap: 8px;
+        }
+
+        .answer-extra {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border);
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .answer-extra > div {
+            margin-top: 6px;
+        }
+
+        .answer-extra .answer-verse {
+            margin: 10px 0 0;
+            padding: 8px 15px;
+            font-size: 20px;
+            color: var(--text);
+        }
+
+        .footnote {
+            display: flex;
+            gap: 8px;
+        }
+
+        .footnote-number {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 70px 10px 10px;
+            }
+
+            .container {
+                padding: 15px;
+            }
+
+            h1 {
+                font-size: 20px;
+            }
+
+            .meaning-display {
+                font-size: 18px;
+                padding: 20px;
+            }
+
+            .hint-display {
+                font-size: 24px;
+                padding: 15px;
+            }
+
+            .answer-verse {
+                font-size: 20px;
+            }
+
+            button {
+                padding: 10px 16px;
+                font-size: 14px;
+            }
+
+            .nav-buttons .word-nav-btn {
+                padding: 8px 10px;
+                font-size: 12.5px;
+                margin-right: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 style="text-align: center;">From the Meaning</h1>
+        <p style="text-align: center; color: var(--text-muted); margin-bottom: 20px; font-size: 14px;">This hifdh-testing app shows you the translation of an ayah. Recite the ayah in Arabic, then reveal the answer to check yourself.</p>
+
+        <div id="app">
+            <div class="controls">
+                <div class="control-group">
+                    <label><strong>Select Portion for Testing:</strong></label>
+                    <div style="margin-top: 10px;">
+                        <input type="radio" id="entire-quran" name="portion-type" value="entire" checked>
+                        <label for="entire-quran" style="display: inline; font-weight: normal;">Entire Qur'an (default)</label>
+                    </div>
+                    <div style="margin-top: 5px;">
+                        <input type="radio" id="select-portion" name="portion-type" value="select">
+                        <label for="select-portion" style="display: inline; font-weight: normal;">Select Portion</label>
+                    </div>
+                </div>
+
+                <div id="filter-options" class="filter-options-box" style="display: none;">
+                    <div class="tabs">
+                        <button type="button" class="tab-btn active" data-tab="juz">Juz</button>
+                        <button type="button" class="tab-btn" data-tab="surah">Surah</button>
+                        <button type="button" class="tab-btn" data-tab="page">Page or ayah</button>
+                    </div>
+
+                    <div class="tab-panel active" id="tab-juz">
+                        <div class="select-all-row">
+                            <input type="checkbox" id="juz-select-all">
+                            <label for="juz-select-all">Select all juz</label>
+                        </div>
+                        <div class="checkbox-list juz-grid" id="juz-list"><div class="loading-text list-loading">Loading Qur'an data<span class="loading-dots">.</span></div></div>
+                    </div>
+
+                    <div class="tab-panel" id="tab-surah">
+                        <div class="select-all-row">
+                            <input type="checkbox" id="surah-select-all">
+                            <label for="surah-select-all">Select all surahs</label>
+                        </div>
+                        <div class="checkbox-list" id="surah-list"><div class="loading-text list-loading">Loading Qur'an data<span class="loading-dots">.</span></div></div>
+                    </div>
+
+                    <div class="tab-panel" id="tab-page">
+                        <label for="page-range">Page ranges (e.g. "1-100" or "1-100, 150-200"):</label>
+                        <input type="text" id="page-range" autocomplete="off">
+                        <p class="field-error" id="page-range-error"></p>
+                        <label class="spaced" for="ayah-range">Ayahs (e.g. "2:142-252, 18:1-10") or whole surahs (e.g. "36, 67"):</label>
+                        <input type="text" id="ayah-range" autocomplete="off">
+                        <p class="field-error" id="ayah-range-error"></p>
+                    </div>
+
+                    <p class="field-help">You can combine tabs. Everything chosen in any of them is included.</p>
+                    <p class="chosen" id="portion-chosen" aria-live="polite"></p>
+                </div>
+
+                <div class="control-group" style="margin-top: 20px;">
+                    <label><strong>Options:</strong></label>
+                </div>
+
+                <div class="checkbox-group">
+                    <input type="checkbox" id="include-short">
+                    <label for="include-short">Include very short translations</label>
+                    <span class="info-icon" onclick="toggleShortTooltip(event)">i</span>
+                    <div id="short-tooltip" class="info-tooltip">
+                        If selected, translations of fewer than four words can be asked too, such as "By the dawn". These can be hard to place from the meaning alone.
+                    </div>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button class="btn-primary" id="new-question-btn" onclick="startNewQuestion()">New Question</button>
+                <button id="change-settings-btn" onclick="showSettings()" style="display: none;">Change Settings</button>
+                <span id="new-question-loading" class="loading-text">Loading Qur'an data<span class="loading-dots">.</span></span>
+            </div>
+
+            <div id="error-message" class="error" style="display: none;"></div>
+
+            <div id="test-area" class="test-area" style="display: none;">
+                <div id="meaning-display" class="meaning-display"></div>
+                <div id="hint-display" class="hint-display" lang="ar" aria-live="polite" style="display: none;"></div>
+
+                <div class="button-group nav-buttons">
+                    <button class="btn-primary word-nav-btn" id="show-more-btn" onclick="showMoreWord()">Show Next Word</button>
+                </div>
+                <div class="button-group" style="margin-top: 10px;">
+                    <button class="btn-success" id="reveal-btn" onclick="revealAnswer()">Reveal Answer</button>
+                    <button class="btn-primary" id="next-question-btn" onclick="startNewQuestion()" style="display: none;">New Question</button>
+                </div>
+
+                <div id="answer-display" class="answer-display" style="display: none;"></div>
+
+                <div class="button-group" style="margin-top: 20px;">
+                    <button class="btn-primary" id="bottom-question-btn" onclick="startNewQuestion()" style="display: none;">New Question</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="quran-picker.js"></script>
+    <script>
+        // =====================================================================
+        // Data loading & indexing
+        // =====================================================================
+
+        let quranWords = [];
+        let ayahs = {};         // "sura:aya" -> { sura, aya, words, juz, page, meaning, footnotes, ... }
+        let metadata = null;
+        let dataReady = false;
+        let dataLoadFailed = false;
+        let pendingQuestionRequested = false;
+
+        // Load CSV file
+        async function loadCSV() {
+            const response = await fetch('quran_words.csv');
+            if (!response.ok) {
+                throw new Error('Could not fetch quran_words.csv (HTTP ' + response.status + ')');
+            }
+            const text = await response.text();
+            const lines = text.trim().split('\n');
+
+            let skipped = 0;
+
+            // No header - start from first line
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].replace(/\r$/, '');
+                const parts = line.split(',');
+                if (parts.length >= 5) {
+                    const word = {
+                        globalWordNumber: parseInt(parts[0]),
+                        sura: parseInt(parts[1]),
+                        aya: parseInt(parts[2]),
+                        wordInAya: parseInt(parts[3]),
+                        text: parts.slice(4).join(',') // In case text contains commas
+                    };
+                    quranWords.push(word);
+                } else if (line.trim() !== '') {
+                    skipped++;
+                }
+            }
+
+            if (skipped > 0) {
+                console.warn(skipped + ' line(s) in quran_words.csv were skipped as malformed.');
+            }
+        }
+
+        // Metadata loading and juz/page lookup now live in the shared
+        // QuranPicker module (quran-picker.js), since they're identical
+        // across the apps.
+        async function loadXML() {
+            metadata = await QuranPicker.loadMetadataXML('app_quran_metadata.xml');
+        }
+
+        // The translation: Saheeh International, exactly as downloaded from
+        // https://qul.tarteel.ai/resources/translation/193 (the file
+        // "translation-with-footnote-tags.json"). To update it, replace the file.
+        // Its wording must not be changed.
+        async function loadTranslation() {
+            const response = await fetch('en-sahih-international-with-footnote-tags.json');
+            if (!response.ok) {
+                throw new Error('Could not fetch the translation (HTTP ' + response.status + ')');
+            }
+            return response.json();
+        }
+
+        const FOOTNOTE_TAG = /<sup foot_note="(\d+)">(\d+)<\/sup>/g;
+
+        // Joins the words and the translation into one entry per ayah.
+        function buildAyahs(translation) {
+            quranWords.forEach(word => {
+                const key = word.sura + ':' + word.aya;
+                if (!ayahs[key]) {
+                    ayahs[key] = {
+                        sura: word.sura,
+                        aya: word.aya,
+                        words: [],
+                        juz: QuranPicker.findJuz(metadata, word.sura, word.aya),
+                        page: QuranPicker.findPage(metadata, word.sura, word.aya)
+                    };
+                }
+                ayahs[key].words.push(word.text);
+            });
+
+            Object.keys(ayahs).forEach(key => {
+                const ayah = ayahs[key];
+                if (!translation[key] || !translation[key].t) {
+                    throw new Error('No translation for ' + key);
+                }
+
+                // The word list has the basmalah at the start of each surah's first ayah.
+                // The translation doesn't, so it would be a misleading hint.
+                if (ayah.aya === 1 && ayah.sura !== 1 && ayah.sura !== 9) {
+                    ayah.words = ayah.words.slice(4);
+                }
+
+                ayah.arabic = ayah.words.join(' ');
+                ayah.tagged = translation[key].t;
+                ayah.footnotes = translation[key].f || {};
+                ayah.meaning = ayah.tagged.replace(FOOTNOTE_TAG, '');
+
+                const meaningWords = ayah.meaning.split(/\s+/).filter(w => /\p{L}/u.test(w));
+                ayah.isShort = meaningWords.length < SHORT_MEANING_WORDS;
+                // Two translations are the same if only punctuation or capitals differ.
+                ayah.meaningKey = ayah.meaning.toLowerCase().replace(/[^\p{L}\s]/gu, '').trim().replace(/\s+/g, ' ');
+            });
+        }
+
+        // =====================================================================
+        // Question generation
+        // =====================================================================
+
+        // Translations with fewer words than this are only asked if the option is on.
+        const SHORT_MEANING_WORDS = 4;
+
+        let currentQuestion = null;     // the ayah being asked about
+        let hintWordCount = 0;          // how many of its Arabic words are shown
+
+        // The questions still to come, shuffled, so that none comes back until every
+        // other one in the chosen portion has been asked. deckKey says which choice
+        // the deck was made for.
+        let deck = [];
+        let deckKey = null;
+
+        // Fisher-Yates shuffle, in place.
+        function shuffleArray(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                const tmp = arr[i];
+                arr[i] = arr[j];
+                arr[j] = tmp;
+            }
+            return arr;
+        }
+
+        // One question for each different translation in the chosen portion.
+        function buildQuestions(chosenAyahs) {
+            const byMeaning = new Map();
+            shuffleArray(chosenAyahs.slice()).forEach(ayah => {
+                if (!byMeaning.has(ayah.meaningKey)) byMeaning.set(ayah.meaningKey, ayah);
+            });
+            return shuffleArray(Array.from(byMeaning.values()));
+        }
+
+        // Loading-dots animation, select-all wiring, and the surah/juz
+        // checkbox lists are now shared via QuranPicker (quran-picker.js).
+
+        // =====================================================================
+        // Saved settings (persisted in localStorage)
+        // =====================================================================
+        // The generic save/load/apply logic lives in QuranPicker.createSettingsStore
+        // so it can be reused by other apps later - this app just supplies its own
+        // storage key and field list.
+
+        const settingsStore = QuranPicker.createSettingsStore('quranTester:meaningtest', [
+            { key: 'portionType', type: 'radioGroup', name: 'portion-type' },
+            { type: 'activeTab' },
+            { key: 'selectedSurahs', type: 'checkboxGroup', class: 'surah-cb' },
+            { key: 'selectedJuzs', type: 'checkboxGroup', class: 'juz-cb' },
+            { key: 'pageRange', type: 'text', id: 'page-range' },
+            { key: 'ayahRange', type: 'text', id: 'ayah-range' },
+            { key: 'includeShort', type: 'checkbox', id: 'include-short' }
+        ]);
+
+        // Restores saved settings, then fixes up the portion box and select-all
+        // checkboxes that depend on the values just restored.
+        function applySavedSettings(settings) {
+            if (!settings) return;
+            settingsStore.apply(settings);
+
+            if (settings.portionType) {
+                document.getElementById('filter-options').style.display = (settings.portionType === 'select') ? 'block' : 'none';
+            }
+            if (Array.isArray(settings.selectedSurahs)) {
+                const boxes = document.querySelectorAll('.surah-cb');
+                if (boxes.length > 0) {
+                    document.getElementById('surah-select-all').checked =
+                        (document.querySelectorAll('.surah-cb:checked').length === boxes.length);
+                }
+            }
+            if (Array.isArray(settings.selectedJuzs)) {
+                const boxes = document.querySelectorAll('.juz-cb');
+                if (boxes.length > 0) {
+                    document.getElementById('juz-select-all').checked =
+                        (document.querySelectorAll('.juz-cb:checked').length === boxes.length);
+                }
+            }
+        }
+
+        // =====================================================================
+        // UI & event handling
+        // =====================================================================
+
+        let portionSelector = null;     // the juz, surah, page and ayah selector
+
+        // Wire up UI that doesn't depend on the Quran data having loaded yet, so the
+        // settings screen is interactive immediately.
+        function wireStaticUI() {
+            portionSelector = QuranPicker.wirePortionSelector({ lang: 'en', portionTypeName: 'portion-type' });
+            QuranPicker.wireSideMenu('meaningtest', 'en');
+
+            document.addEventListener('click', function(event) {
+                const infoIcon = event.target.closest('.info-icon');
+                if (!infoIcon) {
+                    document.querySelectorAll('.info-tooltip').forEach(t => t.classList.remove('show'));
+                }
+            });
+
+            // Restore whatever was saved from a previous visit.
+            applySavedSettings(settingsStore.load());
+        }
+
+        // Loads the Quran data in the background. The settings screen is already visible
+        // and usable while this runs; only starting a question actually requires the data.
+        async function loadData() {
+            QuranPicker.startLoadingAnimation();
+            try {
+                const translationLoading = loadTranslation();
+                translationLoading.catch(() => {}); // reported below, once it is awaited
+                await loadCSV();
+                await loadXML();
+                buildAyahs(await translationLoading);
+                // Restores only the lists, which didn't exist until now: everything else was
+                // restored when the page opened, and may have been changed since.
+                portionSelector.ready(metadata, settingsStore, quranWords);
+
+                dataReady = true;
+                QuranPicker.stopLoadingAnimation();
+                document.getElementById('new-question-btn').disabled = false;
+                document.getElementById('new-question-loading').style.display = 'none';
+
+                if (pendingQuestionRequested) {
+                    pendingQuestionRequested = false;
+                    startNewQuestion();
+                }
+            } catch (error) {
+                dataLoadFailed = true;
+                QuranPicker.stopLoadingAnimation();
+                const message = "Couldn't load Qur'an data. Please try refreshing the page.";
+                document.querySelectorAll('.loading-text').forEach(el => {
+                    el.textContent = message;
+                    el.classList.remove('loading-text');
+                });
+                document.getElementById('new-question-btn').disabled = false;
+                console.error(error);
+            }
+        }
+
+        function init() {
+            wireStaticUI();
+            loadData();
+        }
+
+        // The ayahs of the chosen portion (see QuranPicker.wirePortionSelector).
+        function getChosenAyahs() {
+            const isChosen = portionSelector.chosen();
+            return Object.values(ayahs).filter(a => isChosen(a.sura, a.aya));
+        }
+
+        // Start a new question
+        function startNewQuestion() {
+            if (dataLoadFailed) {
+                const errorDiv = document.getElementById('error-message');
+                errorDiv.textContent = "Couldn't load Qur'an data. Please try refreshing the page.";
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            if (!dataReady) {
+                pendingQuestionRequested = true;
+                document.getElementById('new-question-btn').disabled = true;
+                document.getElementById('new-question-loading').style.display = 'inline';
+                QuranPicker.startLoadingAnimation();
+                return;
+            }
+
+            const errorDiv = document.getElementById('error-message');
+            errorDiv.style.display = 'none';
+
+            const portionProblem = portionSelector.problem();
+            if (portionProblem) {
+                errorDiv.textContent = portionProblem;
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            const includeShort = document.getElementById('include-short').checked;
+            const chosenAyahs = getChosenAyahs().filter(a => includeShort || !a.isShort);
+
+            if (chosenAyahs.length === 0) {
+                errorDiv.textContent = 'Every translation in this portion is very short. Tick "Include very short translations", or choose a larger portion.';
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            const newDeckKey = chosenAyahs.map(a => a.sura + ':' + a.aya).join();
+            if (newDeckKey !== deckKey || deck.length === 0) {
+                deck = buildQuestions(chosenAyahs);
+                // Starting again: don't open with the question that was just asked.
+                if (deck.length > 1 && currentQuestion && deck[deck.length - 1].meaningKey === currentQuestion.meaningKey) {
+                    deck.unshift(deck.pop());
+                }
+                deckKey = newDeckKey;
+            }
+
+            currentQuestion = deck.pop();
+            hintWordCount = 0;
+            displayMeaning(false);
+            displayHint();
+
+            // Only persist settings once a test has actually started with them, rather
+            // than on every tweak the user makes while still deciding.
+            settingsStore.save();
+
+            // Hide controls once testing begins
+            document.querySelector('.controls').style.display = 'none';
+            document.getElementById('change-settings-btn').style.display = 'inline-block';
+            document.getElementById('new-question-btn').style.display = 'inline-block';
+            document.getElementById('new-question-btn').textContent = 'New Question';
+
+            document.getElementById('test-area').style.display = 'block';
+            document.getElementById('answer-display').style.display = 'none';
+            document.getElementById('show-more-btn').style.display = 'inline-block';
+            document.getElementById('show-more-btn').disabled = false;
+            document.getElementById('reveal-btn').style.display = 'inline-block';
+            document.getElementById('reveal-btn').disabled = false;
+            document.getElementById('next-question-btn').style.display = 'none';
+            document.getElementById('bottom-question-btn').style.display = 'none';
+
+            // After a long answer, the top of the new question can be above the screen.
+            const testArea = document.getElementById('test-area');
+            if (testArea.getBoundingClientRect().top < 0) testArea.scrollIntoView();
+        }
+
+        // Show settings to change filters
+        function showSettings() {
+            document.querySelector('.controls').style.display = 'block';
+            document.getElementById('test-area').style.display = 'none';
+            document.getElementById('change-settings-btn').style.display = 'none';
+            document.getElementById('new-question-btn').style.display = 'inline-block';
+            currentQuestion = null;
+        }
+
+        // Tooltip toggle
+        function toggleShortTooltip(event) {
+            event.stopPropagation();
+            document.getElementById('short-tooltip').classList.toggle('show');
+        }
+
+        // Show the translation, with its footnote numbers once the answer is out
+        function displayMeaning(withFootnotes) {
+            const paragraph = document.createElement('p');
+            if (withFootnotes) {
+                // split() gives: text, footnote id, footnote number, text, ...
+                const parts = currentQuestion.tagged.split(FOOTNOTE_TAG);
+                for (let i = 0; i < parts.length; i += 3) {
+                    paragraph.append(parts[i]);
+                    if (i + 2 < parts.length) {
+                        const sup = document.createElement('sup');
+                        sup.textContent = parts[i + 2];
+                        paragraph.append(sup);
+                    }
+                }
+            } else {
+                paragraph.textContent = currentQuestion.meaning;
+            }
+            document.getElementById('meaning-display').replaceChildren(paragraph);
+        }
+
+        // Show the Arabic words given as a hint so far
+        function displayHint() {
+            const hintDiv = document.getElementById('hint-display');
+            hintDiv.textContent = currentQuestion.words.slice(0, hintWordCount).join(' ');
+            hintDiv.style.display = hintWordCount > 0 ? 'block' : 'none';
+        }
+
+        // Show one more Arabic word of the ayah
+        function showMoreWord() {
+            if (!currentQuestion) return;
+            hintWordCount++;
+            displayHint();
+            document.getElementById('show-more-btn').disabled = (hintWordCount >= currentQuestion.words.length);
+        }
+
+        function addElement(parent, tag, className, text) {
+            const element = document.createElement(tag);
+            if (className) element.className = className;
+            if (text !== undefined) element.textContent = text;
+            parent.appendChild(element);
+            return element;
+        }
+
+        function addArabic(parent, text) {
+            addElement(parent, 'div', 'answer-verse', text).lang = 'ar';
+        }
+
+        function surahName(sura) {
+            return metadata.suras.find(s => s.index === sura).name;
+        }
+
+        // One line per surah: its name, then 26:67, 103, ...
+        function addPlaces(parent, list) {
+            const bySurah = new Map();
+            list.forEach(a => {
+                if (!bySurah.has(a.sura)) bySurah.set(a.sura, []);
+                bySurah.get(a.sura).push(a.aya);
+            });
+            bySurah.forEach((numbers, sura) => {
+                const row = addElement(parent, 'div');
+                // <bdi> keeps the Arabic name from reversing the order of the numbers.
+                addElement(row, 'bdi', '', surahName(sura));
+                row.append(` ${sura}:${numbers.join(', ')}`);
+            });
+        }
+
+        // Other ayahs that have the same translation, so they are right answers too.
+        // Those with different Arabic are shown in full.
+        function addSameTranslation(answerDiv) {
+            const others = Object.values(ayahs).filter(a => a !== currentQuestion && a.meaningKey === currentQuestion.meaningKey);
+            if (others.length === 0) return;
+
+            const byArabic = new Map([[currentQuestion.arabic, []]]);
+            others.forEach(a => {
+                if (!byArabic.has(a.arabic)) byArabic.set(a.arabic, []);
+                byArabic.get(a.arabic).push(a);
+            });
+
+            const box = addElement(answerDiv, 'div', 'answer-extra');
+            addElement(box, 'strong', '', 'Also correct (same translation):');
+            byArabic.forEach((list, arabic) => {
+                if (list.length === 0) return;
+                if (arabic !== currentQuestion.arabic) addArabic(box, arabic);
+                addPlaces(box, list);
+            });
+        }
+
+        function addFootnotes(answerDiv) {
+            const tags = Array.from(currentQuestion.tagged.matchAll(FOOTNOTE_TAG));
+            if (tags.length === 0) return;
+
+            const box = addElement(answerDiv, 'div', 'answer-extra');
+            addElement(box, 'strong', '', tags.length === 1 ? 'Footnote:' : 'Footnotes:');
+            tags.forEach(([, id, number]) => {
+                const row = addElement(box, 'div', 'footnote');
+                addElement(row, 'span', 'footnote-number', number);
+                // One footnote in the file has paragraph tags in it.
+                addElement(row, 'span', '', currentQuestion.footnotes[id].replace(/<\/?p>/g, ' ').trim());
+            });
+        }
+
+        // Reveal the answer
+        function revealAnswer() {
+            if (!currentQuestion) return;
+
+            const answerDiv = document.getElementById('answer-display');
+            answerDiv.replaceChildren();
+
+            addArabic(answerDiv, currentQuestion.arabic);
+
+            const metadataDiv = addElement(answerDiv, 'div', 'answer-metadata');
+            [
+                ['Surah', `${surahName(currentQuestion.sura)} (${currentQuestion.sura})`],
+                ['Ayah', currentQuestion.aya],
+                ['Juz', currentQuestion.juz],
+                ['Page', currentQuestion.page]
+            ].forEach(([label, value]) => {
+                const row = addElement(metadataDiv, 'div');
+                addElement(row, 'strong', '', label + ':');
+                row.append(' ' + value);
+            });
+
+            addSameTranslation(answerDiv);
+            addFootnotes(answerDiv);
+            displayMeaning(true);
+
+            answerDiv.style.display = 'block';
+            document.getElementById('hint-display').style.display = 'none';
+            document.getElementById('show-more-btn').style.display = 'none';
+            document.getElementById('reveal-btn').style.display = 'none';
+            document.getElementById('next-question-btn').style.display = 'inline-block';
+            document.getElementById('new-question-btn').style.display = 'none';
+            document.getElementById('bottom-question-btn').style.display = 'inline-block';
+        }
+
+        // Initialize on page load
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+    <div class="home-footer">
+        Qur'an text from <a href="https://tanzil.net/download/" target="_blank">tanzil.net</a><br>
+        Translation: Saheeh International, published by Noor International Center, from <a href="https://quranenc.com/en/browse/english_saheeh" target="_blank">QuranEnc.com</a> through <a href="https://qul.tarteel.ai/resources/translation/193" target="_blank">QUL</a> (version 1738582181)
+    </div>
+</body>
+</html>

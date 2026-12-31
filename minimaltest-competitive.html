@@ -153,7 +153,7 @@
      twice or upright for everyone.
      ===================================================================== */
 
-  #arena{ height:100dvh; box-sizing:border-box; }
+  #arena{ height:100dvh; box-sizing:border-box; touch-action:pan-y; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
   #arena-2p, #arena-multi{ height:100%; }
 
   /* ---------- 2-player layout (restored exactly as it was) ---------- */
@@ -2229,21 +2229,77 @@
   }
 
   // ---------- Event delegation for both zones and the game bar ----------
+  // Two players' fingers are often down together, and the browser then makes no
+  // click at all. So a buzz counts from the moment a finger touches the screen.
+  // Where the text is long enough to scroll, the finger may be there to scroll
+  // it, so the tap counts once it lifts without having moved.
+  const heldTaps = new Map();
+  function canScroll(el){
+    for(; el && el !== arena; el = el.parentElement){
+      if(el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return true;
+    }
+    return false;
+  }
+  // The finger that buzzed is still down, and lifting it makes a click on
+  // whatever has appeared under it since. Those clicks are ignored, until a new
+  // press starts in the same place.
+  let usedTaps = [];
+  function isUsedTap(e){
+    return usedTaps.some(function(t){ return Math.hypot(t.x - e.clientX, t.y - e.clientY) < 40; });
+  }
+  function forgetUsedTaps(e){
+    usedTaps = usedTaps.filter(function(t){ return Math.hypot(t.x - e.clientX, t.y - e.clientY) >= 40; });
+  }
+  const GAME_TAPS = {
+    "buzz-zone": buzz,
+    "raise-objection": raiseObjection
+  };
+  function gameTapAt(el){
+    const zone = el && el.closest("[data-action]");
+    return zone && GAME_TAPS[zone.dataset.action] ? zone.dataset : null;
+  }
+  function doGameTap(tap){
+    confirmingEndGame = false;
+    GAME_TAPS[tap.action](parseInt(tap.player, 10));
+  }
+  document.addEventListener("pointerdown", function(e){
+    if(!game || (e.pointerType === "mouse" && e.button !== 0)) return;
+    forgetUsedTaps(e);
+    const tap = gameTapAt(e.target);
+    if(!tap) return;
+    if(canScroll(e.target)){
+      heldTaps.set(e.pointerId, { x: e.clientX, y: e.clientY, action: tap.action, player: tap.player });
+      return;
+    }
+    usedTaps.push({ x: e.clientX, y: e.clientY });
+    doGameTap(tap);
+  });
+  document.addEventListener("pointerup", function(e){
+    const held = heldTaps.get(e.pointerId);
+    heldTaps.delete(e.pointerId);
+    if(!held || !game || Math.hypot(held.x - e.clientX, held.y - e.clientY) > 12) return;
+    // It must still mean what it meant when the finger came down.
+    const tap = gameTapAt(document.elementFromPoint(e.clientX, e.clientY));
+    if(!tap || tap.action !== held.action || tap.player !== held.player) return;
+    usedTaps.push({ x: e.clientX, y: e.clientY });
+    doGameTap(tap);
+  });
+  document.addEventListener("pointercancel", function(e){ heldTaps.delete(e.pointerId); });
+
   function handleGameClick(e){
     const target = e.target.closest("[data-action]");
     if(!target || !game) return;
     const action = target.dataset.action;
-    const playerId = target.dataset.player !== undefined ? parseInt(target.dataset.player, 10) : null;
+    if(e.detail !== 0 && (GAME_TAPS[action] || isUsedTap(e))) return; // detail 0 is a keyboard or screen reader
 
     if(action !== "change-settings" && confirmingEndGame){
       confirmingEndGame = false;
     }
 
-    if(action === "buzz-zone") buzz(playerId);
+    if(GAME_TAPS[action]) doGameTap(target.dataset);
     else if(action === "check-answer") checkAnswer();
     else if(action === "mark-correct") markCorrect();
     else if(action === "mark-wrong") markWrong();
-    else if(action === "raise-objection") raiseObjection(playerId);
     else if(action === "finish-objecting") finishObjecting();
     else if(action === "check-objection") checkObjection();
     else if(action === "confirm-objection") confirmObjectionTicks();

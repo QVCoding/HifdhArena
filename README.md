@@ -19,8 +19,11 @@ Race your friends, on one shared device or online with a room code.
 | **Smallest Phrase** | A phrase is revealed word by word. Buzz as soon as you know the ayah. | [One device](https://hifdharena.com/minimaltest-competitive) · [Online](https://hifdharena.com/minimaltest-online) |
 | **Common Phrase** | Surahs or juz are revealed one by one. Buzz when you know the phrase they all share. | [One device](https://hifdharena.com/commonphrase-competitive) · [Online](https://hifdharena.com/commonphrase-online) |
 | **Which Comes First?** | Two phrases appear. Be the first to tap the one that comes earlier in the Qur'an. | [One device](https://hifdharena.com/phraseorder-competitive) · [Online](https://hifdharena.com/phraseorder-online) |
+| **Left or Right?** | A phrase appears. Be the first to tap the side of the mushaf it is on. | [One device](https://hifdharena.com/leftright-competitive) · [Online](https://hifdharena.com/leftright-online) |
+| **Tap the Spot** | Everyone marks where a phrase sits on a blank mushaf page. The closest marks score the most. | [Online](https://hifdharena.com/tapthespot-online) |
+| **From the Meaning** | The translation of an ayah is shown, then the ayah appears word by word. Buzz as soon as you know it. | [One device](https://hifdharena.com/meaningtest-competitive) · [Online](https://hifdharena.com/meaningtest-online) |
 
-One-device games are for one phone, tablet or computer between you. Online games are for 2 to 4 players (2 for Which Comes First?), each on their own device.
+One-device games are for one phone, tablet or computer between you. Online games are for 2 to 4 players (2 for Which Comes First? and for Left or Right?, unless you choose its rapid mode), each on their own device.
 
 ## Solo
 
@@ -31,6 +34,8 @@ One-device games are for one phone, tablet or computer between you. Online games
 | **Smallest Phrase Hifdh-Tester** | Shows the smallest phrase that can only be in one place in the Qur'an. You find the ayah. | [English](https://hifdharena.com/minimaltest) · [العربية](https://hifdharena.com/minimaltest-ar) |
 | **Common Phrase Finder** | Gives you a set of surahs or juz. You find the phrase they all contain. | [English](https://hifdharena.com/commonphrase) · [العربية](https://hifdharena.com/commonphrase-ar) |
 | **Occurrence Tester** | Asks where, and how many times, a phrase appears in the Qur'an. | [English](https://hifdharena.com/occurrencetest) · [العربية](https://hifdharena.com/occurrencetest-ar) |
+| **Tap the Spot** | Shows a phrase. You tap where it sits on a blank mushaf page. | [English](https://hifdharena.com/tapthespot) · [العربية](https://hifdharena.com/tapthespot-ar) |
+| **From the Meaning** | Shows the translation of an ayah. You recite the ayah in Arabic. | [English](https://hifdharena.com/meaningtest) |
 | **I'rab Tester** | Shows only the i'rab of an ayah, word by word. You identify the ayah. | [العربية](https://hifdharena.com/irab) |
 | **Khatmah Clock** | A countdown for a khatmah, showing the page the reciter must be up to in order to finish on time. | [English](https://hifdharena.com/khatmahclock) |
 
@@ -38,7 +43,7 @@ Most apps let you choose the whole Qur'an, or only the surahs, juz or pages you 
 
 ## Files
 
-Each app is a single HTML page, with its Arabic version in a second page ending in `-ar`. There is no build step.
+Each app is a single HTML page, with its Arabic version, if it has one, in a second page ending in `-ar`. There is no build step.
 
 | File | What it is |
 | --- | --- |
@@ -48,7 +53,11 @@ Each app is a single HTML page, with its Arabic version in a second page ending 
 | `commonphrase.html` | Common Phrase Finder |
 | `commonphrase-competitive.html`, `commonphrase-online.html` | Common Phrase, one device and online |
 | `phraseorder-competitive.html`, `phraseorder-online.html` | Which Comes First?, one device and online |
+| `leftright-competitive.html`, `leftright-online.html` | Left or Right?, one device and online |
 | `occurrencetest.html` | Occurrence Tester |
+| `tapthespot.html`, `tapthespot-online.html` | Tap the Spot, solo and online |
+| `meaningtest.html` | From the Meaning |
+| `meaningtest-competitive.html`, `meaningtest-online.html` | From the Meaning, one device and online |
 | `irab.html` | I'rab Tester |
 | `planner.html` | Hifdh Planner |
 | `mushaf.html`, `mushaf.js` | Mushaf |
@@ -60,6 +69,8 @@ Each app is a single HTML page, with its Arabic version in a second page ending 
 | `quran-simple-plain_nobasmalah.sql` | The same text without the basmalah at the start of each surah (except al-Fatihah), so that it isn't found as a phrase common to every surah |
 | `app_quran_metadata.xml` | Where each surah, juz and page begins |
 | `eerab-markaz-tafseer.json` | The i'rab used by the I'rab Tester |
+| `tapthespot-lines.json` | Where each word sits on the page in each mushaf print, used by Tap the Spot |
+| `en-sahih-international-with-footnote-tags.json` | The English translation used by From the Meaning, exactly as downloaded |
 | `make_quran_words.py` | Makes the word list from the Qur'an text |
 
 ### Remaking the word list
@@ -70,6 +81,7 @@ From [tanzil.net/download](https://tanzil.net/download/), download the `Simple (
 
 - The Qur'an text used in the tests and games is from [tanzil.net](https://tanzil.net/docs/).
 - The metadata is from [tanzil.net/docs/quran_metadata](https://tanzil.net/docs/quran_metadata), modified to include only surah, juz and page.
+- The English translation is Saheeh International, published by [Noor International Center](https://quranenc.com/en/browse/english_saheeh) on QuranEnc.com. The file is from [QUL](https://qul.tarteel.ai/resources/translation/193) (version 1738582181) and its wording must not be changed.
 - The sources of the mushaf pages and fonts are listed in `credits.txt` in each mushaf folder.
 
 ---

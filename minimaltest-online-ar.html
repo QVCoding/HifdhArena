@@ -91,7 +91,7 @@
   .buzz-hint{ font-size:0.85rem; color:var(--accent); font-weight:700; }
   .objection-hint{ font-size:0.8rem; color:#e0a83a; font-weight:700; }
 
-  .tap-surface{ width:100%; min-height:40vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1rem; border:3px dashed var(--border); border-radius:10px; padding:1rem; cursor:pointer; }
+  .tap-surface{ width:100%; min-height:40vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1rem; border:3px dashed var(--border); border-radius:10px; padding:1rem; cursor:pointer; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
   .tap-surface.buzzable{ border-color:var(--danger); animation:pulse-red 1.6s ease-in-out infinite; cursor:pointer; }
   .tap-surface.objectable{ border-color:#e0a83a; animation:pulse-amber 1.6s ease-in-out infinite; cursor:pointer; }
   @keyframes pulse-red{ 0%,100%{ box-shadow:0 0 0 0 rgba(220,53,69,0.35); } 50%{ box-shadow:0 0 0 12px transparent; } }
@@ -2160,15 +2160,40 @@
   // Local-only (not synced) state for the objector's own in-progress tick/type input.
   let myObjectionTypedCount = 0;
 
+  // Buzzing and objecting count from the moment a finger touches the screen,
+  // not when it lifts.
+  const GAME_TAPS = {
+    "buzz": attemptBuzz,
+    "raise-objection": function(){ sendIntent("raise-objection"); }
+  };
+  // The finger that buzzed is still down, and lifting it makes a click on
+  // whatever has appeared under it since. Those clicks are ignored, until a new
+  // press starts in the same place.
+  let usedTaps = [];
+  function isUsedTap(e){
+    return usedTaps.some(function(t){ return Math.hypot(t.x - e.clientX, t.y - e.clientY) < 40; });
+  }
+  function forgetUsedTaps(e){
+    usedTaps = usedTaps.filter(function(t){ return Math.hypot(t.x - e.clientX, t.y - e.clientY) >= 40; });
+  }
+  document.addEventListener("pointerdown", function(e){
+    if(!latestState || (e.pointerType === "mouse" && e.button !== 0)) return;
+    forgetUsedTaps(e);
+    const target = e.target.closest("[data-tap]");
+    const gameTap = target && GAME_TAPS[target.dataset.tap];
+    if(!gameTap) return;
+    usedTaps.push({ x: e.clientX, y: e.clientY });
+    gameTap();
+  });
+
   gameScreenEl.addEventListener("click", function(e){
     const target = e.target.closest("[data-action],[data-tap]");
     if(!target || !latestState) return;
+    if(e.detail !== 0 && (GAME_TAPS[target.dataset.tap] || isUsedTap(e))) return; // detail 0 is a keyboard or screen reader
 
     if(target.dataset.tap){
-      const tap = target.dataset.tap;
-      if(tap === "buzz") attemptBuzz();
-      else if(tap === "raise-objection") sendIntent("raise-objection");
-      else if(tap === "finish-objecting") sendIntent("finish-objecting");
+      if(target.dataset.tap === "finish-objecting") sendIntent("finish-objecting");
+      else GAME_TAPS[target.dataset.tap]();
       return;
     }
 

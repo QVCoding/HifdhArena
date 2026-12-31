@@ -1123,44 +1123,50 @@ const QuranPicker = (function () {
     // any page) and, when currentAppId is 'home', for the language switch.
     const HOME_FILES = { en: 'index.html', ar: 'index-ar.html' };
 
-    // Each app's filename/label in each language it exists in. For an
-    // Arabic-only app (irab), both languages point at the same file - this
-    // is what makes it show up in both languages' app lists while never
-    // offering a language-switch box (there's nothing else to switch to).
+    // One entry per app, in the order the menu shows them. An app with more
+    // than one version opens up in the menu to show them; one with a single
+    // version is a plain link. Each version's id is what its page passes to
+    // wireSideMenu(), and en/ar are its files. The Arabic-only app (irab) has
+    // the same file for both, so it is listed in both languages but never
+    // offers a language switch. A version with no "ar" is English only: it
+    // isn't listed in the Arabic menu and offers no language switch.
     const APPS = [
-        { id: 'planner',
-          en: { file: 'planner.html', label: 'Hifdh Planner' },
-          ar: { file: 'planner-ar.html', label: 'مخطّط الحفظ' } },
-        { id: 'minimaltest',
-          en: { file: 'minimaltest.html', label: 'Smallest Phrase Hifdh-Tester' },
-          ar: { file: 'minimaltest-ar.html', label: 'اختبار أقصر عبارة للحفظ' } },
-        { id: 'commonphrase',
-          en: { file: 'commonphrase.html', label: 'Common Phrase Finder' },
-          ar: { file: 'commonphrase-ar.html', label: 'الباحث عن العبارات المشتركة' } },
-        { id: 'occurrencetest',
-          en: { file: 'occurrencetest.html', label: 'Occurrence Tester' },
-          ar: { file: 'occurrencetest-ar.html', label: 'اختبار مواضع تكرار العبارات' } },
-        { id: 'irab',
-          en: { file: 'irab.html', label: "I'rab Tester" },
-          ar: { file: 'irab.html', label: 'اختبار الإعراب كلمة كلمة' } },
-        { id: 'minimaltest-competitive', section: 'head-to-head',
-          en: { file: 'minimaltest-competitive.html', label: 'Smallest Phrase — One Device' },
-          ar: { file: 'minimaltest-competitive-ar.html', label: 'أقصر عبارة — جهاز واحد' } },
-        { id: 'minimaltest-online', section: 'head-to-head',
-          en: { file: 'minimaltest-online.html', label: 'Smallest Phrase — Online' },
-          ar: { file: 'minimaltest-online-ar.html', label: 'أقصر عبارة — عبر الإنترنت' } },
-        { id: 'commonphrase-competitive', section: 'head-to-head',
-          en: { file: 'commonphrase-competitive.html', label: 'Common Phrase — One Device' },
-          ar: { file: 'commonphrase-competitive-ar.html', label: 'العبارة المشتركة — جهاز واحد' } },
-        { id: 'commonphrase-online', section: 'head-to-head',
-          en: { file: 'commonphrase-online.html', label: 'Common Phrase — Online' },
-          ar: { file: 'commonphrase-online-ar.html', label: 'العبارة المشتركة — عبر الإنترنت' } },
-        { id: 'phraseorder-competitive', section: 'head-to-head',
-          en: { file: 'phraseorder-competitive.html', label: 'Which Comes First? — One Device' },
-          ar: { file: 'phraseorder-competitive-ar.html', label: 'أيّهما يأتي أولًا؟ — جهاز واحد' } },
-        { id: 'phraseorder-online', section: 'head-to-head',
-          en: { file: 'phraseorder-online.html', label: 'Which Comes First? — Online' },
-          ar: { file: 'phraseorder-online-ar.html', label: 'أيّهما يأتي أولًا؟ — عبر الإنترنت' } }
+        { name: { en: 'Hifdh Planner', ar: 'مخطّط الحفظ' }, versions: [
+            { id: 'planner', kind: 'solo', en: 'planner.html', ar: 'planner-ar.html' }
+        ] },
+        { name: { en: 'Smallest Phrase', ar: 'أقصر عبارة' }, versions: [
+            { id: 'minimaltest', kind: 'solo', en: 'minimaltest.html', ar: 'minimaltest-ar.html' },
+            { id: 'minimaltest-competitive', kind: 'oneDevice', en: 'minimaltest-competitive.html', ar: 'minimaltest-competitive-ar.html' },
+            { id: 'minimaltest-online', kind: 'online', en: 'minimaltest-online.html', ar: 'minimaltest-online-ar.html' }
+        ] },
+        { name: { en: 'Common Phrase', ar: 'العبارة المشتركة' }, versions: [
+            { id: 'commonphrase', kind: 'solo', en: 'commonphrase.html', ar: 'commonphrase-ar.html' },
+            { id: 'commonphrase-competitive', kind: 'oneDevice', en: 'commonphrase-competitive.html', ar: 'commonphrase-competitive-ar.html' },
+            { id: 'commonphrase-online', kind: 'online', en: 'commonphrase-online.html', ar: 'commonphrase-online-ar.html' }
+        ] },
+        { name: { en: 'Occurrence Tester', ar: 'اختبار مواضع تكرار العبارات' }, versions: [
+            { id: 'occurrencetest', kind: 'solo', en: 'occurrencetest.html', ar: 'occurrencetest-ar.html' }
+        ] },
+        { name: { en: 'Which Comes First?', ar: 'أيّهما يأتي أولًا؟' }, versions: [
+            { id: 'phraseorder-competitive', kind: 'oneDevice', en: 'phraseorder-competitive.html', ar: 'phraseorder-competitive-ar.html' },
+            { id: 'phraseorder-online', kind: 'online', en: 'phraseorder-online.html', ar: 'phraseorder-online-ar.html' }
+        ] },
+        { name: { en: 'Left or Right?', ar: 'يمين أم يسار؟' }, versions: [
+            { id: 'leftright-competitive', kind: 'oneDevice', en: 'leftright-competitive.html', ar: 'leftright-competitive-ar.html' },
+            { id: 'leftright-online', kind: 'online', en: 'leftright-online.html', ar: 'leftright-online-ar.html' }
+        ] },
+        { name: { en: 'Tap the Spot', ar: 'حدّد الموضع' }, versions: [
+            { id: 'tapthespot', kind: 'solo', en: 'tapthespot.html', ar: 'tapthespot-ar.html' },
+            { id: 'tapthespot-online', kind: 'online', en: 'tapthespot-online.html', ar: 'tapthespot-online-ar.html' }
+        ] },
+        { name: { en: 'From the Meaning' }, versions: [
+            { id: 'meaningtest', kind: 'solo', en: 'meaningtest.html' },
+            { id: 'meaningtest-competitive', kind: 'oneDevice', en: 'meaningtest-competitive.html' },
+            { id: 'meaningtest-online', kind: 'online', en: 'meaningtest-online.html' }
+        ] },
+        { name: { en: "I'rab Tester", ar: 'اختبار الإعراب كلمة كلمة' }, versions: [
+            { id: 'irab', kind: 'solo', en: 'irab.html', ar: 'irab.html' }
+        ] }
     ];
 
     // Theme button text, per menu language. Language names themselves
@@ -1174,16 +1180,16 @@ const QuranPicker = (function () {
     const LANGUAGE_NAMES = { en: 'English', ar: 'العربية' };
 
     const SIDE_MENU_STRINGS = {
-        en: { menuLabel: 'Menu', close: 'Close', theme: 'Theme', apps: 'Apps', home: 'Home', headToHead: 'Head To Head' },
-        ar: { menuLabel: 'القائمة', close: 'إغلاق', theme: 'المظهر', apps: 'التطبيقات', home: 'الرئيسية', headToHead: 'مواجهة بين اللاعبين' }
+        en: { menuLabel: 'Menu', close: 'Close', theme: 'Theme', apps: 'Apps', home: 'Home', solo: 'Solo', oneDevice: 'One Device', online: 'Online' },
+        ar: { menuLabel: 'القائمة', close: 'إغلاق', theme: 'المظهر', apps: 'التطبيقات', home: 'الرئيسية', solo: 'فردي', oneDevice: 'جهاز واحد', online: 'عبر الإنترنت' }
     };
 
-    // currentAppId must match one of the ids in APPS above. lang is 'en' or 'ar'.
+    // currentAppId must match one of the version ids in APPS above. lang is 'en' or 'ar'.
     function wireSideMenu(currentAppId, lang) {
         lang = (lang === 'ar') ? 'ar' : 'en';
         const strings = SIDE_MENU_STRINGS[lang];
         const themeLabels = THEME_LABELS_BY_LANG[lang];
-        const currentApp = APPS.find(a => a.id === currentAppId);
+        const currentApp = APPS.flatMap(app => app.versions).find(v => v.id === currentAppId);
 
         if (currentAppId !== 'home') noteAppOpened(currentAppId);
 
@@ -1226,7 +1232,7 @@ const QuranPicker = (function () {
         // other as a link to switch.
         const langFiles = (currentAppId === 'home')
             ? HOME_FILES
-            : (currentApp && currentApp.en.file !== currentApp.ar.file) ? { en: currentApp.en.file, ar: currentApp.ar.file } : null;
+            : (currentApp && currentApp.ar && currentApp.en !== currentApp.ar) ? currentApp : null;
 
         if (langFiles) {
             html += '<div class="side-menu-section">';
@@ -1244,19 +1250,27 @@ const QuranPicker = (function () {
         html += '<div class="side-menu-section">';
         html += '<div class="side-menu-heading">' + strings.apps + '</div>';
         html += '<ul class="side-menu-list">';
-        function appItem(app) {
-            const target = app[lang];
-            if (app.id === currentAppId) {
-                return '<li class="current"><span>' + target.label + '</span></li>';
+        function menuItem(version, label) {
+            if (version.id === currentAppId) {
+                return '<li class="current"><span aria-current="page">' + label + '</span></li>';
             }
-            return '<li><a href="' + target.file + '">' + target.label + '</a></li>';
+            return '<li><a href="' + version[lang] + '">' + label + '</a></li>';
         }
-        APPS.filter(app => !app.section).forEach(app => { html += appItem(app); });
-        html += '<li class="side-menu-group"><details>';
-        html += '<summary>' + strings.headToHead + '</summary>';
-        html += '<ul class="side-menu-sublist">';
-        APPS.filter(app => app.section === 'head-to-head').forEach(app => { html += appItem(app); });
-        html += '</ul></details></li>';
+        APPS.forEach(app => {
+            const versions = app.versions.filter(version => version[lang]);
+            if (versions.length === 0) return;
+            if (versions.length === 1) {
+                html += menuItem(versions[0], app.name[lang]);
+                return;
+            }
+            // The app you are in starts open.
+            const isCurrent = versions.includes(currentApp);
+            html += '<li class="side-menu-group' + (isCurrent ? ' current-group' : '') + '"><details' + (isCurrent ? ' open' : '') + '>';
+            html += '<summary>' + app.name[lang] + '</summary>';
+            html += '<ul class="side-menu-sublist">';
+            versions.forEach(version => { html += menuItem(version, strings[version.kind]); });
+            html += '</ul></details></li>';
+        });
         html += '</ul></div>';
 
         html += '<a class="side-menu-github" href="' + REPO_URL + '" target="_blank" rel="noopener">GitHub &#8599;</a>';
@@ -1274,7 +1288,27 @@ const QuranPicker = (function () {
             });
         }
 
+        // Scrolls the menu (never the page) just enough to show all of this.
+        function showInPanel(element) {
+            const box = panel.getBoundingClientRect();
+            const item = element.getBoundingClientRect();
+            if (item.bottom > box.bottom) panel.scrollTop += item.bottom - box.bottom + 12;
+            else if (item.top < box.top) panel.scrollTop -= box.top - item.top + 12;
+        }
+
+        // Opening one app closes the others.
+        const groups = Array.from(panel.querySelectorAll('.side-menu-group > details'));
+        groups.forEach(group => {
+            group.addEventListener('toggle', () => {
+                if (!group.open) return;
+                groups.forEach(other => { if (other !== group) other.open = false; });
+                showInPanel(group);
+            });
+        });
+
         function openMenu() {
+            const current = panel.querySelector('.current-group, .side-menu-list > .current');
+            if (current) showInPanel(current);
             panel.classList.add('open');
             overlay.classList.add('open');
             reflectActiveTheme();

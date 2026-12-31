@@ -1,0 +1,759 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><script>(function(){try{var t=localStorage.getItem('quranTester:theme');if(t&&t!=='gold')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tap the Spot — HifdhArena</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&amp;family=Spectral:wght@400;500;600&amp;display=swap" rel="stylesheet"><link rel="stylesheet" href="styles.css"><style>
+/* Only this page's layout; colours, fonts, inputs, buttons and picker use styles.css. */
+:root{--rule:rgba(147,168,155,.42)}
+[data-theme="plain-light"]{--rule:rgba(44,62,80,.3)}
+[data-theme="plain-dark"]{--rule:rgba(255,255,255,.32)}
+[hidden]{display:none!important}
+body{padding:1.5rem 1.1rem 3rem}
+#setup{max-width:700px;margin:auto}
+#page-header{margin-bottom:1.5rem;border-bottom:1px solid var(--border);padding-bottom:1.1rem}
+h1{font-size:1.6rem;margin-bottom:.6rem}
+h2{font-size:1.1rem;margin-bottom:.9rem}
+.field{margin-bottom:1.3rem}
+.option-row{margin-top:6px}.option-row label{display:inline;font-weight:normal}
+.more-settings-toggle{display:flex;align-items:center;gap:.4rem;background:none;border:none;color:var(--text-muted);font-family:inherit;font-size:.88rem;cursor:pointer;padding:.4rem 0;margin-bottom:.5rem}
+.more-settings-toggle:hover{color:var(--text)}
+.more-settings-toggle .chevron{display:inline-block;transition:transform .15s ease;font-size:1.1rem;line-height:1}
+.more-settings-toggle[aria-expanded="true"] .chevron{transform:rotate(90deg)}
+#more-settings{border-top:1px solid var(--border);padding-top:1.3rem}
+#more-settings input[type=number]{width:4rem;text-align:center;font-size:16px}
+.distance{display:flex;align-items:center;gap:.5rem;margin-top:.5rem}
+.distance label{margin:0;font-weight:normal;min-width:7.2rem}
+#points-table{width:100%;max-width:440px;border-collapse:collapse;margin:.9rem 0;font-size:.92rem}
+#points-table th,#points-table td{border:1px solid var(--border);padding:5px 6px;text-align:center}
+#points-table th:first-child{text-align:start;font-weight:normal}
+#points-table thead th{font-weight:600!important}
+#status{color:var(--text-muted);margin:1rem 0}
+#last-score{margin-bottom:1rem;font-weight:600}
+.modal-overlay{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:1.2rem}
+.modal-box{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:1.4rem;max-width:480px;width:100%;max-height:80vh;overflow:auto;position:relative}
+.modal-box p+p,.modal-box table{margin-top:.8rem}
+.modal-box table{width:100%;border-collapse:collapse;font-size:.92rem}
+.modal-box th,.modal-box td{border:1px solid var(--border);padding:5px 8px;text-align:center}
+.modal-box th:first-child,.modal-box td:first-child{text-align:start}
+.modal-close{position:absolute;top:.6rem;right:.8rem;background:none;border:none;font-size:1.6rem;line-height:1;color:var(--text-muted);padding:.2rem .4rem}
+
+/* ---------- The question, over the whole screen ---------- */
+body.game-active{overflow:hidden}
+body.game-active .side-menu-toggle,body.game-active .side-menu-overlay,body.game-active .side-menu-panel{display:none!important}
+#game{position:fixed;inset:0;z-index:1000;background:var(--panel);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.step{height:100%;display:flex;flex-direction:column}
+.phrase{font-family:var(--quran-font);direction:rtl;text-align:center;line-height:1.8;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.phrase>span{display:block;max-width:100%}
+.buttons{flex:none;display:flex;gap:8px;justify-content:center;padding:6px 10px}
+.buttons button{min-height:44px;padding:4px 10px;font-size:clamp(13px,3.7vw,16px);line-height:1.2;flex:1 1 0;max-width:220px}
+
+/* Step 1: which page */
+#side-step{max-width:760px;margin:auto;padding:10px;gap:10px}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top-row button{min-height:44px}
+.score{font-weight:600;text-align:end;line-height:1.3}
+#side-step .phrase{flex:1 1 0;min-height:0;background:var(--panel-alt);border:1px solid var(--border);border-radius:8px;padding:8px 14px;font-size:clamp(28px,8vw,44px)}
+#side-step h2{text-align:center;margin:0}
+.sides{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:3px;height:clamp(96px,30vh,260px);max-width:420px;width:100%;margin:0 auto 6px}
+.sides button{font-size:1.3rem;font-weight:600;border-width:2px;padding:4px}
+.sides button:first-child{border-radius:12px 3px 3px 12px}.sides button:last-child{border-radius:3px 12px 12px 3px}
+
+/* A phone keeps the last tapped button "hovered", which looked like a hint in the next question. */
+@media(hover:none){#game .btn-secondary:hover{border-color:var(--border);color:var(--text)}}
+.sides button:hover{border-color:var(--border);color:var(--text)}
+
+/* Step 2, and the answer: one page. The bars keep their height, so the page never moves. */
+#page-step .bar{flex:none;height:clamp(60px,11vh,92px);padding:3px 12px;background:var(--panel-alt);border-bottom:1px solid var(--border)}
+#page-step .phrase{font-size:clamp(20px,5.6vw,30px)}
+#page-step .buttons{background:var(--panel-alt);border-top:1px solid var(--border)}
+#result{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;line-height:1.3;overflow:hidden}
+#points{font-size:1.9rem;font-weight:700;color:var(--accent);text-align:center;line-height:1.05}
+#points small{display:block;font-size:.8rem;font-weight:600}
+#verdict{font-weight:600;font-size:clamp(13px,3.7vw,17px)}
+#place{color:var(--text-muted);font-size:clamp(12px,3.3vw,15px)}
+#place bdi{font-family:var(--quran-font);font-weight:700;font-size:1.15em;line-height:1.2;color:var(--accent)}
+#area{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+#area.long{overflow-y:auto;align-items:flex-start}
+#page{position:relative;flex:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#page.asking{cursor:crosshair;touch-action:none}
+.long #page.asking{touch-action:pan-y}
+#page:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.rule{position:absolute;inset-inline:0;height:1px;background:var(--rule)}
+.spot,.tap,.tap-line,.plain{position:absolute}
+.tap-line{inset-inline:0;background:var(--accent-soft)}
+.tap{border:2px solid var(--accent);border-radius:8px;background:var(--accent-soft);pointer-events:none}
+.answered .tap{background:none;border-style:dashed}
+.spot{background:rgba(76,175,110,.34);box-shadow:0 0 0 2px var(--success);border-radius:6px}
+.plain{font-family:var(--quran-font);direction:rtl;display:flex;align-items:center;justify-content:center;white-space:nowrap;line-height:1}
+#lines{position:absolute;inset:0;direction:rtl;pointer-events:none}
+.line{display:flex;justify-content:space-between;white-space:nowrap;position:relative}
+.line.centre,.line.head,.line.basmala{justify-content:center}
+.line.head{align-items:center}
+.line.head,.line.basmala{font-family:QuranHeads}
+.line.head .frame{position:absolute;inset:0;display:flex;justify-content:center;color:var(--accent)}
+.line.head .title{position:relative;top:.09em;display:flex;gap:.18em}
+/* The codes of these shapes include brackets, which are turned around in Arabic text. */
+.line.head .title span{direction:ltr;unicode-bidi:bidi-override}
+.word{flex:none}
+/* The colours of the 1441 are inside its fonts. Browsers that cannot change them show it on white. */
+.paper #page.answered{background:#fff;color:#000}
+#note{position:absolute;inset-inline:0;bottom:0;text-align:center;font-size:14px;padding:8px 12px;background:var(--panel-alt);border-top:1px solid var(--border)}
+#note button{margin-inline-start:8px;padding:6px 12px}
+@media(max-height:480px){#page-step .bar{height:54px}.buttons{padding:4px 10px}.buttons button{min-height:38px}#side-step{padding:6px 10px;gap:6px}.sides{height:64px}#points{font-size:1.4rem}}
+</style></head><body><main id="setup"><header id="page-header"><h1>Tap the Spot</h1><button type="button" class="btn-secondary" id="how-to-play-btn">How To Play</button></header>
+<section class="container"><h2>Settings</h2>
+    <div class="field">
+      <label><strong>Select Portion for Testing:</strong></label>
+      <div style="margin-top: 10px;">
+        <input type="radio" id="entire-quran" name="portion-type" value="entire" checked>
+        <label for="entire-quran" style="display: inline; font-weight: normal;">Entire Qur'an (default)</label>
+      </div>
+      <div style="margin-top: 5px;">
+        <input type="radio" id="select-portion" name="portion-type" value="select">
+        <label for="select-portion" style="display: inline; font-weight: normal;">Select Portion</label>
+      </div>
+    </div>
+
+    <div id="filter-options" class="filter-options-box" style="display: none;">
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-tab="juz">Juz</button>
+        <button type="button" class="tab-btn" data-tab="surah">Surah</button>
+        <button type="button" class="tab-btn" data-tab="page">Page or ayah</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-juz">
+        <div class="select-all-row">
+          <input type="checkbox" id="juz-select-all">
+          <label for="juz-select-all">Select all juz</label>
+        </div>
+        <div class="checkbox-list juz-grid" id="juz-list"><div class="list-loading">Loading Qur'an data<span class="loading-dots">.</span></div></div>
+      </div>
+
+      <div class="tab-panel" id="tab-surah">
+        <div class="select-all-row">
+          <input type="checkbox" id="surah-select-all">
+          <label for="surah-select-all">Select all surahs</label>
+        </div>
+        <div class="checkbox-list" id="surah-list"><div class="list-loading">Loading Qur'an data<span class="loading-dots">.</span></div></div>
+      </div>
+
+      <div class="tab-panel" id="tab-page">
+        <label for="page-range">Page ranges (e.g. "1-100" or "1-100, 150-200"):</label>
+        <input type="text" id="page-range" autocomplete="off">
+        <p class="field-error" id="page-range-error"></p>
+        <label class="spaced" for="ayah-range">Ayahs (e.g. "2:142-252, 18:1-10") or whole surahs (e.g. "36, 67"):</label>
+        <input type="text" id="ayah-range" autocomplete="off">
+        <p class="field-error" id="ayah-range-error"></p>
+      </div>
+
+      <p class="field-help">You can combine tabs. Everything chosen in any of them is included.</p>
+      <p class="chosen" id="portion-chosen" aria-live="polite"></p>
+    </div>
+
+<div class="field"><strong>Mushaf</strong>
+<div class="option-row"><input type="radio" id="mushaf-1405" name="mushaf" value="1405" checked> <label for="mushaf-1405">Madinah 1405 (the older print)</label></div>
+<div class="option-row"><input type="radio" id="mushaf-1421" name="mushaf" value="1421"> <label for="mushaf-1421">Madinah 1421</label></div>
+<div class="option-row"><input type="radio" id="mushaf-1441" name="mushaf" value="1441"> <label for="mushaf-1441">Madinah 1441 (the newest print)</label></div>
+<div class="option-row"><input type="radio" id="mushaf-1441-tajweed" name="mushaf" value="1441-tajweed"> <label for="mushaf-1441-tajweed">Madinah 1441 with tajweed</label></div>
+<p class="field-help">Choose the one you memorise from, because the same word can be on a different line in another print. Page numbers in Select Portion are always those of the 1405.</p></div>
+<div class="field"><div class="option-row"><input type="checkbox" id="show-ayah-marker" checked> <label for="show-ayah-marker">Show ayah marker</label></div></div>
+<button type="button" class="more-settings-toggle" id="more-settings-toggle" aria-expanded="false" aria-controls="more-settings"><span class="chevron">&rsaquo;</span> More settings</button>
+<div id="more-settings" hidden><div class="field"><strong>Points</strong>
+<div class="distance"><label for="close">Close: within</label><input type="number" id="close" min="1" max="13" step="1" value="1" required><span id="close-unit">line</span></div>
+<div class="distance"><label for="near">Near: within</label><input type="number" id="near" min="2" max="14" step="1" value="3" required><span>lines</span></div>
+<table id="points-table"></table>
+<p class="field-help">Points are whole numbers from 0 to 10. About a word either side of the phrase still counts as on it.</p>
+<button type="button" class="btn-secondary" id="reset-points">Reset to default</button></div></div>
+<p id="last-score" hidden></p>
+<p id="status" role="status">Loading data…</p><button type="button" class="btn-primary" id="start" disabled>Start</button></section></main>
+
+<div id="how-to-play-modal" class="modal-overlay" hidden><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="help-title"><button type="button" class="modal-close" id="how-to-play-close" aria-label="Close">&times;</button><h2 id="help-title">How To Play</h2>
+<p>You see a phrase that is found in only one place in the Qur’an. Picture the mushaf open in front of you, and choose whether it is on the left page or the right page.</p>
+<p>Then a blank page opens, with 15 lines. Tap where the phrase is. You can tap again or slide your finger to move your mark. Press Check to see the page filled in, with the phrase in green.</p>
+<table id="help-table"></table>
+<p>You can change these points in More settings.</p>
+<p>About a word either side of the phrase still counts as on it. If the phrase is on two lines, either one counts.</p>
+<p>Show Next Word adds a word to the end of the phrase, and doesn’t change your points. Lines with a surah name or basmala count as lines too. Pages 1 and 2 are left out, because they are laid out differently.</p>
+<p>The filled-in page needs the internet, unless you have downloaded that mushaf in the planner.</p></div></div>
+
+<div id="game" hidden>
+<section id="side-step" class="step">
+<div class="top-row"><button type="button" class="btn-secondary" data-act="settings">Change Settings</button><div class="score"></div></div>
+<div class="phrase" lang="ar" aria-live="polite"><span></span></div>
+<div class="buttons"><button type="button" class="btn-secondary" data-act="more">Show Next Word</button></div>
+<h2>Which page is it on?</h2>
+<div class="sides"><button type="button" class="btn-secondary" data-side="0">Left</button><button type="button" class="btn-secondary" data-side="1">Right</button></div>
+</section>
+<section id="page-step" class="step" hidden>
+<div class="bar phrase" lang="ar"><span></span></div>
+<div class="bar" id="result" role="status" hidden><div id="points"></div><div><div id="verdict"></div><div id="place"></div></div></div>
+<div id="area"><div id="page" tabindex="0"></div><div id="note" hidden></div></div>
+<div class="buttons" id="ask-buttons"><button type="button" class="btn-secondary" id="back"></button><button type="button" class="btn-secondary" data-act="more">Show Next Word</button><button type="button" class="btn-primary" id="check">Check</button></div>
+<div class="buttons" id="answer-buttons" hidden><button type="button" class="btn-secondary" data-act="settings">Change Settings</button><div class="score" style="flex:1 1 0;align-self:center;text-align:center;font-size:14px"></div><button type="button" class="btn-primary" id="next">New Question</button></div>
+</section>
+</div>
+<script src="quran-picker.js"></script><script src="mushaf.js"></script><script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id), all = s => document.querySelectorAll(s);
+const LEFT = 0, RIGHT = 1, LINES = 15;
+const NEAR = 0.1;           // how far from the phrase still counts as on it: about a word, as part of the line
+// The points for each place, for the correct side and the wrong side. These, and the
+// distances in lines, can be changed in More settings.
+const ROWS = ['on', 'line', 'close', 'near', 'else'];
+const DEFAULT_POINTS = { on: [4, 3], line: [3, 2], close: [2, 1], near: [1, 0], else: [0, 0] };
+const DEFAULT_DISTANCES = { close: 1, near: 3 };
+let rules = { points: DEFAULT_POINTS, close: 1, near: 3 };     // of the game being played
+const MOST_WORDS = 30;      // a phrase stops growing here, so that it stays readable
+
+let words = [], keys = [], index = new Map(), metadata = null, lineData = null;
+let pool = [], used = new Set(), seen = new Set();
+let print = null, places = [];          // the mushaf, and where each word is in it
+let phrase = null, extra = 0, side = null, tap = null, total = 0, asked = 0;
+let phase = 'setup';                    // setup | side | page | answer
+
+// ---------- Where each word is ----------
+
+const sameAyah = (a, b) => a.sura === b.sura && a.aya === b.aya;
+
+// For each word: its page, its line (0 to 14) and its right and left edge, as
+// parts of the line measured from the right. The basmala before a surah has no
+// place. tapthespot-lines.json is made from the mushaf folders, which aren't
+// inside the Android app, so that this works offline.
+const placesOf = {};
+function placesIn(folder){
+  if(placesOf[folder]) return placesOf[folder];
+  const data = lineData.prints[folder], joined = new Set(data.joined), step = lineData.alphabet.length - 1;
+  const slots = [];
+  data.pages.forEach((lines, p) => lines.forEach((line, n) => {
+    for(let i = 1; i < line.length; i++) slots.push({ page: p + 1, line: n, right: lineData.alphabet.indexOf(line[i - 1]) / step, left: lineData.alphabet.indexOf(line[i]) / step });
+  }));
+  let at = 0;
+  const out = words.map((w, i) => {
+    if(w.basmala) return null;
+    const slot = slots[at];
+    if(!joined.has(w.globalWordNumber)) at++;                           // else the next word is in the same slot
+    if(!words[i + 1] || !sameAyah(w, words[i + 1])) at++;               // the ayah number
+    return slot;
+  });
+  if(at !== slots.length) throw Error('The line positions do not match the words');
+  return placesOf[folder] = out;
+}
+
+const pageOf = p => places[p.start].page;
+// In an open mushaf, even pages are on the left and odd pages on the right.
+const sideOf = p => pageOf(p) % 2 === 0 ? LEFT : RIGHT;
+
+// The phrase's part of each line it is on.
+function spansOf(p){
+  const spans = [];
+  for(let i = p.start; i <= p.end; i++){
+    const w = places[i], last = spans[spans.length - 1];
+    if(last && last.line === w.line){ last.left = w.left; last.end = i; }
+    else spans.push({ line: w.line, right: w.right, left: w.left, start: i, end: i });
+  }
+  return spans;
+}
+
+// What a tap is worth. x is measured from the right, as part of the line.
+function mark(spans, x, line, correctSide){
+  const off = spans.map(s => line - s.line).sort((a, b) => Math.abs(a) - Math.abs(b))[0];
+  const on = spans.some(s => s.line === line && x >= s.right - NEAR && x <= s.left + NEAR);
+  const away = Math.abs(off), row = on ? 'on' : away === 0 ? 'line' : away <= rules.close ? 'close' : away <= rules.near ? 'near' : 'else';
+  return { off, on, points: rules.points[row][correctSide ? 0 : 1] };
+}
+
+// ---------- Phrases (as in Left or Right) ----------
+
+// Use the same initial-shaddah comparison rule as Minimal Test.
+const normalize = s => s.length >= 2 && s.charCodeAt(1) === 0x651 ? s[0] + s.slice(2) : s;
+
+// The smallest phrase from this word that is found only once in the Qur'an.
+function minimal(start){
+  let candidates = index.get(keys[start]).slice(), length = 1;
+  while(candidates.length > 1){
+    if(start + length >= words.length) return null;
+    const key = words[start + length].text;
+    candidates = candidates.filter(i => words[i + length]?.text === key);
+    length++;
+  }
+  return candidates.length === 1 ? { start, end: start + length - 1 } : null;
+}
+
+// Every phrase wholly inside the portion and on one page. Pages 1 and 2 are left
+// out, and so are phrases with the basmala before a surah in them.
+function findPhrases(isChosen){
+  const usable = words.map((w, i) => !!places[i] && places[i].page > 2 && isChosen(w.sura, w.aya)), found = [];
+  for(let i = 0; i < words.length; i++){
+    if(!usable[i]) continue;
+    const p = minimal(i);
+    if(!p || !places[p.end] || places[p.start].page !== places[p.end].page) continue;
+    let inside = true;
+    for(let n = p.start; n <= p.end; n++) if(!usable[n]) inside = false;
+    if(inside) found.push(p);
+  }
+  return found;
+}
+
+// Left and right are equally likely for as long as both have phrases left.
+// Phrases sharing words with one already asked come last. Once all have been
+// asked, they start again.
+function draw(){
+  let left = pool.filter(p => !used.has(p.start));
+  if(!left.length){ used.clear(); seen.clear(); left = pool.length > 1 ? pool.filter(p => p !== phrase) : pool; }
+  const wanted = Math.random() < .5 ? LEFT : RIGHT, onSide = left.filter(p => sideOf(p) === wanted);
+  const usable = onSide.length ? onSide : left;
+  const fresh = usable.filter(p => { for(let i = p.start; i <= p.end; i++) if(seen.has(i)) return false; return true; });
+  const from = fresh.length ? fresh : usable, p = from[Math.floor(Math.random() * from.length)];
+  used.add(p.start);
+  for(let i = p.start; i <= p.end; i++) seen.add(i);
+  return p;
+}
+
+// The phrase and any words added, with the marker between two ayahs as in the
+// other games. It keeps to the line of the word before it.
+function phraseText(){
+  const marker = $('show-ayah-marker').checked, end = phrase.end + extra;
+  let text = '';
+  for(let i = phrase.start; i <= end; i++){
+    text += words[i].text;
+    if(i < end) text += (marker && !sameAyah(words[i], words[i + 1]) ? '\u00a0\u06DD' : '') + ' ';
+  }
+  return text;
+}
+
+// ---------- The mushaf's page ----------
+
+const Files = Mushaf.Files;
+const make = (tag, className, text) => {
+  const e = document.createElement(tag);
+  if(className) e.className = className;
+  if(text !== undefined) e.textContent = text;
+  return e;
+};
+
+// The fonts of a page, as in mushaf.html. Only the headings' font and the latest page's are kept.
+const fonts = new Map();
+function loadFont(page){
+  const name = page ? 'Quran' + print.folder + 'Page' + page : 'QuranHeads';
+  if(!fonts.has(name)){
+    const ready = (async () => {
+      const face = new FontFace(name, await Files.font(print.folder, page));
+      await face.load();
+      document.fonts.add(face);
+      return face;
+    })();
+    fonts.set(name, ready);
+    ready.catch(() => fonts.delete(name));
+    if(page) fonts.forEach((old, key) => {
+      if(key === name || key === 'QuranHeads') return;
+      fonts.delete(key);
+      old.then(face => document.fonts.delete(face), () => {});
+    });
+  }
+  return fonts.get(name).then(() => name);
+}
+
+// The fonts of the 1441 hold their own colours. This puts them in the colours of
+// the theme (see mushaf.html, which explains the numbers).
+const canColour = window.CSS && CSS.supports && CSS.supports('font-palette', 'light');
+const palettes = document.head.appendChild(document.createElement('style'));
+function colourFont(name){
+  if(!print.colours || !canColour) return;
+  const text = getComputedStyle(document.documentElement).getPropertyValue('--text').trim(), light = document.documentElement.dataset.theme === 'plain-light';
+  const letters = print.tajweed ? [0, 13, 14] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 15];
+  palettes.textContent = '@font-palette-values --page{font-family:' + name + ';base-palette:' + ((print.tajweed ? 0 : 3) + (light ? 0 : 1)) + ';override-colors:' + letters.map(k => k + ' ' + text).join(',') + (print.tajweed ? '' : ',14 transparent') + '}';
+}
+
+// The page is the same size for every question, so its shape gives nothing away.
+let width = 0, pitch = 0;
+function size(){
+  if($('page-step').hidden) return;
+  const area = $('area'), wide = area.clientWidth, room = area.clientHeight - 8;
+  // On a phone held sideways the lines keep a readable size and the page scrolls.
+  const long = room < 330 && wide > innerHeight;
+  const em = print.em, usual = { 1405: 13.9, 1421: 15.6, 1441: 16 }[print.folder];    // how wide a line is, in letters' sizes
+  width = Math.min(wide * .955, long ? 640 : room / LINES * usual / (1.5 * em));
+  pitch = long ? width / usual * 1.9 * em : Math.min(room / LINES, width / usual * 2.35 * em);
+  area.classList.toggle('long', long);
+  $('page').style.width = width + 'px';
+  $('page').style.height = pitch * LINES + 'px';
+  drawPage();
+}
+
+function box(className, line, right, left){
+  const e = make('div', className);
+  e.style.top = line * pitch + 2 + 'px';
+  e.style.height = pitch - 4 + 'px';
+  e.style.right = right * width + 'px';
+  e.style.width = (left - right) * width + 'px';
+  return e;
+}
+
+let layout = null, fontName = '';       // of the page in the answer, once they are here
+function drawPage(){
+  const page = $('page'), answer = phase === 'answer';
+  page.className = answer ? 'answered' : 'asking';
+  page.replaceChildren();
+  if(!answer){
+    if(tap) page.append(Object.assign(make('div', 'tap-line'), { style: 'top:' + tap.line * pitch + 'px;height:' + pitch + 'px' }));
+    for(let n = 1; n <= LINES; n++) page.append(Object.assign(make('div', 'rule'), { style: 'top:' + (n * pitch - 1) + 'px' }));
+  }else{
+    spansOf(phrase).forEach(s => {
+      const spot = box('spot', s.line, s.right, s.left);
+      page.append(spot);
+      if(layout) return;
+      // Without the mushaf's own font, only the phrase is shown, in ordinary text.
+      const text = make('div', 'plain'), inner = make('span', '', words.slice(s.start, s.end + 1).map(w => w.text).join(' '));
+      text.style.cssText = spot.style.cssText;
+      text.append(inner);
+      page.append(text);
+      let font = pitch * .62;
+      text.style.fontSize = font + 'px';
+      if(inner.offsetWidth > (s.left - s.right) * width) text.style.fontSize = font * (s.left - s.right) * width / inner.offsetWidth + 'px';
+    });
+    if(layout) page.append(mushafLines());
+    else for(let n = 1; n <= LINES; n++) page.append(Object.assign(make('div', 'rule'), { style: 'top:' + (n * pitch - 1) + 'px' }));
+  }
+  if(tap){
+    // Kept inside the page, so near an edge the mark is not cut off.
+    const half = .055, x = Math.min(1 - half, Math.max(half, tap.x));
+    page.append(box('tap', tap.line, x - half, x + half));
+  }
+}
+
+// The lines of the page, as in mushaf.html.
+function mushafLines(){
+  const lines = make('div'), data = layout.pages[pageOf(phrase) - 1];
+  lines.id = 'lines';
+  lines.lang = 'ar';
+  lines.style.lineHeight = pitch + 'px';
+  data.slice(1).forEach(text => {
+    let line;
+    if(text[0] === 'S'){
+      const frame = Math.min(width / 8, pitch * 1.02), title = make('span', 'title'), around = make('span', 'frame', '\u00F2');
+      line = make('div', 'line head');
+      title.append(make('span', '', '\\'), make('span', '', layout.names[Number(text.slice(1)) - 1]));
+      around.style.fontSize = frame + 'px';
+      title.style.fontSize = frame * .52 + 'px';
+      line.append(around, title);
+    }else if(text === 'B'){
+      line = make('div', 'line basmala');
+      line.append(make('span', '', '\u00F3'));
+      line.style.fontSize = Math.min(width / 9.5, pitch * .72) + 'px';
+    }else{
+      line = make('div', 'line' + (text[0] === '~' ? ' centre' : ''));
+      line.style.fontFamily = fontName;
+      line.style.fontSize = width / (data[0] * 1.012) + 'px';
+      if(print.colours) line.style.fontPalette = '--page';
+      text.replace('~', '').split(' ').forEach(code => line.append(make('span', 'word', code.replace('*', ''))));
+    }
+    line.style.height = pitch + 'px';
+    lines.append(line);
+  });
+  return lines;
+}
+
+// Fills the page in, or says that it could not be loaded.
+async function fillPage(){
+  const now = phrase, note = $('note');
+  layout = null;
+  drawPage();
+  note.hidden = true;
+  const slow = setTimeout(() => { if(phase === 'answer' && phrase === now && !layout){ note.textContent = 'Loading the page…'; note.hidden = false; } }, 300);
+  try{
+    const [data, , name] = await Promise.all([Files.pages(print.folder), loadFont(0), loadFont(pageOf(now))]);
+    clearTimeout(slow);
+    if(phase !== 'answer' || phrase !== now) return;
+    layout = data;
+    fontName = name;
+    colourFont(name);
+    note.hidden = true;
+    drawPage();
+  }catch(e){
+    clearTimeout(slow);
+    if(phase !== 'answer' || phrase !== now) return;
+    console.warn('Could not load the page.', e);
+    const again = make('button', 'btn-secondary', 'Try again');
+    again.type = 'button';
+    again.onclick = fillPage;
+    note.replaceChildren('The full page needs the internet. ', again);
+    note.hidden = false;
+  }
+}
+
+// ---------- The question ----------
+
+// Shows the phrase, shrunk until it fits.
+function showPhrase(){
+  const text = phraseText();
+  all('.phrase').forEach(e => {
+    const inner = e.firstElementChild;
+    inner.textContent = text;
+    e.style.fontSize = '';
+    if(!e.clientHeight) return;
+    const c = getComputedStyle(e), room = e.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom);
+    let font = parseFloat(c.fontSize);
+    e.style.lineHeight = '';
+    while(font > 9 && (inner.offsetHeight > room || inner.scrollWidth > inner.clientWidth)){
+      font--;
+      e.style.fontSize = font + 'px';
+      if(font < 20) e.style.lineHeight = '1.6';
+    }
+  });
+  const end = phrase.end + extra;
+  all('[data-act="more"]').forEach(b => { b.disabled = end + 1 >= words.length || end + 1 - phrase.start >= MOST_WORDS; });
+}
+// The most points one question can give.
+const most = () => Math.max(...ROWS.flatMap(row => rules.points[row]));
+function showScore(){
+  const text = asked ? total + ' / ' + asked * most() + ' points · average ' + (total / asked).toFixed(1) : '';
+  all('.score').forEach(e => { e.textContent = text; });
+}
+function go(to){
+  phase = to;
+  $('side-step').hidden = to !== 'side';
+  $('page-step').hidden = to === 'side';
+  const answer = to === 'answer';
+  document.querySelector('#page-step .phrase').hidden = answer;
+  $('result').hidden = !answer;
+  $('ask-buttons').hidden = answer;
+  $('answer-buttons').hidden = !answer;
+  $('page').tabIndex = answer ? -1 : 0;
+  showPhrase();
+  size();
+}
+function newQuestion(){
+  phrase = draw();
+  extra = 0;
+  side = tap = layout = null;
+  $('note').hidden = true;
+  showScore();
+  go('side');
+}
+function chooseSide(which){
+  side = which;
+  tap = null;
+  $('check').disabled = true;
+  const name = side === LEFT ? 'Left' : 'Right';
+  $('back').textContent = '‹ ' + name + ' page';
+  $('back').setAttribute('aria-label', name + ' page chosen. Go back to change it');
+  $('page').setAttribute('aria-label', 'Blank ' + name.toLowerCase() + ' page. Tap where the phrase is, or use the arrow keys.');
+  $('area').scrollTop = 0;
+  go('page');
+  // Fetched now, so that the answer can appear at once.
+  if(navigator.onLine !== false) Promise.all([loadFont(0), loadFont(pageOf(phrase))]).catch(() => {});
+}
+function check(){
+  if(phase !== 'page' || !tap) return;
+  const spans = spansOf(phrase), correct = sideOf(phrase), result = mark(spans, tap.x, tap.line, side === correct);
+  total += result.points;
+  asked++;
+  const lines = Math.abs(result.off);
+  $('points').replaceChildren(String(result.points), make('small', '', result.points === 1 ? 'point' : 'points'));
+  $('verdict').textContent = (result.on ? 'On the phrase' : lines === 0 ? 'Right line, wrong place along it' : lines + (lines === 1 ? ' line' : ' lines') + (result.off > 0 ? ' too low' : ' too high'))
+    + (side === correct ? ', correct side' : ', wrong side');
+  const first = words[phrase.start], last = words[phrase.end], name = document.createElement('bdi');
+  name.lang = 'ar';
+  name.textContent = [...new Set([first.sura, last.sura])].map(n => metadata.suras.find(s => s.index === n).name).join(' – ');
+  $('place').replaceChildren(name, ' ' + first.sura + ':' + first.aya + (sameAyah(first, last) ? '' : ' – ' + last.sura + ':' + last.aya) + ' · ' + (correct === LEFT ? 'Left' : 'Right') + ' page, ' + pageOf(phrase));
+  showScore();
+  go('answer');
+  fillPage();
+  if($('area').classList.contains('long')) $('area').scrollTop = Math.max(0, spans[0].line * pitch - $('area').clientHeight / 2);
+  $('next').focus({ preventScroll: true });
+}
+
+function setTap(x, line){
+  tap = { x: Math.min(1, Math.max(0, x)), line: Math.min(LINES - 1, Math.max(0, line)) };
+  $('check').disabled = false;
+  drawPage();
+}
+const page = $('page');
+let touching = false;
+const point = e => { const r = page.getBoundingClientRect(); setTap((r.right - e.clientX) / r.width, Math.floor((e.clientY - r.top) / r.height * LINES)); };
+page.addEventListener('pointerdown', e => {
+  if(phase !== 'page' || !e.isPrimary || e.pointerType === 'mouse' && e.button !== 0) return;
+  // A page that scrolls takes a tap once it ends, so that scrolling does not move the mark.
+  if($('area').classList.contains('long')) return;
+  touching = true;
+  page.setPointerCapture(e.pointerId);
+  point(e);
+});
+page.addEventListener('pointermove', e => { if(touching && phase === 'page' && e.isPrimary) point(e); });
+['pointerup', 'pointercancel'].forEach(n => page.addEventListener(n, () => { touching = false; }));
+page.addEventListener('click', e => { if(phase === 'page' && $('area').classList.contains('long')) point(e); });
+page.addEventListener('keydown', e => {
+  if(phase !== 'page') return;
+  const by = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [.04, 0], ArrowRight: [-.04, 0] }[e.key];
+  if(e.key === 'Enter' && tap){ e.preventDefault(); check(); }
+  if(!by) return;
+  e.preventDefault();
+  if(tap) setTap(tap.x + by[0], tap.line + by[1]); else setTap(.5, 7);
+});
+
+$('check').onclick = check;
+$('back').onclick = () => go('side');
+$('next').onclick = newQuestion;
+all('[data-side]').forEach(b => { b.onclick = () => chooseSide(Number(b.dataset.side)); });
+all('[data-act="more"]').forEach(b => { b.onclick = () => { extra++; showPhrase(); }; });
+all('[data-act="settings"]').forEach(b => { b.onclick = () => {
+  phase = 'setup';
+  $('game').hidden = true;
+  $('setup').hidden = false;
+  document.body.classList.remove('game-active');
+  exitFullscreenIfActive();
+  $('last-score').hidden = !asked;
+  $('last-score').textContent = 'Your last score: ' + total + ' out of ' + asked * most() + ', average ' + (asked ? (total / asked).toFixed(1) : 0);
+}; });
+window.addEventListener('resize', () => { if(phase !== 'setup'){ showPhrase(); size(); } });
+if(document.fonts) document.fonts.addEventListener?.('loadingdone', () => { if(phase === 'side' || phase === 'page') showPhrase(); });
+
+function requestFullscreenIfPossible(){
+  const el = document.documentElement, fn = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+  if(fn){ try{ const result = fn.call(el); if(result?.catch) result.catch(() => {}); }catch(e){} }
+}
+function exitFullscreenIfActive(){
+  if(!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement)) return;
+  const fn = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+  if(fn){ try{ const result = fn.call(document); if(result?.catch) result.catch(() => {}); }catch(e){} }
+}
+
+// ---------- Setup ----------
+
+const help = $('how-to-play-modal');
+function closeHelp(){ help.hidden = true; $('how-to-play-btn').focus(); }
+$('how-to-play-btn').onclick = () => { help.hidden = false; $('how-to-play-close').focus(); };
+$('how-to-play-close').onclick = closeHelp;
+help.onclick = e => { if(e.target === help) closeHelp(); };
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && !help.hidden) closeHelp(); });
+
+function openMoreSettings(open){
+  $('more-settings').hidden = !open;
+  $('more-settings-toggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+$('more-settings-toggle').onclick = () => openMoreSettings($('more-settings').hidden);
+
+// The names of the rows of the points table, which follow the two distances.
+function rowNames(close, near){
+  const lines = (a, b) => (a === b ? a : a + (b === a + 1 ? ' or ' : ' to ') + b) + (b === 1 ? ' line' : ' lines') + ' away';
+  return { on: 'On the phrase', line: 'Right line, wrong place along it', close: lines(1, close), near: lines(close + 1, near), else: 'Anywhere else' };
+}
+const HEADINGS = ['Where you tapped', 'Correct side', 'Wrong side'];
+function fillTable(table, cell){
+  const head = make('thead'), body = make('tbody'), top = make('tr');
+  top.append(...HEADINGS.map(h => make('th', '', h)));
+  head.append(top);
+  ROWS.forEach(row => {
+    const tr = make('tr'), name = make('th');
+    name.dataset.row = row;
+    tr.append(name, ...[0, 1].map(i => { const td = make('td'); td.append(cell(row, i)); return td; }));
+    body.append(tr);
+  });
+  table.replaceChildren(head, body);
+}
+const pointBoxes = ROWS.flatMap(row => [0, 1].map(i => 'points-' + row + '-' + i));
+fillTable($('points-table'), (row, i) => Object.assign(make('input'), { type: 'number', id: 'points-' + row + '-' + i, min: 0, max: 10, step: 1, required: true, value: DEFAULT_POINTS[row][i] }));
+// Names the rows in both tables, and copies the points into How To Play.
+function showRules(){
+  const close = Number($('close').value), near = Number($('near').value);
+  $('close-unit').textContent = close === 1 ? 'line' : 'lines';
+  const good = Number.isInteger(close) && Number.isInteger(near) && close >= 1 && near > close;
+  // While a distance is being changed, the last names stay.
+  $('near').setCustomValidity(near <= close && $('near').value !== '' ? 'Near has to be more lines than Close.' : '');
+  fillTable($('help-table'), (row, i) => $('points-' + row + '-' + i).value);
+  if(good) names = rowNames(close, near);
+  all('[data-row]').forEach(e => { e.textContent = names[e.dataset.row]; });
+  ROWS.forEach(row => [0, 1].forEach(i => $('points-' + row + '-' + i).setAttribute('aria-label', names[row] + ', ' + HEADINGS[i + 1].toLowerCase())));
+}
+let names = rowNames(DEFAULT_DISTANCES.close, DEFAULT_DISTANCES.near);
+$('more-settings').addEventListener('input', showRules);
+$('reset-points').onclick = () => {
+  ROWS.forEach(row => [0, 1].forEach(i => { $('points-' + row + '-' + i).value = DEFAULT_POINTS[row][i]; }));
+  $('close').value = DEFAULT_DISTANCES.close;
+  $('near').value = DEFAULT_DISTANCES.near;
+  showRules();
+};
+// Reads the points and distances, or shows which box needs changing.
+function readRules(){
+  showRules();
+  const wrong = ['close', 'near', ...pointBoxes].map($).find(e => !e.checkValidity());
+  if(wrong){ openMoreSettings(true); wrong.reportValidity(); return null; }
+  const points = {};
+  ROWS.forEach(row => { points[row] = [0, 1].map(i => Number($('points-' + row + '-' + i).value)); });
+  if(!ROWS.some(row => points[row].some(n => n > 0))){
+    openMoreSettings(true);
+    $('status').textContent = 'Give points to at least one place in the points table.';
+    return null;
+  }
+  return { points, close: Number($('close').value), near: Number($('near').value) };
+}
+
+$('start').onclick = () => {
+  const newRules = readRules();
+  if(!newRules) return;
+  const portionProblem = portionSelector.problem();
+  if(portionProblem){ $('status').textContent = portionProblem; return; }
+  const chosen = Files.PRINTS.find(p => p.id === document.querySelector('input[name="mushaf"]:checked').value);
+  if(!print || print.folder !== chosen.folder) fonts.clear();
+  print = chosen;
+  try{ places = placesIn(print.folder); }catch(e){ console.error(e); $('status').textContent = ERROR; return; }
+  pool = findPhrases(portionSelector.chosen());
+  if(!pool.length){ $('status').textContent = 'There are no phrases to ask from this portion. Choose a larger one. Pages 1 and 2 are not used.'; return; }
+  $('status').textContent = READY;
+  settingsStore.save();
+  requestFullscreenIfPossible();
+  document.body.classList.add('game-active');
+  document.body.classList.toggle('paper', !!print.colours && !canColour);
+  $('setup').hidden = true;
+  $('game').hidden = false;
+  document.fonts?.load?.('20px Amiri', 'ب').catch(() => {});
+  rules = newRules;
+  used.clear();
+  seen.clear();
+  total = asked = 0;
+  newQuestion();
+};
+
+const READY = 'Ready', ERROR = 'Could not load data. Refresh to retry.';
+const portionSelector = QuranPicker.wirePortionSelector({ lang: 'en', portionTypeName: 'portion-type' });
+QuranPicker.wireSideMenu('tapthespot', 'en');
+// On a first visit, the mushaf in use in the planner is chosen.
+if(Files.print()) $('mushaf-' + Files.print().id).checked = true;
+// Remembers the settings for the next visit.
+const settingsStore = QuranPicker.createSettingsStore('quranTester:tapthespot', QuranPicker.PORTION_FIELDS.concat(
+  { key: 'mushaf', type: 'radioGroup', name: 'mushaf' },
+  { key: 'show-ayah-marker', type: 'checkbox', id: 'show-ayah-marker' },
+  ['close', 'near', ...pointBoxes].map(id => ({ key: id, type: 'text', id }))
+));
+settingsStore.restore();
+showRules();
+
+const get = async name => { const r = await fetch(name); if(!r.ok) throw Error(name + ' ' + r.status); return r; };
+(async () => {
+  try{
+    const lines = get('tapthespot-lines.json').then(r => r.json());
+    lines.catch(() => {});      // reported below, once it is awaited
+    words = (await (await get('quran_words.csv')).text()).trim().split('\n').map(line => {
+      const p = line.replace(/\r$/, '').split(',');
+      return { globalWordNumber: Number(p[0]), sura: Number(p[1]), aya: Number(p[2]), wordInAya: Number(p[3]), text: p.slice(4).join(',') };
+    });
+    metadata = await QuranPicker.loadMetadataXML('app_quran_metadata.xml');
+    lineData = await lines;
+    words.forEach((w, i) => {
+      w.basmala = w.aya === 1 && w.wordInAya <= 4 && w.sura !== 1 && w.sura !== 9;
+      w.juz = QuranPicker.findJuz(metadata, w.sura, w.aya);
+      w.page = QuranPicker.findPage(metadata, w.sura, w.aya); // the portion selector's pages: always 1405
+      keys[i] = normalize(w.text);
+      if(!index.has(keys[i])) index.set(keys[i], []);
+      index.get(keys[i]).push(i);
+    });
+    portionSelector.ready(metadata, settingsStore, words);
+    $('status').textContent = READY;
+    $('start').disabled = false;
+  }catch(e){
+    console.error(e);
+    $('status').textContent = ERROR;
+  }
+})();
+})();
+</script><div class="home-footer">
+    Qur'an text from <a href="https://tanzil.net/download/" target="_blank" rel="noopener">tanzil.net</a>. Mushaf fonts by the King Fahd Complex for the Printing of the Holy Qur'an. Page layouts and tajweed colours by the <a href="https://qul.tarteel.ai/" target="_blank" rel="noopener">Quranic Universal Library</a> (CC BY 4.0).
+</div>
+</body></html>

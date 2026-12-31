@@ -652,6 +652,11 @@ button:disabled {
 }
 
 .side-menu-group > details > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    list-style: none;
     padding: 9px 10px;
     border-radius: 6px;
     color: var(--text);
@@ -664,10 +669,39 @@ button:disabled {
     background: var(--panel-alt);
 }
 
+.side-menu-group > details > summary::-webkit-details-marker {
+    display: none;
+}
+
+/* The arrow: points down when closed, up when open. */
+.side-menu-group > details > summary::after {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin: -4px 4px 0;
+    border: solid var(--text-muted);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.side-menu-group > details[open] > summary::after {
+    margin-top: 4px;
+    transform: rotate(-135deg);
+}
+
+/* The app you are in. */
+.side-menu-group.current-group > details > summary {
+    color: var(--accent);
+    font-weight: 700;
+}
+
 .side-menu-sublist {
     list-style: none;
     margin: 0;
-    padding-inline-start: 14px;
+    margin-inline-start: 10px;
+    padding-inline-start: 8px;
+    border-inline-start: 1px solid var(--border);
 }
 
 .side-menu-github {
