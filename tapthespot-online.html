@@ -68,10 +68,7 @@
   .player-row{ display:flex; align-items:center; gap:0.6rem; padding:0.6rem 0.8rem; border:1px solid var(--border); border-radius:4px; background:var(--panel-alt); }
   .player-row .dot{ width:12px; height:12px; border-radius:50%; flex:none; }
   .player-row .you-tag{ margin-left:auto; font-size:0.75rem; color:var(--text-muted); }
-  .segmented{ display:inline-flex; border:1px solid var(--border); border-radius:4px; overflow:hidden; flex-wrap:wrap; }
-  .segment-btn{ background:var(--panel-alt); border:none; color:var(--text-muted); padding:0.45rem 1.1rem; font-size:0.88rem; font-family:inherit; cursor:pointer; }
-  .segment-btn + .segment-btn{ border-inline-start:1px solid var(--border); }
-  .segment-btn.active{ background:var(--accent); color:var(--accent-text); font-weight:600; }
+  #player-count{ width:5rem; text-align:center; font-size:16px; }
   .number-row{ display:flex; align-items:center; gap:.6rem; margin-top:.6rem; }
   .number-row label{ flex:1; font-size:.92rem; }
   .number-row span{ min-width:2.6rem; font-size:.88rem; color:var(--text-muted); }
@@ -94,9 +91,10 @@
   .chip bdi{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   /* No space for more than two names on a phone. The badges are the same as in the answers. */
   @media(max-width:600px){ .many .chip{ gap:3px; padding-inline-end:3px; } .many .chip.locked{ padding-inline-end:7px; } .many .chip bdi{ display:none; } }
+  .lock-count{ font-size:14px; font-weight:600; white-space:nowrap; }
   .chip.locked{ border-color:var(--success); }
   .chip.away{ opacity:.5; }
-  .badge{ flex:none; display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; background:var(--seat); color:#101010; font:700 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; }
+  .badge{ flex:none; display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; background:var(--seat); color:#101010; white-space:nowrap; font:700 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; }
   #where{ flex:1; min-width:0; font-size:13px; line-height:1.3; }
   #where div{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   #where bdi{ font-family:var(--quran-font); font-weight:700; font-size:1.2em; line-height:1; color:var(--accent); }
@@ -107,6 +105,8 @@
   .step{ flex:1; min-height:0; display:flex; flex-direction:column; }
   .phrase{ font-family:var(--quran-font); direction:rtl; text-align:center; line-height:1.8; display:flex; align-items:center; justify-content:center; overflow:hidden; }
   .phrase > span{ display:block; max-width:100%; }
+  /* The phrase itself, once words have been added to it. */
+  .phrase mark{background:var(--accent-soft);color:var(--accent);border-radius:6px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
   .buttons{ flex:none; display:flex; gap:8px; justify-content:center; align-items:center; padding:6px 10px; background:var(--panel-alt); border-top:1px solid var(--border); }
   .buttons button{ min-height:44px; padding:4px 10px; font-size:clamp(13px,3.7vw,16px); line-height:1.2; flex:1 1 0; max-width:260px; }
   .buttons p{ flex:1 1 0; min-height:44px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:14px; line-height:1.3; overflow-wrap:anywhere; }
@@ -145,6 +145,10 @@
   .tap.player.other-side{ border-style:dashed; }
   .tap.player .badge{ position:absolute; width:18px; height:18px; font-size:10px; box-shadow:0 0 0 1px rgba(0,0,0,.35); }
   .seat-0 .badge{ top:-9px; right:-8px; } .seat-1 .badge{ top:-9px; left:-8px; } .seat-2 .badge{ bottom:-9px; right:-8px; } .seat-3 .badge{ bottom:-9px; left:-8px; }
+  /* More than 4 players: thin outlines only, so that the words can still be read, with small badges placed clear of each other. */
+  .crowd .tap.player{ border-width:2px; }
+  .crowd .tap.player:not(.chosen)::before{ display:none; }
+  .crowd .tap.player .badge{ inset:auto; min-width:16px; width:auto; height:16px; padding:0 2px; border-radius:8px; font-size:9px; letter-spacing:-.3px; }
   .picked .tap.player:not(.chosen){ opacity:.15; }
   .tap.player.chosen{ z-index:2; box-shadow:0 0 0 3px var(--panel), 0 0 0 6px var(--seat); }
   .spot{ background:rgba(76,175,110,.34); box-shadow:0 0 0 2px var(--success); border-radius:6px; }
@@ -176,6 +180,9 @@
   .row .round-points{ font-weight:700; color:var(--accent); font-size:1.1em; }
   .row[aria-pressed="true"]{ background:var(--accent-soft); outline:1px solid var(--accent); }
   .row .good{ color:var(--success); } .row .bad{ color:var(--danger); }
+  /* More than 4 players: the list scrolls, so that the page stays large, and your own row is always in sight. */
+  #list.many{ max-height:31vh; overflow-y:auto; overscroll-behavior:contain; padding-block:0; }
+  #list.many .row.me{ position:sticky; top:0; bottom:0; z-index:1; background:var(--panel-alt); box-shadow:0 0 0 1px var(--border); }
   .legend{ font-size:11.5px; color:var(--text-muted); text-align:center; line-height:1.3; }
 
   #final-step{ overflow:auto; }
@@ -199,7 +206,7 @@
   @media(orientation:landscape) and (max-height:480px){
     #page-step.answer{ display:grid; grid-template-columns:minmax(0,1fr) minmax(350px,50%); grid-template-rows:minmax(0,1fr) auto; }
     #page-step.answer #area{ grid-row:1 / 3; }
-    #page-step.answer #list{ overflow:auto; border-top:none; border-inline-start:1px solid var(--border); }
+    #page-step.answer #list{ overflow:auto; max-height:none; border-top:none; border-inline-start:1px solid var(--border); }
   }
 
   .connection-notice{ margin:0 0 1rem; padding:0.6rem 0.8rem; border:1px solid var(--border); border-radius:8px; background:var(--panel-alt); text-align:center; font-size:0.9rem; }
@@ -238,7 +245,7 @@
 
   <header>
     <h1>Tap the Spot &mdash; Online</h1>
-    <p>See a phrase, and tap where it is on a blank page of the mushaf. For 2 to 4 players, each on their own device.</p>
+    <p>See a phrase, and tap where it is on a blank page of the mushaf. For 2 to 10 players, each on their own device.</p>
     <button type="button" class="btn-secondary" id="how-to-play-btn" style="margin-top:0.8rem;">How To Play</button>
   </header>
 
@@ -249,9 +256,10 @@
       <div id="how-to-play-content">
       <p>Everyone sees the same phrase, which is found in only one place in the Qur’an. Picture the mushaf open in front of you, and choose whether it is on the left page or the right page.</p>
       <p>Then a blank page opens, with 15 lines. Tap where the phrase is. You can tap again or slide your finger to move your mark. Press Lock in when you are sure. If the time runs out first, the mark you have made still counts.</p>
-      <p>Once everyone has locked in, or the time is up, the page is filled in with the phrase in green, and you see where each player tapped. A filled mark means that player chose the correct side, and a dashed outline means the wrong side. Tap a name to make that player’s mark stand out.</p>
+      <p>Once everyone has locked in, or the time is up, the page is filled in with the phrase in green, and you see where each player tapped. A filled mark means that player chose the correct side, and a dashed outline means the wrong side. Tap a name to make that player’s mark stand out. With more than 4 players, the marks are only outlines, and a solid one means the correct side.</p>
       <table class="points-table" id="help-table"></table>
       <p>The host can change these points in More settings. The most points at the end wins. If players are level on points, the faster total time wins. Each device times its own player from when the phrase appears, so a slow connection makes no difference.</p>
+      <p>As the time passes, words before and after the phrase are added as hints, at the same pace for everyone. The phrase itself stays highlighted, and that is what you have to find. The host can change this in More settings.</p>
       <p>About a word either side of the phrase still counts as on it. If the phrase is on two lines, either one counts. Lines with a surah name or basmala count as lines too. Pages 1 and 2 are left out, because they are laid out differently.</p>
       <p>One player hosts the game, chooses the settings and shares the room code. After each answer, everyone taps Ready, and the next round starts once all players are ready. If someone doesn’t tap it, the host can continue after a few seconds.</p>
       </div>
@@ -355,12 +363,8 @@
     </div>
 
     <div class="field">
-      <span class="field-label">Number of Players (room cap)</span>
-      <div class="segmented" id="player-count-toggle">
-        <button type="button" class="segment-btn active" data-players="2">2</button>
-        <button type="button" class="segment-btn" data-players="3">3</button>
-        <button type="button" class="segment-btn" data-players="4">4</button>
-      </div>
+      <label class="field-label" for="player-count">Most players (2 to 10)</label>
+      <input type="number" id="player-count" min="2" max="10" step="1" value="2" required>
     </div>
 
     <div class="field">
@@ -377,8 +381,14 @@
       </div>
       <div class="field"><strong>Phrase</strong>
         <div class="option-row"><input type="checkbox" id="show-ayah-marker" checked> <label for="show-ayah-marker">Show ayah marker</label></div>
-        <div class="option-row"><input type="checkbox" id="hints"> <label for="hints">Add the next words slowly, as hints for everyone</label></div>
-        <div class="number-row" id="hint-row" hidden><label for="hint-every">Add a word every</label><input type="number" id="hint-every" min="1" max="299" step="1" value="4" required><span>seconds</span></div>
+        <div class="option-row"><input type="checkbox" id="hints" checked> <label for="hints">Add more words slowly, as hints for everyone</label></div>
+        <div id="hint-options" style="margin-inline-start:1.5rem">
+          <div class="option-row"><input type="radio" id="hint-both" name="hint-words" value="both" checked> <label for="hint-both">Words after and before the phrase, in turn (default)</label></div>
+          <div class="option-row"><input type="radio" id="hint-after" name="hint-words" value="after"> <label for="hint-after">Only words after</label></div>
+          <div class="option-row"><input type="radio" id="hint-before" name="hint-words" value="before"> <label for="hint-before">Only words before</label></div>
+          <div class="number-row"><label for="hint-every">Add a word every</label><input type="number" id="hint-every" min="1" max="299" step="1" value="4" required><span>seconds</span></div>
+          <p class="field-help">Words before the phrase stop at the start of the page.</p>
+        </div>
       </div>
       <div class="field"><strong>Points</strong>
         <div class="number-row"><label for="close">Close: within</label><input type="number" id="close" min="1" max="13" step="1" value="1" required><span id="close-unit">line</span></div>
@@ -506,7 +516,10 @@
   "use strict";
 
   // Far from the green of the answer, on light and dark pages.
-  const PLAYER_COLORS = ['#ef8e2c', '#4aa3e8', '#e667a6', '#a58af0'];
+  const PLAYER_COLORS = [
+    '#ef8e2c', '#4aa3e8', '#e667a6', '#a58af0', '#e9c92e', '#3fc7bd', '#ec6a5c', '#c0956b',
+    '#a9b7c2', '#6f86ec'
+  ];
 
   // ---------- Local identity (persists across reloads on this device) ----------
   function getOrCreateDeviceId(){
@@ -721,22 +734,41 @@
     return p;
   }
 
-  // What to add to the text before a word: a space, and the marker between two
-  // ayahs as in the other games. It keeps to the line of the word before it.
-  function joinedWord(i){
-    return (hostState.showMarker && !sameAyah(words[i - 1], words[i]) ? '\u00a0\u06DD' : '') + ' ' + words[i].text;
-  }
+  // What goes between a word and the one before it: a space, and the marker between
+  // two ayahs as in the other games. It keeps to the line of the word before it.
+  function gapBefore(i){ return (hostState.showMarker && !sameAyah(words[i - 1], words[i]) ? '\u00a0\u06DD' : '') + ' '; }
+  function joinedWord(i){ return gapBefore(i) + words[i].text; }
   function phraseText(p){
     let text = words[p.start].text;
     for(let i = p.start + 1; i <= p.end; i++) text += joinedWord(i);
     return text;
   }
-  // The words that will be added before the time runs out.
+  // The words that will be added before the time runs out: those after the phrase,
+  // those before it (nearest first), and the order they come in, as "A" for after
+  // and "B" for before. Words before it stop at the start of the page. A basmala
+  // before a surah has no place, and is on the page of the surah's first word.
   function hintWords(p){
-    if(!hostState.hintEvery) return [];
-    const list = [], count = Math.ceil(hostState.seconds / hostState.hintEvery) - 1;
-    for(let i = p.end + 1; list.length < count && i < words.length && i - p.start < MOST_WORDS; i++) list.push(joinedWord(i));
-    return list;
+    if(!hostState.hintEvery) return null;
+    const after = [], before = [], count = Math.ceil(hostState.seconds / hostState.hintEvery) - 1, which = hostState.hintWords;
+    let order = '', start = p.start, end = p.end;
+    const add = function(kind){
+      if(kind === 'A'){
+        if(end + 1 >= words.length) return false;
+        after.push(joinedWord(++end));
+      }else{
+        if(start < 1 || (places[start - 1] && places[start - 1].page !== pageOf(p))) return false;
+        before.push(words[start - 1].text + gapBefore(start));
+        start--;
+      }
+      order += kind;
+      return true;
+    };
+    while(order.length < count && end - start + 1 < MOST_WORDS){
+      if(which !== 'both'){ if(!add(which === 'before' ? 'B' : 'A')) break; continue; }
+      const next = order.slice(-1) === 'A' ? 'B' : 'A';
+      if(!add(next) && !add(next === 'A' ? 'B' : 'A')) break;
+    }
+    return order ? { every: hostState.hintEvery, words: after, before: before, order: order } : null;
   }
 
   // =====================================================================
@@ -747,13 +779,7 @@
 
   function openMoreSettings(open){document.getElementById("more-settings").hidden = !open; document.getElementById("more-settings-toggle").setAttribute("aria-expanded", open ? "true" : "false");}
   document.getElementById("more-settings-toggle").addEventListener("click", function(){ openMoreSettings(document.getElementById("more-settings").hidden); });
-  document.querySelectorAll("#player-count-toggle .segment-btn").forEach(function(btn){
-    btn.addEventListener("click", function(){
-      document.querySelectorAll("#player-count-toggle .segment-btn").forEach(function(b){ b.classList.remove("active"); });
-      btn.classList.add("active");
-    });
-  });
-  function getMaxPlayers(){ return Number(document.querySelector("#player-count-toggle .segment-btn.active").dataset.players); }
+  const FEW = 4;             // with more players than this, names and marks are shown in less space
 
   // The points for each place, for the correct side and the wrong side.
   const ROWS = ['on', 'line', 'close', 'near', 'else'];
@@ -790,7 +816,7 @@
     const close = Number(field('close').value), near = Number(field('near').value), hints = field('hints').checked;
     field('close-unit').textContent = close === 1 ? 'line' : 'lines';
     field('near').setCustomValidity(near <= close && field('near').value !== '' ? 'Near has to be more lines than Close.' : '');
-    field('hint-row').hidden = !hints;
+    field('hint-options').hidden = !hints;
     field('hint-every').setCustomValidity(hints && Number(field('hint-every').value) >= Number(field('seconds').value) ? 'This has to be less than the time for each round.' : '');
     if(Number.isInteger(close) && Number.isInteger(near) && close >= 1 && near > close){
       const names = rowNames(close, near);
@@ -802,7 +828,7 @@
   field('reset-settings').addEventListener('click', function(){
     Object.keys(DEFAULTS).forEach(function(id){ field(id).value = DEFAULTS[id]; });
     field('show-ayah-marker').checked = true;
-    field('hints').checked = false;
+    field('hints').checked = field('hint-both').checked = true;
     settingsChanged();
   });
   // Reads More settings, or shows which box needs changing.
@@ -814,7 +840,7 @@
     const points = {}, value = function(id){ return Number(field(id).value); };
     ROWS.forEach(row => { points[row] = [0, 1].map(i => value('points-' + row + '-' + i)); });
     if(!ROWS.some(row => points[row].some(n => n > 0))){ openMoreSettings(true); setSettingsStatus('Give points to at least one place in the points table.', true); return null; }
-    return { points: points, close: value('close'), near: value('near'), rounds: value('rounds'), seconds: value('seconds'), readyWait: value('ready-wait'), hintEvery: hints ? value('hint-every') : 0, showMarker: field('show-ayah-marker').checked };
+    return { points: points, close: value('close'), near: value('near'), rounds: value('rounds'), seconds: value('seconds'), readyWait: value('ready-wait'), hintEvery: hints ? value('hint-every') : 0, hintWords: document.querySelector('input[name="hint-words"]:checked').value, showMarker: field('show-ayah-marker').checked };
   }
 
   // On a first visit, the mushaf in use in the planner is chosen.
@@ -823,9 +849,11 @@
   const settingsStore = QuranPicker.createSettingsStore('quranTester:tapthespot-online', QuranPicker.PORTION_FIELDS.concat([
     { key: 'hostName', type: 'text', id: 'host-name' },
     { key: 'mushaf', type: 'radioGroup', name: 'mushaf' },
-    { key: 'playerCount', type: 'segment', id: 'player-count-toggle', attr: 'players' },
+    { key: 'playerCount', type: 'text', id: 'player-count' },
     { key: 'showAyahMarker', type: 'checkbox', id: 'show-ayah-marker' },
-    { key: 'hints', type: 'checkbox', id: 'hints' }
+    // A new name, so that hints being off by default, as they were at first, isn't remembered.
+    { key: 'addHints', type: 'checkbox', id: 'hints' },
+    { key: 'hintWords', type: 'radioGroup', name: 'hint-words' }
   ], numberBoxes.concat(pointBoxes).map(function(id){ return { key: id, type: 'text', id: id }; })));
   const joinStore = QuranPicker.createSettingsStore('quranTester:tapthespot-online-join', [{ key: 'name', type: 'text', id: 'join-name' }]);
   settingsStore.restore();
@@ -1079,12 +1107,13 @@
     const num = function(v){ return Number(v) || 0; }, list = function(v){ return Object.values(v || {}); };
     const print = Files.PRINTS.find(function(p){ return p.id === raw.mushaf; });
     if(!print) return null;
-    const r = raw.result, h = raw.hints;
+    const r = raw.result, h = raw.hints, texts = function(v){ return list(v).slice(0, MOST_WORDS).map(String); };
     const state = {
       phase: raw.phase, round: num(raw.round), question: num(raw.question), rounds: num(raw.rounds), seconds: num(raw.seconds), most: num(raw.most),
       showAt: num(raw.showAt), print: print, text: String(raw.text || ""), canPlayAgain: !!raw.canPlayAgain,
-      hints: h && num(h.every) > 0 ? { every: num(h.every), words: list(h.words).slice(0, MOST_WORDS).map(String) } : null,
-      players: list(raw.players).slice(0, 4).map(function(p, i){
+      // A host whose page is from before words could go in front sends no order.
+      hints: h && num(h.every) > 0 ? { every: num(h.every), after: texts(h.words), before: texts(h.before), order: h.order ? String(h.order).slice(0, MOST_WORDS) : "A".repeat(texts(h.words).length) } : null,
+      players: list(raw.players).slice(0, 10).map(function(p, i){
         return { id: i, name: String(p.name), score: num(p.score), tenths: num(p.tenths), offline: !!p.offline, left: !!p.left, ready: !!p.ready, locked: !!p.locked };
       }),
       result: null
@@ -1132,6 +1161,7 @@
     }
     setSettingsStatus("", false);
 
+    if(!field('player-count').reportValidity()) return;
     const chosen = readSettings();
     if(!chosen) return;
     const portionProblem = portionSelector.problem();
@@ -1139,7 +1169,7 @@
     if(!quranDataReady){ setSettingsStatus("Still loading Qur'an data - try again in a moment.", true); return; }
 
     const hostName = (document.getElementById("host-name").value || "").trim() || "Host";
-    const maxPlayers = getMaxPlayers();
+    const maxPlayers = Number(field('player-count').value);
     const print = Files.PRINTS.find(function(p){ return p.id === document.querySelector('input[name="mushaf"]:checked').value; });
     places = placesIn(print.folder);
     const pool = findPhrases(portionSelector.chosen());
@@ -1148,7 +1178,7 @@
     hostState = Object.assign(chosen, { print: print, pool: pool, maxPlayers: maxPlayers });
     const publicSettings = {
       portion: portionSelector.describe(), mushaf: print.id, maxPlayers: maxPlayers, rounds: chosen.rounds, seconds: chosen.seconds, readyWait: chosen.readyWait,
-      hintEvery: chosen.hintEvery, showMarker: chosen.showMarker, close: chosen.close, near: chosen.near,
+      hintEvery: chosen.hintEvery, hintWords: chosen.hintWords, showMarker: chosen.showMarker, close: chosen.close, near: chosen.near,
       points: ROWS.map(function(row){ return chosen.points[row].join(","); }).join(";")
     };
 
@@ -1239,7 +1269,7 @@
   // number. The one who joined later takes the next free number.
   async function settlePlayerName(code, name){
     try{
-      for(let attempt = 0; attempt < 4; attempt++){
+      for(let attempt = 0; attempt < 10; attempt++){
         const room = (await withTimeout(fb.get(fb.ref(fb.db, 'rooms/' + code)), 15000)).val();
         if(!room || !room.players || !room.players[myId]) return name;
         const order = seatOrder(room.players);
@@ -1344,7 +1374,8 @@
       row("Number of Players", settings.maxPlayers) + row("Rounds", settings.rounds) + row("Time for each round", settings.seconds + " seconds") +
       row("Host can continue without waiting after", settings.readyWait + " seconds") +
       row("Show ayah marker", settings.showMarker ? "Yes" : "No") +
-      row("Next words as hints", settings.hintEvery ? "One every " + (settings.hintEvery === 1 ? "second" : settings.hintEvery + " seconds") : "Off") + '<table class="points-table"></table>';
+      row("Words added as hints", settings.hintEvery ? ({ both: "After and before, in turn", before: "Only before" }[settings.hintWords] || "Only after") : "Off") +
+      (settings.hintEvery ? row("A word is added", "Every " + (settings.hintEvery === 1 ? "second" : settings.hintEvery + " seconds")) : "") + '<table class="points-table"></table>';
     const points = String(settings.points).split(";").map(function(p){ return p.split(","); });
     fillTable(el.querySelector("table"), rowNames(Number(settings.close), Number(settings.near)), function(name, i){ return (points[ROWS.indexOf(name)] || [])[i] || "0"; });
     // Fetched now, so that the first answer can appear at once.
@@ -1356,7 +1387,7 @@
     const ready = ids.filter(function(id){ return !players[id].offline; }).length;
     const roster = document.getElementById("lobby-roster");
     roster.innerHTML = ids.map(function(id, idx){
-      return '<div class="player-row"><span class="dot" style="background:' + PLAYER_COLORS[idx % 4] + '"></span>' +
+      return '<div class="player-row"><span class="dot" style="background:' + PLAYER_COLORS[idx % PLAYER_COLORS.length] + '"></span>' +
         escapeHTML(players[id].name) + (id === myId ? '<span class="you-tag">you</span>' : players[id].offline ? '<span class="you-tag">offline</span>' : '') + '</div>';
     }).join('');
     if(isHost){
@@ -1577,10 +1608,10 @@
   // Where the phrase is, and where anyone tapped, are only sent once the round is over.
   function syncState(newRound){
     if(!hg) return;
-    const hints = hg.phase === "playing" ? hintWords(hg.phrase) : [];
+    const hints = hg.phase === "playing" ? hintWords(hg.phrase) : null;
     const payload = JSON.parse(JSON.stringify({
       phase: hg.phase, round: hg.round, question: hg.question, rounds: hostState.rounds, seconds: hostState.seconds, most: mostPoints() * hg.question,
-      mushaf: hostState.print.id, showAt: hg.showAt, text: phraseText(hg.phrase), hints: hints.length ? { every: hostState.hintEvery, words: hints } : null,
+      mushaf: hostState.print.id, showAt: hg.showAt, text: phraseText(hg.phrase), hints: hints,
       players: hg.players.map(function(p){ return { name: p.name, score: p.score, tenths: p.tenths, offline: p.offline, left: p.left, ready: p.ready, locked: !!p.lock }; }),
       result: hg.result, canPlayAgain: canPlayAgain()
     }));
@@ -1681,7 +1712,8 @@
         const mine = start(p.name, n);
         if(mine && !players.some(function(o, j){ return j !== i && !number[j] && start(o.name, n) === mine; })) return mine;
       }
-      return String(i + 1);
+      // Still the same as someone else's: the first letter and a number.
+      return start(p.name, 1) + (1 + players.slice(0, i).filter(function(o){ return start(o.name, 1) === start(p.name, 1); }).length);
     });
   }
   function badge(state, id){
@@ -1705,7 +1737,9 @@
       return;
     }
     el("chips").classList.toggle("many", state.players.length > 2);
-    el("chips").replaceChildren(...state.players.map(function(p){
+    const playing = state.players.filter(function(p){ return !p.left; });
+    if(state.players.length > FEW) el("chips").replaceChildren(make("span", "lock-count", playing.filter(function(p){ return p.locked; }).length + " of " + playing.length + " locked in"));
+    else el("chips").replaceChildren(...state.players.map(function(p){
       const chip = make("div", "chip" + (p.locked ? " locked" : "") + (p.left || p.offline ? " away" : "")), name = make("bdi", "", p.name);
       chip.append(badge(state, p.id), name);
       if(p.locked) chip.append("✓");
@@ -1743,7 +1777,7 @@
     setText("clock", String(Math.ceil(left / 1000)));
     el("clock").classList.toggle("low", left < 5000 && left > 0);
     if(state.hints && left > 0){
-      const due = Math.min(state.hints.words.length, Math.floor(spent / 1000 / state.hints.every));
+      const due = Math.min(state.hints.order.length, Math.floor(spent / 1000 / state.hints.every));
       if(due > turn.hints){ turn.hints = due; showPhrase(); }
     }
     // When the time runs out, a mark that wasn't locked in still counts.
@@ -1775,8 +1809,9 @@
     el("lock").disabled = !turn.tap;
     if(!turn.sent) return;
     const others = latestState.players.filter(function(p){ return p.id !== myIndex && !p.locked && !p.left; }).map(function(p){ return nameText(p.name); });
+    const waiting = others.length < FEW ? others.join(", ") : others.length + " players";
     const done = turn.failed ? "Your answer couldn’t be sent." : !turn.tap ? "Time’s up." : "Locked in, " + seconds(Math.round(turn.ms / 100)) + ".";
-    setText("sent-text", done + (others.length && !turn.failed ? " Waiting for " + others.join(", ") + "." : ""));
+    setText("sent-text", done + (others.length && !turn.failed ? " Waiting for " + waiting + "." : ""));
   }
 
   // ---------- The answer ----------
@@ -1796,11 +1831,13 @@
 
     const list = el("list"), head = make("div", "row head");
     ["", "", "", "Time", "Round", "Total"].forEach(function(t){ head.append(make("span", "", t)); });
+    const many = state.players.length > FEW, scrolled = list.scrollTop;
+    list.classList.toggle("many", many);
     list.replaceChildren(head);
     const none = { none: true, points: -1, tenths: 0 };
     const order = state.players.slice().sort(function(a, b){ return better(r.answers[a.id] || none, r.answers[b.id] || none) || a.id - b.id; });
     order.forEach(function(p){
-      const a = r.answers[p.id], row = make("button", "row"), what = make("span");
+      const a = r.answers[p.id], row = make("button", "row" + (p.id === myIndex ? " me" : "")), what = make("span");
       row.type = "button";
       row.disabled = !a || a.none;
       if(p.id === picked) row.setAttribute("aria-pressed", "true");
@@ -1813,7 +1850,8 @@
       row.onclick = function(){ picked = picked === p.id ? null : p.id; renderAnswer(latestState, roundText); drawPage(); };
       list.append(row);
     });
-    if(r.answers.some(function(a){ return a && !a.none && a.side !== correct; })) list.append(make("p", "legend", "Filled mark: correct side. Dashed outline: wrong side."));
+    if(r.answers.some(function(a){ return a && !a.none && a.side !== correct; })) list.append(make("p", "legend", many ? "Solid outline: correct side. Dashed outline: wrong side." : "Filled mark: correct side. Dashed outline: wrong side."));
+    list.scrollTop = scrolled;
     renderButtons(state);
   }
 
@@ -1886,10 +1924,12 @@
 
   function showPhrase(){
     if(!latestState || !turn) return;
-    const hints = latestState.hints, text = latestState.text + (hints ? hints.words.slice(0, turn.hints).join("") : "");
+    const hints = latestState.hints, shown = hints ? hints.order.slice(0, turn.hints) : "", after = shown.replace(/[^A]/g, "").length;
     all("#game-screen .phrase").forEach(function(e){
       const inner = e.firstElementChild;
-      inner.textContent = text;
+      inner.textContent = latestState.text;
+      // The phrase itself stays highlighted once words have been added.
+      if(shown) inner.replaceChildren(hints.before.slice(0, shown.length - after).reverse().join(""), make("mark", "", latestState.text), hints.after.slice(0, after).join(""));
       e.style.fontSize = e.style.lineHeight = "";
       if(!e.clientHeight) return;
       const c = getComputedStyle(e), room = e.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom);
@@ -2043,12 +2083,39 @@
       if(inner.offsetWidth > (s.left - s.right) * width) text.style.fontSize = font * (s.left - s.right) * width / inner.offsetWidth + "px";
     });
     if(layout) page.append(mushafLines(result.page)); else rules();
+    const crowd = result.answers.length > FEW, marks = [];
+    page.classList.toggle("crowd", crowd);
     result.answers.forEach(function(a, id){
       if(!a || a.none) return;
       const mark = tapBox("tap player seat-" + id + (a.side === result.page % 2 ? "" : " other-side") + (id === picked ? " chosen" : ""), a);
       mark.style.setProperty("--seat", PLAYER_COLORS[id]);
       mark.append(badge(latestState, id));
       page.append(mark);
+      marks.push(mark);
+    });
+    if(crowd) placeBadges(marks);
+  }
+
+  // Many marks can be in nearly the same place. Each badge takes the nearest free
+  // spot around its own mark: clear of the other badges, of the phrase, and of the
+  // page's edges.
+  function placeBadges(marks){
+    const taken = [], spots = Array.from(page.querySelectorAll(".spot")).map(function(e){ return { x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight }; });
+    const over = function(a, b){ return Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)); };
+    marks.forEach(function(mark){
+      const b = mark.lastElementChild, w = b.offsetWidth + 1, h = b.offsetHeight + 1, left = mark.offsetLeft, top = mark.offsetTop;
+      const midX = left + mark.offsetWidth / 2, midY = top + mark.offsetHeight / 2;
+      let best = null;
+      for(let ring = 0; ring < 7; ring++) for(let n = 0; n < 12 + ring * 4; n++){
+        const turn = 2 * Math.PI * n / (12 + ring * 4), away = ring * 11;
+        const spot = { x: midX + Math.cos(turn) * (mark.offsetWidth / 2 + away) - w / 2, y: midY + Math.sin(turn) * (mark.offsetHeight / 2 + away) - h / 2, w: w, h: h };
+        const outside = spot.x < 0 || spot.y < -4 || spot.x + w > width || spot.y + h > pitch * LINES + 4;
+        const cost = away + (outside ? 1000 : 0) + spots.reduce(function(sum, s){ return sum + over(spot, s) * .3; }, 0) + taken.reduce(function(sum, t){ return sum + over(spot, t) * 3; }, 0);
+        if(!best || cost < best.cost - .01) best = { cost: cost, spot: spot };
+      }
+      taken.push(best.spot);
+      b.style.left = best.spot.x - left - mark.clientLeft + "px";
+      b.style.top = best.spot.y - top - mark.clientTop + "px";
     });
   }
 

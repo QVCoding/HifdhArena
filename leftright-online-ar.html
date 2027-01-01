@@ -45,10 +45,7 @@
   #more-settings .row{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin-bottom:.6rem}
   #more-settings .row label{margin:0;font-weight:normal;font-size:.9rem}
   .option-row{margin-top:6px}.option-row label{display:inline;font-weight:normal}
-  .segmented{ display:inline-flex; border:1px solid var(--border); border-radius:4px; overflow:hidden; flex-wrap:wrap; }
-  .segment-btn{ background:var(--panel-alt); border:none; color:var(--text-muted); padding:0.45rem 1.1rem; font-size:0.88rem; font-family:inherit; cursor:pointer; }
-  .segment-btn + .segment-btn{ border-inline-start:1px solid var(--border); }
-  .segment-btn.active{ background:var(--accent); color:var(--accent-text); font-weight:600; }
+  #player-count{ width:5rem; text-align:center; font-size:16px; }
 
   .lobby-settings{ margin:1.2rem 0; padding:1rem; border:1px solid var(--border); border-radius:4px; background:var(--panel-alt); font-size:0.88rem; }
   .lobby-settings h3{ margin:0 0 0.7rem; font-size:1rem; }
@@ -105,6 +102,10 @@
   /* Words still to come: they take no room until they appear, but count when fitting the text. */
   .later{ display:none; } .fitting .later{ display:inline; }
   #place{ grid-area:place; height:3.3rem; }
+  /* Rapid: in the space that a normal game uses for the phrase's place. */
+  #skip{ grid-area:place; place-self:center; min-height:2.6rem; min-width:7rem; padding:4px 18px; font-size:0.95rem; z-index:1; }
+  #skip:disabled{ opacity:1; }
+  @media(hover:none){ #skip:hover{ border-color:var(--border); color:var(--text); } }
   .place{ direction:rtl; font-size:0.88rem; line-height:1.3; text-align:center; color:var(--text-muted); overflow:hidden; }
   .place .surah-name{ display:block; font-family:var(--quran-font); font-size:1.15rem; line-height:1.6; font-weight:700; color:var(--accent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #choice-0{ grid-area:left; } #choice-1{ grid-area:right; }
@@ -113,6 +114,8 @@
   /* A phone keeps the last tapped button "hovered", which looked like a hint in the next round. */
   .choice:hover{ border-color:var(--border); color:var(--text); }
   .choice.mine{ border-color:var(--accent); }
+  /* Rapid mode, when right or wrong isn't shown: a brief sign that the tap counted. */
+  .choice.tapped{ border-color:var(--accent); background:var(--accent-soft); }
   /* Solid green for the player who got the point (or both, if nobody did); an outline for the other. */
   .choice.correct-outline{ border-color:var(--success); box-shadow:inset 0 0 0 1px var(--success); }
   .choice.correct{ border-color:var(--success); background:var(--success); color:var(--success-text); }
@@ -142,6 +145,9 @@
   .picks{ display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-top:0.45rem; }
   .pick{ display:inline-flex; gap:0.35em; max-width:100%; font-size:0.82rem; line-height:1.3; padding:0.2rem 0.6rem; border:1px solid var(--border); border-radius:99px; color:var(--text-muted); }
   .pick .who{ max-width:7rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .more-picks{ background:var(--panel-alt); color:var(--text); font-family:inherit; cursor:pointer; min-height:2rem; align-items:center; }
+  .many .picks{ align-items:center; }
+  .many .rank-row{ padding-block:0.3rem; margin-bottom:4px; }
   .pick.right{ border-color:var(--success); color:var(--success); }
   .pick.wrong{ border-color:var(--danger); color:var(--danger); }
   @media (orientation:landscape) and (max-height:600px){
@@ -149,6 +155,7 @@
     #play{ grid-template:"left phrase right" minmax(0,1fr) "left place right" auto / minmax(5.5rem,17%) minmax(0,1fr) minmax(5.5rem,17%); }
     #phrase{ font-size:clamp(22px,4.5vw,32px); }
     #place{ height:1.7rem; display:flex; align-items:center; justify-content:center; gap:0.6rem; white-space:nowrap; }
+    #play.skipping #place{ height:2.3rem; } #skip{ min-height:2.2rem; }
     #game-screen{ gap:4px; }
     .race-rows{ display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
     #game-message{ min-height:1.4em; margin:0; }
@@ -192,7 +199,7 @@
 
   <header>
     <h1>يمين أم يسار؟ — عبر الإنترنت</h1>
-    <p>هل العبارة في الصفحة اليمنى من المصحف أم اليسرى؟ من لاعبَين إلى أربعة، كلٌّ منهم على جهازه.</p>
+    <p>هل العبارة في الصفحة اليمنى من المصحف أم اليسرى؟ من لاعبَين إلى 10 لاعبين، كلٌّ منهم على جهازه.</p>
     <button type="button" class="btn-secondary" id="how-to-play-btn" style="margin-top:0.8rem;">طريقة اللعب</button>
   </header>
 
@@ -203,7 +210,7 @@
       <div id="how-to-play-content">
       <p>تظهر لك عبارة لا ترد في القرآن إلا في موضع واحد. تخيّل المصحف مفتوحًا أمامك: هل العبارة في الصفحة اليمنى أم اليسرى؟ الصفحات الفردية على اليمين، والزوجية على اليسار.</p>
       <p><strong>العادي (لاعبان):</strong> تظهر العبارة على الشاشتين في اللحظة نفسها، وأول ضغطة تحسم الجولة: الإجابة الصحيحة تكسبك نقطة، والخاطئة تمنح منافسك نقطة، أو لا نقاط إن اخترت ذلك في الإعدادات الإضافية. وإذا لم يُجب أحد، تُضاف كلمات تدريجيًا إلى آخر العبارة. وإذا انتهى الوقت فلا نقاط لأحد. يفوز أول من يبلغ عدد النقاط المطلوب.</p>
-      <p><strong>السريع (من لاعبَين إلى أربعة):</strong> تظهر للجميع العبارات نفسها بالترتيب نفسه، ويجيب كل لاعب بسرعته. وتبيّن الأشرطة مدى تقدّم كل لاعب. يفوز صاحب أكثر الإجابات الصحيحة. ولا يُنظر إلى الوقت إلا عند التعادل، ويُقاس على جهاز كل لاعب، فلا يضرّ بطء الاتصال أحدًا.</p>
+      <p><strong>السريع (من لاعبَين إلى 10 لاعبين):</strong> تظهر للجميع العبارات نفسها بالترتيب نفسه، ويجيب كل لاعب بسرعته. وتبيّن الأشرطة مدى تقدّم كل لاعب إذا لم يزد العدد على أربعة، وإلا فيظهر عدد من أنهوا. يفوز صاحب أكثر الإجابات الصحيحة. ولا يُنظر إلى الوقت إلا عند التعادل، ويُقاس على جهاز كل لاعب، فلا يضرّ بطء الاتصال أحدًا. وزر «تخطّي» ينقل العبارة إلى آخر الدور، فتظهر لك مجددًا بعد بقية العبارات، ويُحتسب الوقت الذي قضيته فيها. وللعبة كلها مدة واحدة: 5 ثوانٍ لكل عبارة، ما لم يغيّرها المضيف.</p>
       <p>بعد كل جولة من اللعب العادي، وفي نهاية كل لعبة، يرى جميع اللاعبين الإجابات ثم يضغطون زر «جاهز» للمتابعة. وإذا لم يضغطه أحدهم، يمكن للمضيف المتابعة بعد ثوانٍ قليلة.</p>
       <p>يستضيف أحد اللاعبين اللعبة، فيختار الإعدادات ويشارك رمز الغرفة. اختاروا المصحف الذي تعرفونه جميعًا. صفحات طبعتَي المدينة 1421هـ و1441هـ متطابقة، وتختلف عنهما طبعة 1405هـ قليلًا. أما الطبعات الأخرى، كالمصاحف الهندية والباكستانية، فغير مشمولة.</p>
       <p>إذا انقطع اتصال أحد اللاعبين، انتظرته اللعبة العادية حتى يعود. أما في اللعبة السريعة فيواصل الآخرون، ويمكنه العودة بالرمز نفسه.</p>
@@ -301,16 +308,12 @@
     <div class="field">
       <strong>نمط اللعب</strong>
       <div class="option-row"><input type="radio" id="mode-normal" name="mode" value="normal" checked> <label for="mode-normal">العادي (لاعبان): أول ضغطة تحسم الجولة</label></div>
-      <div class="option-row"><input type="radio" id="mode-rapid" name="mode" value="rapid"> <label for="mode-rapid">السريع (من لاعبَين إلى أربعة): العبارات نفسها للجميع، وكلٌّ يجيب بسرعته</label></div>
+      <div class="option-row"><input type="radio" id="mode-rapid" name="mode" value="rapid"> <label for="mode-rapid">السريع (من لاعبَين إلى 10 لاعبين): العبارات نفسها للجميع، وكلٌّ يجيب بسرعته</label></div>
     </div>
 
     <div class="field" id="player-count-field" hidden>
-      <span class="field-label">عدد اللاعبين</span>
-      <div class="segmented" id="player-count-toggle">
-        <button type="button" class="segment-btn" data-players="2">2</button>
-        <button type="button" class="segment-btn" data-players="3">3</button>
-        <button type="button" class="segment-btn active" data-players="4">4</button>
-      </div>
+      <label class="field-label" for="player-count">أقصى عدد للاعبين (من 2 إلى 10)</label>
+      <input type="number" id="player-count" min="2" max="10" step="1" value="4" required>
     </div>
 
     <div class="field"><strong>المصحف</strong><div class="option-row"><input type="radio" id="mushaf-1405" name="mushaf" value="1405" checked> <label for="mushaf-1405">مصحف المدينة 1405هـ (الافتراضي)</label></div><div class="option-row"><input type="radio" id="mushaf-1421" name="mushaf" value="1421"> <label for="mushaf-1421">مصحف المدينة 1421هـ / 1441هـ</label></div><p class="field-help">لا تختلف الطبعتان إلا في بداية 25 صفحة. وأرقام الصفحات في «اختيار جزء محدد» هي دائمًا أرقام طبعة 1405هـ.</p></div>
@@ -347,10 +350,11 @@
     <div class="field">
       <div class="row"><label for="phrase-count">عدد العبارات</label><input id="phrase-count" type="number" min="1" max="100" step="1" value="20"></div>
       <p class="field-error" id="phrase-count-error"></p>
-      <div class="row"><label for="time-limit">الحد الأقصى لمدة اللعبة كاملة (بالدقائق)</label><input id="time-limit" type="number" min="1" max="60" step="1" value="5"></div>
-      <p class="field-error" id="time-limit-error"></p>
-      <div class="option-row"><input type="checkbox" id="show-each" checked> <label for="show-each">إظهار صحة الإجابة بعد كل ضغطة</label></div>
-      <p class="field-help">لا يُحتسب وقت إظهارها.</p>
+      <div class="row"><label for="phrase-seconds">متوسط الوقت لكل عبارة (بالثواني)</label><input id="phrase-seconds" type="number" min="1" max="60" step="1" value="5"></div>
+      <p class="field-error" id="phrase-seconds-error"></p>
+      <p class="field-help">الحد الأقصى لمدة اللعبة كاملة: <bdi id="game-length"></bdi></p>
+      <div class="option-row"><input type="checkbox" id="show-each"> <label for="show-each">إظهار صحة الإجابة بعد كل ضغطة</label></div>
+      <p class="field-help">يرى الجميع كل الإجابات في النهاية. وإظهارها بعد كل ضغطة يضيف نصف ثانية لكل عبارة، ولا يُحتسب هذا الوقت على اللاعب.</p>
     </div>
   </div>
   <div class="field">
@@ -401,6 +405,7 @@
     <div id="play">
       <div id="phrase" dir="rtl" lang="ar"><span></span></div>
       <div class="place" id="place"></div>
+      <button type="button" class="btn-secondary" id="skip" hidden disabled>تخطّي</button>
       <button type="button" class="btn-secondary choice" id="choice-0" disabled>يسار</button>
       <button type="button" class="btn-secondary choice" id="choice-1" disabled>يمين</button>
     </div>
@@ -491,6 +496,7 @@
     "meWrongNoPoints": "إجابة خاطئة. لا نقاط.",
     "themWrongNoPoints": "أخطأ {name}. لا نقاط.",
     "phraseOf": "العبارة {n} من {total}",
+    "skippedCount": "تخطّيت {n}",
     "rapidDone": "أنهيت! بانتظار الآخرين…",
     "rapidTimeUp": "انتهى الوقت. بانتظار النتائج…",
     "youWin": "فزت!",
@@ -506,6 +512,9 @@
     "readyAgain": "جاهز للعب مجددًا",
     "isReady": "✓ جاهز",
     "waitingReady": "بانتظار: {name}",
+    "playersCount": "{n} لاعبين",
+    "haveFinished": "أنهى {n} من {total}",
+    "gotItRight": "أصاب {n} من {total}",
     "canContinue": "يمكنك المتابعة دون انتظار بعد {n} ث",
     "ranking": "الترتيب",
     "answers": "الإجابات",
@@ -520,8 +529,12 @@
     "empty": "اختر جزءًا فيه عبارات في الصفحات اليمنى واليسرى معًا."
   };
 
-  const PLAYER_COLORS = ['#c9a15a', '#5aa9d6', '#6abf6a', '#d6708a'];
+  const PLAYER_COLORS = [
+    '#c9a15a', '#5aa9d6', '#6abf6a', '#d6708a', '#e9c92e', '#3fc7bd', '#ec6a5c', '#c0956b',
+    '#a9b7c2', '#6f86ec'
+  ];
   const LEFT = 0, RIGHT = 1;
+  const FEW = 4;              // rapid: with more players than this, they aren't all shown one by one
 
   // The page starts in app_quran_metadata.xml are those of the 1405 mushaf. The
   // 1421 and 1441 share theirs, and these are the 25 pages where they differ
@@ -679,13 +692,19 @@
     el("player-count-field").hidden = el("rapid-settings").hidden = !isRapid();
     el("normal-settings").hidden = isRapid();
     el("add-words-fields").hidden = !el("add-words").checked;
+    showGameLength();
   }
+  // Rapid: one limit for the whole game, from the seconds for each phrase, and the
+  // time spent showing right or wrong. It is shown as the settings change.
+  const FEEDBACK_MS = 500;    // how long right or wrong is shown
+  function rapidSeconds(count, each, showEach){ return count * each + (showEach ? Math.ceil(count * FEEDBACK_MS / 1000) : 0); }
+  function minutesText(seconds){ return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0"); }
+  function showGameLength(){
+    const count = el("phrase-count"), each = el("phrase-seconds"), valid = count.value && each.value && count.validity.valid && each.validity.valid;
+    el("game-length").textContent = valid ? minutesText(rapidSeconds(Number(count.value), Number(each.value), el("show-each").checked)) : "\u2013";
+  }
+  el("rapid-settings").addEventListener("input", showGameLength);
   ["mode-normal", "mode-rapid", "add-words"].forEach(function(id){ el(id).addEventListener("change", showSettingsForMode); });
-  document.querySelectorAll("#player-count-toggle .segment-btn").forEach(function(btn){
-    btn.addEventListener("click", function(){
-      document.querySelectorAll("#player-count-toggle .segment-btn").forEach(function(b){ b.classList.toggle("active", b === btn); });
-    });
-  });
   // Extra words need a longer round. "input" only fires for a real tap, not when
   // saved settings are restored, and a time the players chose themselves is kept.
   el("add-words").addEventListener("input", function(e){
@@ -706,7 +725,7 @@
   const settingsStore = QuranPicker.createSettingsStore('quranTester:leftright-online-ar', QuranPicker.PORTION_FIELDS.concat([
     { key: 'hostName', type: 'text', id: 'host-name' },
     { key: 'mode', type: 'radioGroup', name: 'mode' },
-    { key: 'playerCount', type: 'segment', id: 'player-count-toggle', attr: 'players' },
+    { key: 'playerCount', type: 'text', id: 'player-count' },
     { key: 'mushaf', type: 'radioGroup', name: 'mushaf' },
     { key: 'pointsToWin', type: 'text', id: 'points-to-win' },
     { key: 'roundTime', type: 'text', id: 'round-time' },
@@ -716,8 +735,9 @@
     { key: 'addMost', type: 'text', id: 'add-most' },
     { key: 'wrongAnswer', type: 'radioGroup', name: 'wrong-answer' },
     { key: 'phraseCount', type: 'text', id: 'phrase-count' },
-    { key: 'timeLimit', type: 'text', id: 'time-limit' },
-    { key: 'showEach', type: 'checkbox', id: 'show-each' },
+    { key: 'phraseSeconds', type: 'text', id: 'phrase-seconds' },
+    // A new name, so that showing it by default, as it was at first, isn't remembered.
+    { key: 'showRightWrong', type: 'checkbox', id: 'show-each' },
     { key: 'showAyahMarker', type: 'checkbox', id: 'show-ayah-marker' },
     { key: 'countdown', type: 'text', id: 'countdown' },
     { key: 'readyWait', type: 'text', id: 'ready-wait' }
@@ -1083,8 +1103,8 @@
     const list = function(v, most){ return Object.values(v || {}).slice(0, most); };
     const place = function(p){ return p ? { sura1: num(p.sura1), aya1: num(p.aya1), name1: String(p.name1), sura2: num(p.sura2), aya2: num(p.aya2), name2: String(p.name2), page: num(p.page) } : null; };
     const rapid = raw.mode === "rapid";
-    const players = list(raw.players, 4).map(function(p, i){
-      return { id: i, name: String(p.name), color: PLAYER_COLORS[i], score: num(p.score), offline: !!p.offline, left: !!p.left, out: !!p.out, ready: !!p.ready, done: num(p.done), picks: String(p.picks || ""), ms: num(p.ms), finished: !!p.finished };
+    const players = list(raw.players, 10).map(function(p, i){
+      return { id: i, name: String(p.name), color: PLAYER_COLORS[i % PLAYER_COLORS.length], score: num(p.score), offline: !!p.offline, left: !!p.left, out: !!p.out, ready: !!p.ready, done: num(p.done), got: String(p.got || ""), picks: String(p.picks || ""), ms: num(p.ms), finished: !!p.finished };
     });
     if(players.length < 2 || (!rapid && players.length !== 2) || ["waiting", "playing", "roundOver", "gameOver"].indexOf(raw.phase) === -1) return null;
     const r = raw.result, x = raw.extra;
@@ -1133,7 +1153,8 @@
 
     const hostName = (el("host-name").value || "").trim() || "المضيف";
     const rapid = isRapid();
-    const maxPlayers = rapid ? Number(document.querySelector("#player-count-toggle .segment-btn.active").dataset.players) : 2;
+    if(rapid && !el("player-count").reportValidity()) return;
+    const maxPlayers = rapid ? Number(el("player-count").value) : 2;
     const print = document.querySelector('input[name="mushaf"]:checked').value;
 
     const portionProblem = portionSelector.problem();
@@ -1141,7 +1162,7 @@
 
     // Only the numbers this mode uses are checked.
     const growing = !rapid && el("add-words").checked;
-    const wanted = (rapid ? ["phrase-count", "time-limit"] : ["points-to-win", "round-time"]).concat(growing ? ["add-first", "add-every", "add-most"] : [], ["countdown", "ready-wait"]);
+    const wanted = (rapid ? ["phrase-count", "phrase-seconds"] : ["points-to-win", "round-time"]).concat(growing ? ["add-first", "add-every", "add-most"] : [], ["countdown", "ready-wait"]);
     const numbers = {};
     for(const id of wanted){
       numbers[id] = readNumber(id);
@@ -1152,13 +1173,16 @@
 
     const pool = buildPool(print);
     if(!pool){ setSettingsStatus(T.empty, true); return; }
+    const phraseCount = rapid ? Math.min(numbers["phrase-count"], pool.length) : null;
+    const limitSeconds = rapid ? rapidSeconds(phraseCount, numbers["phrase-seconds"], el("show-each").checked) : null;
     // Everything here except the portion's phrases is also shown in the waiting room.
     const publicSettings = {
       mode: rapid ? "rapid" : "normal", portion: portionSelector.describe(), mushaf: print, maxPlayers: maxPlayers,
       pointsToWin: rapid ? null : numbers["points-to-win"], roundSeconds: rapid ? null : numbers["round-time"],
       addFirst: growing ? numbers["add-first"] : null, addEvery: growing ? numbers["add-every"] : null, addMost: growing ? numbers["add-most"] : null,
       noPenalty: rapid ? null : el("wrong-none").checked,
-      phraseCount: rapid ? Math.min(numbers["phrase-count"], pool.length) : null, limitMinutes: rapid ? numbers["time-limit"] : null,
+      phraseCount: phraseCount, limitSeconds: limitSeconds,
+      limitMinutes: rapid ? Math.round(limitSeconds / 6) / 10 : null, // shown in the waiting room by pages that haven't been refreshed yet
       showEach: rapid ? el("show-each").checked : null,
       showMarker: el("show-ayah-marker").checked, countdown: numbers["countdown"], readyWait: numbers["ready-wait"]
     };
@@ -1251,7 +1275,7 @@
   // number. The one who joined later takes the next free number.
   async function settlePlayerName(code, name){
     try{
-      for(let attempt = 0; attempt < 4; attempt++){
+      for(let attempt = 0; attempt < 10; attempt++){
         const room = (await withTimeout(fb.get(fb.ref(fb.db, 'rooms/' + code)), 15000)).val();
         if(!room || !room.players || !room.players[myId]) return name;
         const order = seatOrder(room.players);
@@ -1354,7 +1378,7 @@
     const rapid = settings.mode === "rapid";
     box.innerHTML = '<h3>إعداد اللعبة</h3>' + row("نمط اللعب", rapid ? "السريع" : "العادي") + row("الجزء المختار", settings.portion) +
       row("المصحف", settings.mushaf === "1421" ? "مصحف المدينة 1421هـ / 1441هـ" : "مصحف المدينة 1405هـ") +
-      (rapid ? row("الحد الأقصى لعدد اللاعبين", settings.maxPlayers) + row("عدد العبارات", settings.phraseCount) + row("الحد الأقصى للمدة (بالدقائق)", settings.limitMinutes) +
+      (rapid ? row("الحد الأقصى لعدد اللاعبين", settings.maxPlayers) + row("عدد العبارات", settings.phraseCount) + row("الحد الأقصى لمدة اللعبة كاملة", minutesText(settings.limitSeconds || settings.limitMinutes * 60)) +
         row("إظهار صحة الإجابة بعد كل ضغطة", settings.showEach ? "نعم" : "لا")
       : row("النقاط المطلوبة للفوز", settings.pointsToWin) + row("مدة الجولة (بالثواني)", settings.roundSeconds) +
         row("إضافة كلمات تدريجيًا", settings.addFirst ? "الأولى بعد " + settings.addFirst + " ث، ثم كل " + settings.addEvery + " ث" : "لا") +
@@ -1369,7 +1393,7 @@
     const ready = ids.filter(function(id){ return !players[id].offline; }).length;
     const roster = document.getElementById("lobby-roster");
     roster.innerHTML = ids.map(function(id, idx){
-      return '<div class="player-row"><span class="dot" style="background:' + PLAYER_COLORS[idx % 4] + '"></span>' +
+      return '<div class="player-row"><span class="dot" style="background:' + PLAYER_COLORS[idx % PLAYER_COLORS.length] + '"></span>' +
         escapeHTML(players[id].name) + (id === myId ? '<span class="you-tag">أنت</span>' : players[id].offline ? '<span class="you-tag">غير متصل</span>' : '') + '</div>';
     }).join('');
     if(isHost){
@@ -1522,7 +1546,7 @@
     hg.round++; hg.phrases = phrases; hg.result = null; hg.notice = null; hg.final = null; hg.phase = "playing";
     hg.readyRemaining = s.readyWait;
     hg.showAt = serverNow() + s.countdown * 1000;
-    hg.endsAt = hg.showAt + (hg.rapid ? s.limitMinutes * 60 : s.roundSeconds) * 1000;
+    hg.endsAt = hg.showAt + (hg.rapid ? s.limitSeconds : s.roundSeconds) * 1000;
     hg.graceUntil = 0;
     if(!hg.rapid) resetTaps();
     syncState();
@@ -1581,7 +1605,31 @@
     player.done++;
     if(finishRapidIfDone()) return;
     // Only this one value is sent, not all the phrases again.
-    sharePlayerValue(player, "done", player.done);
+    shareDoneSoon(player);
+  }
+  // Which phrases a player has answered, as 1 or 0 for each. With skipping it isn't
+  // always the first ones, and someone who comes back needs to know.
+  function gotOf(p){ return hg.phrases.map(function(x, i){ return p.answers[i] ? "1" : "0"; }).join(""); }
+  // In a big room answers arrive many times a second, and each change goes to every
+  // player. So they are collected and sent together.
+  const doneSoon = new Set();
+  let doneTimerId = null;
+  function shareDoneSoon(player){
+    doneSoon.add(player.id);
+    if(doneTimerId) return;
+    const game = hg, round = hg.round, code = roomCode;
+    doneTimerId = setTimeout(function(){
+      const ids = Array.from(doneSoon), changes = {};
+      doneTimerId = null;
+      doneSoon.clear();
+      if(hg !== game || roomCode !== code || hg.phase !== "playing" || hg.round !== round) return;
+      ids.forEach(function(id){ changes[id + "/done"] = hg.players[id].done; changes[id + "/got"] = gotOf(hg.players[id]); });
+      fb.update(roomRef('/game/players'), changes).then(function(){
+        if(roomCode !== code || !latestState || latestState.round !== round) return;
+        ids.forEach(function(id){ latestState.players[id].done = changes[id + "/done"]; latestState.players[id].got = changes[id + "/got"]; });
+        renderGameScreen(latestState);
+      }).catch(function(err){ console.error("Could not share a change:", err); });
+    }, hg.players.length > FEW ? 400 : 0);
   }
   function finishRapidIfDone(){
     if(hg.phase !== "playing" || !stillHere(hg).every(function(p){ return p.done === hg.phrases.length; })) return false;
@@ -1600,7 +1648,7 @@
   }
   // Used for nothing but ties. Not finishing counts as taking all the time there was.
   function timeOf(p){
-    if(p.done < hg.phrases.length) return hg.settings.limitMinutes * 60000;
+    if(p.done < hg.phrases.length) return hg.settings.limitSeconds * 1000;
     return p.answers.reduce(function(sum, a){ return sum + a.ms; }, 0);
   }
 
@@ -1651,6 +1699,7 @@
       mode: hg.rapid ? "rapid" : "normal", phase: hg.phase, round: hg.round, pointsToWin: s.pointsToWin, showAt: hg.showAt, endsAt: hg.endsAt, countdownMs: s.countdown * 1000,
       players: hg.players.map(function(p){
         const shared = { name: p.name, score: hg.rapid && !over ? 0 : p.score, offline: p.offline, left: p.left, out: p.out, ready: p.ready, done: p.done };
+        if(hg.rapid && !over) shared.got = gotOf(p);
         // One character for each phrase: the side tapped, or "-" for no answer.
         if(hg.rapid && over) Object.assign(shared, { picks: hg.phrases.map(function(x, i){ return p.answers[i] ? p.answers[i].side : "-"; }).join(""), ms: timeOf(p), finished: p.done === hg.phrases.length });
         return shared;
@@ -1707,16 +1756,17 @@
   // EVERY PLAYER (host included): show the state and send taps
   // =====================================================================
 
-  const FEEDBACK_MS = 500;    // rapid: how long right or wrong is shown
   const TOO_SOON_MS = 200;    // rapid: the second tap of a double tap, not an answer to a new phrase
+  const TAPPED_MS = 150;      // rapid: how long a button shows that its tap counted
 
   let latestState = null;
   let myTap = null;       // normal: { round, choice }
-  let run = null;         // rapid: my own way through the phrases, { round, index, shownAt, next }
+  let run = null;         // rapid: my own way through the phrases, { round, queue, skipped, spent, done, shownAt, next }
+  let flashTimerId = null;
   let extraShown = 0;     // how many extra words are on screen
   let shownRound = 0;     // the round whose phrase (normal) or results (rapid) are on screen
   let endedAt = 0;        // when the current answer appeared, and for which round
-  let endedKey = "";
+  let endedKey = "", clockedKey = "";
   let readyRound = 0;     // the last round this player tapped Ready for
   let confirmingEndGame = false, confirmingAt = 0, confirmTimerId = null;
 
@@ -1726,6 +1776,7 @@
   function enterGame(){
     latestState = null; myTap = null; run = null; shownRound = 0; readyRound = 0; endedKey = "";
     clearBoard(); cancelEnd();
+    el("play").classList.remove("skipping");
     ["my-name", "my-score", "their-name", "their-score", "race-rows", "strip-note", "results"].forEach(function(id){ el(id).textContent = ""; });
     ["normal-bar", "rapid-bar", "winner", "results", "ready", "continue-now", "finish-now", "change-settings", "leave-game"].forEach(function(id){ el(id).hidden = true; });
     ["game-top", "play", "end-game"].forEach(function(id){ el(id).hidden = false; });
@@ -1765,6 +1816,7 @@
     phraseBox.firstElementChild.textContent = "";
     el("place").textContent = "";
     setButtons(false); clearMarks();
+    el("skip").hidden = true;
   }
   // Puts a phrase in its box, with the words still to come hidden. showExtra()
   // then shows the first few of them.
@@ -1831,7 +1883,7 @@
     el("winner").hidden = !finished;
     renderStrip(state);
     if(state.rapid) renderRapid(state); else renderNormal(state);
-    if(roundEnded(state)) syncClock();
+    if(key && clockedKey !== key && connected){ clockedKey = key; syncClock(); }
     tick();
   }
 
@@ -1852,7 +1904,8 @@
     const notes = [];
     if(state.closed) notes.push(state.closed);
     else if(canReady){
-      if(isReady && others.length) notes.push(T.waitingReady.replace("{name}", function(){ return others.join("، "); }));
+      const waiting = others.length < FEW ? others.join("، ") : T.playersCount.replace("{n}", others.length);
+      if(isReady && others.length) notes.push(T.waitingReady.replace("{name}", function(){ return waiting; }));
       if(isHost && hg && !waitOver) notes.push(T.canContinue.replace("{n}", hg.readyRemaining));
     }
     el("strip-note").textContent = notes.join(" \u00b7 ");
@@ -1930,9 +1983,15 @@
   }
   function renderRace(state){
     const total = state.phrases.length;
+    if(state.players.length > FEW){
+      const racing = state.players.filter(function(p){ return !p.left && !p.out; });
+      const finished = racing.filter(function(p){ return total && (p.id === myIndex && run && run.round === state.round ? Math.max(p.done, run.done) : p.done) >= total; }).length;
+      el("race-rows").textContent = T.haveFinished.replace("{n}", finished).replace("{total}", racing.length);
+      return;
+    }
     el("race-rows").replaceChildren.apply(el("race-rows"), state.players.filter(function(p){ return !p.out; }).map(function(p){
       // My own taps show at once; the others' as they arrive.
-      const done = Math.min(total, p.id === myIndex && run && run.round === state.round ? Math.max(p.done, run.index) : p.done);
+      const done = Math.min(total, p.id === myIndex && run && run.round === state.round ? Math.max(p.done, run.done) : p.done);
       const row = make("div", "race-row" + (p.id === myIndex ? " me" : ""));
       const track = make("span", "track"), bar = make("span");
       bar.style.width = (total ? done / total * 100 : 0) + "%";
@@ -1951,6 +2010,8 @@
     box.scrollTop = 0;
     if(!total) return;
     box.append(make("h2", "", T.ranking));
+    const many = state.players.length > FEW;
+    box.classList.toggle("many", many);
     let rank = 0;
     order.forEach(function(p, i){
       if(!i || compare(order[i - 1], p) !== 0) rank = i + 1;
@@ -1967,40 +2028,92 @@
       const phrase = make("div", "text", text), place = make("div", "place"), picks = make("div", "picks");
       phrase.dir = "rtl"; phrase.lang = "ar";
       renderPlace(place, state.places[i], side);
-      order.forEach(function(p){
+      const chipOf = function(p){
         const pick = p.picks[i], answered = pick === "0" || pick === "1", right = answered && Number(pick) === side;
         const chip = make("span", "pick" + (answered ? right ? " right" : " wrong" : ""));
         chip.append(make("span", "who", p.name), make("span", "", answered ? (pick === "0" ? T.left : T.right) + (right ? " \u2713" : " \u2717") : "\u2013"));
-        picks.append(chip);
-      });
+        return chip;
+      };
       card.append(make("span", "number", String(i + 1)), phrase, place, picks);
+      if(!many) order.forEach(function(p){ picks.append(chipOf(p)); });
+      else{
+        // My own answer, and how many were right. A tap shows who chose what.
+        const mine = order.find(function(p){ return p.id === myIndex; }), all = make("div", "picks"), button = make("button", "pick more-picks");
+        button.type = "button";
+        button.append(T.gotItRight.replace("{n}", order.filter(function(p){ return p.picks[i] === String(side); }).length).replace("{total}", order.length) + " \u25be");
+        button.setAttribute("aria-expanded", "false");
+        all.hidden = true;
+        button.addEventListener("click", function(){
+          if(!all.childElementCount) order.forEach(function(p){ if(p !== mine) all.append(chipOf(p)); });
+          all.hidden = !all.hidden;
+          button.setAttribute("aria-expanded", all.hidden ? "false" : "true");
+        });
+        if(mine) picks.append(chipOf(mine));
+        picks.append(button);
+        card.append(all);
+      }
       box.append(card);
     });
   }
 
+  // The phrases still to answer, in order. A skipped one goes to the back of the queue.
+  function startRun(state){
+    const me = state.players[myIndex], total = state.phrases.length, left = state.phrases.map(function(x, i){ return i; });
+    // Someone who comes back carries on with the answers that reached the host.
+    const queue = left.filter(function(i){ return !me ? true : me.got.length === total ? me.got[i] !== "1" : i >= me.done; });
+    run = { round: state.round, queue: queue, skipped: new Set(), spent: {}, done: total - queue.length, shownAt: 0, next: 0 };
+  }
   function nextRapidPhrase(state){
     run.next = 0;
     clearMarks();
-    if(run.index >= state.phrases.length){
+    if(!run.queue.length){
       clearBoard();
       el("game-message").textContent = T.rapidDone;
       return;
     }
-    putPhrase(state.phrases[run.index]);
-    el("game-message").textContent = T.phraseOf.replace("{n}", run.index + 1).replace("{total}", state.phrases.length);
+    putPhrase(state.phrases[run.queue[0]]);
+    const waiting = run.queue.slice(1).filter(function(i){ return run.skipped.has(i); }).length;
+    el("game-message").textContent = T.phraseOf.replace("{n}", run.done + 1).replace("{total}", state.phrases.length) + (waiting ? " \u00b7 " + T.skippedCount.replace("{n}", waiting) : "");
+    showSkip(true);
     run.shownAt = performance.now();
   }
-  function tapRapid(state, choice){
-    if(!run || run.round !== state.round || run.next || run.index >= state.phrases.length || serverNow() >= state.endsAt) return;
-    const ms = Math.round(performance.now() - run.shownAt);
+  function flash(button){
+    choiceButtons.forEach(function(b){ b.classList.toggle("tapped", b === button); });
+    clearTimeout(flashTimerId);
+    flashTimerId = setTimeout(function(){ button.classList.remove("tapped"); }, TAPPED_MS);
+  }
+  // There is nothing to skip to on the last phrase.
+  function showSkip(open){
+    const possible = !!run && run.queue.length > 1;
+    el("skip").hidden = !possible;
+    el("skip").disabled = !(possible && open);
+    el("play").classList.toggle("skipping", !!latestState && latestState.rapid);
+  }
+  function canAnswer(state){ return !!run && run.round === state.round && !run.next && run.queue.length > 0 && serverNow() < state.endsAt; }
+  function skipRapid(){
+    const state = latestState;
+    if(!state || !state.rapid || state.phase !== "playing" || !canAnswer(state) || run.queue.length < 2) return;
+    const ms = performance.now() - run.shownAt;
     if(ms < TOO_SOON_MS) return;
+    const index = run.queue.shift();
+    run.queue.push(index);
+    run.skipped.add(index);
+    run.spent[index] = (run.spent[index] || 0) + ms; // counted when it is answered
+    nextRapidPhrase(state);
+  }
+  function tapRapid(state, choice){
+    if(!canAnswer(state)) return;
+    const here = performance.now() - run.shownAt;
+    if(here < TOO_SOON_MS) return;
+    const index = run.queue[0], ms = Math.round(here + (run.spent[index] || 0));
     // Without a connection, the answer waits on this device and is sent when it is back.
-    send("answer", { round: state.round, claimedCount: packAnswer(run.index, choice, ms) });
-    const side = state.sides ? Number(state.sides[run.index]) : null;
-    run.index++;
+    send("answer", { round: state.round, claimedCount: packAnswer(index, choice, ms) });
+    const side = state.sides ? Number(state.sides[index]) : null;
+    run.queue.shift();
+    run.done++;
     if(latestState !== state) return; // that was the last answer the host was waiting for
     renderRace(state);
-    if(side === null){ nextRapidPhrase(state); return; }
+    if(side === null){ nextRapidPhrase(state); flash(choiceButtons[choice]); return; }
     choiceButtons.forEach(function(b, i){
       b.classList.toggle("correct", i === side && choice === side);
       b.classList.toggle("correct-outline", i === side && choice !== side);
@@ -2008,6 +2121,7 @@
     });
     run.next = performance.now() + FEEDBACK_MS;
     setButtons(false);
+    showSkip(false);
   }
 
   // Runs all the time during a game: the countdown, the clock, and showing
@@ -2019,14 +2133,13 @@
     if(now < state.showAt){ setClock(String(Math.ceil(Math.min(state.countdownMs, state.showAt - now) / 1000))); return; }
     const left = Math.max(0, state.endsAt - now), seconds = Math.ceil(left / 1000);
     if(state.rapid){
-      const me = state.players[myIndex];
-      // Someone who comes back carries on after the last answer that reached the host.
-      if(!run || run.round !== state.round){ run = { round: state.round, index: me ? me.done : 0, shownAt: 0, next: 0 }; nextRapidPhrase(state); renderRace(state); }
+      if(!run || run.round !== state.round){ startRun(state); nextRapidPhrase(state); renderRace(state); }
       else if(run.next && performance.now() >= run.next) nextRapidPhrase(state);
-      const busy = run.index < state.phrases.length || run.next;
+      const busy = run.queue.length || run.next;
       if(!left && busy && el("game-message").textContent !== T.rapidTimeUp) el("game-message").textContent = T.rapidTimeUp;
-      setButtons(left > 0 && !run.next && run.index < state.phrases.length);
-      setClock(Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0"));
+      setButtons(left > 0 && !run.next && run.queue.length > 0);
+      if(!left) el("skip").disabled = true;
+      setClock(minutesText(seconds));
       if(isHost && hg) el("finish-now").hidden = !onlyWaitingForOffline();
       return;
     }
@@ -2078,6 +2191,8 @@
     b.addEventListener("pointerdown", function(e){ if(e.pointerType === "mouse" && e.button !== 0) return; e.preventDefault(); if(!b.disabled) tap(i); });
     b.addEventListener("click", function(e){ if(e.detail === 0) tap(i); }); // keyboard
   });
+
+  el("skip").addEventListener("click", skipRapid);
 
   // To the host, who is a player too.
   function send(type, data){

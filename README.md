@@ -24,7 +24,7 @@ Race your friends, on one shared device or online with a room code.
 | **From the Meaning** | The translation of an ayah is shown, then the ayah appears word by word. Buzz as soon as you know it. | [One device](https://hifdharena.com/meaningtest-competitive) · [Online](https://hifdharena.com/meaningtest-online) |
 | **Page Shape** | A mushaf page appears with nearly everything hidden, and a few more words are added every few seconds. Be the first to recognise it. | [One device](https://hifdharena.com/pageshape-competitive) · [Online](https://hifdharena.com/pageshape-online) |
 
-One-device games are for one phone, tablet or computer between you. Online games are for 2 to 4 players (2 for Which Comes First? and for Left or Right?, unless you choose its rapid mode), each on their own device.
+One-device games are for one phone, tablet or computer between you. Online games are for 2 to 4 players, each on their own device. Which Comes First? and the normal mode of Left or Right? are for 2. Tap the Spot and the rapid mode of Left or Right? are for up to 10.
 
 ## Solo
 

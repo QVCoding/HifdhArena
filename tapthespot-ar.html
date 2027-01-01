@@ -40,6 +40,8 @@ body.game-active .side-menu-toggle,body.game-active .side-menu-overlay,body.game
 .step{height:100%;display:flex;flex-direction:column}
 .phrase{font-family:var(--quran-font);direction:rtl;text-align:center;line-height:1.8;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .phrase>span{display:block;max-width:100%}
+/* The phrase itself, once words have been added to it. */
+.phrase mark{background:var(--accent-soft);color:var(--accent);border-radius:6px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .buttons{flex:none;display:flex;gap:8px;justify-content:center;padding:6px 10px}
 .buttons button{min-height:44px;padding:4px 10px;font-size:clamp(13px,3.7vw,16px);line-height:1.2;flex:1 1 0;max-width:220px}
 
@@ -169,14 +171,15 @@ body.game-active .side-menu-toggle,body.game-active .side-menu-overlay,body.game
 <table id="help-table"></table>
 <p>يمكنك تغيير هذه النقاط في الإعدادات الإضافية.</p>
 <p>الضغط قبل العبارة أو بعدها بنحو كلمة يُحتسب عليها. وإذا كانت العبارة في سطرين، فالضغط على أيٍّ منهما صحيح.</p>
-<p>زر «الكلمة التالية» يضيف كلمة إلى آخر العبارة، ولا يغيّر نقاطك. والأسطر التي فيها اسم السورة أو البسملة محسوبة أيضًا. أما الصفحتان 1 و2 فمستثناتان لاختلاف تنسيقهما.</p>
+<p>زرّا «الكلمة السابقة» و«الكلمة التالية» يضيفان كلمة قبل العبارة أو بعدها، ولا يغيّران نقاطك. وتبقى العبارة الأصلية مظلّلة، وموضعها هو المطلوب. ولا تتجاوز الكلمات السابقة بداية الصفحة.</p>
+<p>الأسطر التي فيها اسم السورة أو البسملة محسوبة أيضًا. أما الصفحتان 1 و2 فمستثناتان لاختلاف تنسيقهما.</p>
 <p>عرض الصفحة المكتوبة يحتاج إلى الإنترنت، إلا إذا كنت قد نزّلت ذلك المصحف في مخطّط الحفظ.</p></div></div>
 
 <div id="game" hidden>
 <section id="side-step" class="step">
 <div class="top-row"><button type="button" class="btn-secondary" data-act="settings">تغيير الإعدادات</button><div class="score"></div></div>
 <div class="phrase" lang="ar" aria-live="polite"><span></span></div>
-<div class="buttons"><button type="button" class="btn-secondary" data-act="more">الكلمة التالية</button></div>
+<div class="buttons"><button type="button" class="btn-secondary" data-act="more">الكلمة التالية</button><button type="button" class="btn-secondary" data-act="before">الكلمة السابقة</button></div>
 <h2>في أيّ صفحة هي؟</h2>
 <div class="sides"><button type="button" class="btn-secondary" data-side="0">يسار</button><button type="button" class="btn-secondary" data-side="1">يمين</button></div>
 </section>
@@ -184,7 +187,7 @@ body.game-active .side-menu-toggle,body.game-active .side-menu-overlay,body.game
 <div class="bar phrase" lang="ar"><span></span></div>
 <div class="bar" id="result" role="status" hidden><div id="points"></div><div><div id="verdict"></div><div id="place"></div></div></div>
 <div id="area"><div id="page" tabindex="0"></div><div id="note" hidden></div></div>
-<div class="buttons" id="ask-buttons"><button type="button" class="btn-secondary" id="back"></button><button type="button" class="btn-secondary" data-act="more">الكلمة التالية</button><button type="button" class="btn-primary" id="check">تحقّق</button></div>
+<div class="buttons" id="ask-buttons"><button type="button" class="btn-secondary" id="back"></button><button type="button" class="btn-secondary" data-act="more">الكلمة التالية</button><button type="button" class="btn-secondary" data-act="before">الكلمة السابقة</button><button type="button" class="btn-primary" id="check">تحقّق</button></div>
 <div class="buttons" id="answer-buttons" hidden><button type="button" class="btn-secondary" data-act="settings">تغيير الإعدادات</button><div class="score" style="flex:1 1 0;align-self:center;text-align:center;font-size:14px"></div><button type="button" class="btn-primary" id="next">سؤال جديد</button></div>
 </section>
 </div>
@@ -205,7 +208,7 @@ const MOST_WORDS = 30;      // a phrase stops growing here, so that it stays rea
 let words = [], keys = [], index = new Map(), metadata = null, lineData = null;
 let pool = [], used = new Set(), seen = new Set();
 let print = null, places = [];          // the mushaf, and where each word is in it
-let phrase = null, extra = 0, side = null, tap = null, total = 0, asked = 0;
+let phrase = null, before = 0, extra = 0, atTop = false, side = null, tap = null, total = 0, asked = 0;
 let phase = 'setup';                    // setup | side | page | answer
 
 // ---------- Where each word is ----------
@@ -306,16 +309,22 @@ function draw(){
   return p;
 }
 
-// The phrase and any words added, with the marker between two ayahs as in the
-// other games. It keeps to the line of the word before it.
-function phraseText(){
-  const marker = $('show-ayah-marker').checked, end = phrase.end + extra;
-  let text = '';
-  for(let i = phrase.start; i <= end; i++){
-    text += words[i].text;
-    if(i < end) text += (marker && !sameAyah(words[i], words[i + 1]) ? '\u00a0\u06DD' : '') + ' ';
-  }
-  return text;
+// The phrase and any words added before and after it, with the marker between two
+// ayahs as in the other games. It keeps to the line of the word before it.
+function phraseParts(){
+  const marker = $('show-ayah-marker').checked, first = phrase.start - before, last = phrase.end + extra;
+  const gap = i => (marker && !sameAyah(words[i - 1], words[i]) ? '\u00a0\u06DD' : '') + ' ';      // between a word and the one before it
+  let earlier = '', own = words[phrase.start].text, later = '';
+  for(let i = first; i < phrase.start; i++) earlier += words[i].text + gap(i + 1);
+  for(let i = phrase.start + 1; i <= phrase.end; i++) own += gap(i) + words[i].text;
+  for(let i = phrase.end + 1; i <= last; i++) later += gap(i) + words[i].text;
+  return [earlier, own, later];
+}
+// Whether the word before this one is on the phrase's page. A basmala before a
+// surah has no place of its own, and is on the page of the surah's first word.
+function canGoBack(i){
+  if(i < 1) return false;
+  return !places[i - 1] || places[i - 1].page === pageOf(phrase);
 }
 
 // ---------- The mushaf's page ----------
@@ -482,10 +491,10 @@ async function fillPage(){
 
 // Shows the phrase, shrunk until it fits.
 function showPhrase(){
-  const text = phraseText();
+  const [earlier, own, later] = phraseParts();
   all('.phrase').forEach(e => {
     const inner = e.firstElementChild;
-    inner.textContent = text;
+    if(before || extra) inner.replaceChildren(earlier, make('mark', '', own), later); else inner.textContent = own;
     e.style.fontSize = '';
     if(!e.clientHeight) return;
     const c = getComputedStyle(e), room = e.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom);
@@ -497,8 +506,13 @@ function showPhrase(){
       if(font < 20) e.style.lineHeight = '1.6';
     }
   });
-  const end = phrase.end + extra;
-  all('[data-act="more"]').forEach(b => { b.disabled = end + 1 >= words.length || end + 1 - phrase.start >= MOST_WORDS; });
+  const end = phrase.end + extra, full = end + 1 - phrase.start + before >= MOST_WORDS;
+  all('[data-act="more"]').forEach(b => { b.disabled = full || end + 1 >= words.length; });
+  // Only says that the page starts here once it has been tapped, as that is a strong hint.
+  all('[data-act="before"]').forEach((b, i) => {
+    b.disabled = full || atTop;
+    b.textContent = atTop ? 'بداية الصفحة' : 'الكلمة السابقة';
+  });
 }
 // The most points one question can give.
 const most = () => Math.max(...ROWS.flatMap(row => rules.points[row]));
@@ -521,7 +535,8 @@ function go(to){
 }
 function newQuestion(){
   phrase = draw();
-  extra = 0;
+  before = extra = 0;
+  atTop = false;
   side = tap = layout = null;
   $('note').hidden = true;
   showScore();
@@ -593,6 +608,10 @@ $('back').onclick = () => go('side');
 $('next').onclick = newQuestion;
 all('[data-side]').forEach(b => { b.onclick = () => chooseSide(Number(b.dataset.side)); });
 all('[data-act="more"]').forEach(b => { b.onclick = () => { extra++; showPhrase(); }; });
+all('[data-act="before"]').forEach(b => { b.onclick = () => {
+  if(canGoBack(phrase.start - before)) before++; else atTop = true;
+  showPhrase();
+}; });
 all('[data-act="settings"]').forEach(b => { b.onclick = () => {
   phase = 'setup';
   $('game').hidden = true;
