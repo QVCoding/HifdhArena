@@ -10,6 +10,9 @@ images/
 # Development scripts
 *.py
 
+# Only used by make_indopak_pages.py
+indopak-pages.csv
+
 # Documentation
 *.md
 

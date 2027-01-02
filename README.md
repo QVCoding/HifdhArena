@@ -76,16 +76,44 @@ Each app is a single HTML page, with its Arabic version, if it has one, in a sec
 | `tapthespot-lines.json` | Where each word sits on the page in each mushaf print, used by Tap the Spot and Page Shape |
 | `en-sahih-international-with-footnote-tags.json` | The English translation used by From the Meaning, exactly as downloaded |
 | `make_quran_words.py` | Makes the word list from the Qur'an text |
+| `indopak-pages.csv` | Where each page of the Indopak mushafs begins |
+| `make_indopak_pages.py` | Puts the Indopak pages into the Left or Right? files |
 
 ### Remaking the word list
 
 From [tanzil.net/download](https://tanzil.net/download/), download the `Simple (Plain)` text as SQL with all options disabled. Run `make_quran_words.py`, then convert the resulting file to CSV.
+
+If words were added, removed or divided differently, also remake the Indopak pages, as below.
+
+### Remaking the Indopak pages
+
+The `INDOPAK` lists in the four `leftright-*.html` files say how many words of `quran_words.csv` are on each page. To make them again, run this with Python 3. It needs no downloads:
+
+```
+python3 make_indopak_pages.py
+```
+
+It uses `indopak-pages.csv`, which has the surah, ayah and word that each page begins with. That file only needs remaking if a page beginning is corrected at the source, or to check it. To do that, put these four files in one folder, with these names:
+
+| Name in the folder | Where to get it |
+| --- | --- |
+| `qudratullah-indopak-15-lines.db` | [QUL layout 12](https://qul.tarteel.ai/resources/mushaf-layout/12), SQLite. Needs a QUL account. |
+| `taj-indopak-16-lines.db` | [QUL layout 11](https://qul.tarteel.ai/resources/mushaf-layout/11), SQLite. Needs a QUL account. |
+| `indopak-13-qudratullah.db` | [`coords.db`](https://github.com/mrzuser/QuranMushafPacks/raw/6b129efc6cf1ce30236f45286e3ed664136de404/packs/indopak-13-qudratullah/coords.db) from QuranMushafPacks, renamed |
+| `indopak-13-taj.db` | [`coords.db`](https://github.com/mrzuser/QuranMushafPacks/raw/6b129efc6cf1ce30236f45286e3ed664136de404/packs/indopak-13-taj/coords.db) from QuranMushafPacks, renamed |
+
+The two QUL files can also be found, without an account, in [another project's repository](https://github.com/AxeemHaider/hafiz-quran/tree/83c69c2d17ae0833ce928078c484a51a6e3e1f80/sandbox/qul/layouts). Those copies are the ones used here. Then run:
+
+```
+python3 make_indopak_pages.py --downloads FOLDER
+```
 
 ## Sources
 
 - The Qur'an text used in the tests and games is from [tanzil.net](https://tanzil.net/docs/).
 - The metadata is from [tanzil.net/docs/quran_metadata](https://tanzil.net/docs/quran_metadata), modified to include only surah, juz and page.
 - The English translation is Saheeh International, published by [Noor International Center](https://quranenc.com/en/browse/english_saheeh) on QuranEnc.com. The file is from [QUL](https://qul.tarteel.ai/resources/translation/193) (version 1738582181) and its wording must not be changed.
+- The page beginnings of the Indopak mushafs in Left or Right? are from [QUL](https://qul.tarteel.ai/). Those of the 13 line mushafs came through [QuranMushafPacks](https://github.com/mrzuser/QuranMushafPacks), which is made from QUL's data.
 - The sources of the mushaf pages and fonts are listed in `credits.txt` in each mushaf folder.
 
 ---

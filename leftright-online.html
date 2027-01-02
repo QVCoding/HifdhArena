@@ -208,11 +208,11 @@
       <button type="button" class="modal-close" id="how-to-play-close" aria-label="Close">&times;</button>
       <h2 style="margin-top:0;">How To Play</h2>
       <div id="how-to-play-content">
-      <p>You see a phrase that is found in only one place in the Qur’an. Picture the mushaf open in front of you: is the phrase on the left page or the right page? Even page numbers are on the left and odd ones are on the right.</p>
+      <p>You see a phrase that is found in only one place in the Qur’an. Picture the mushaf open in front of you: is the phrase on the left page or the right page? In the Madinah mushafs, even page numbers are on the left and odd ones are on the right. In the Indopak mushafs it is the other way round.</p>
       <p><strong>Normal (2 players):</strong> the phrase appears on both screens at the same moment, and the first tap decides the round: correct wins a point; wrong gives your opponent a point, or no points if you choose that in More settings. If nobody answers, words are slowly added to the end of the phrase. If time runs out, nobody scores. First to the target wins.</p>
       <p><strong>Rapid (2 to 10 players):</strong> everyone gets the same phrases in the same order, and answers them at their own speed. With up to 4 players, bars show how far along each one is. With more, you see how many have finished. The most correct answers wins. Time only matters if players finish with the same score, and it is measured on each player’s own device, so a slow connection doesn’t cost anyone. Skip puts a phrase at the back of your queue, so you see it again after the rest. The time you spent on it still counts. There is one time limit for the whole game: 5 seconds for each phrase, unless the host changes it.</p>
       <p>After each round of a normal game, and at the end of every game, all players see the answers and tap Ready to go on. If someone doesn’t tap it, the host can continue after a few seconds.</p>
-      <p>One player hosts the game, chooses the settings and shares the room code. Choose the mushaf you all know. The 1421 and 1441 Madinah prints have the same pages, and the 1405 is slightly different. Other prints, such as Indopak, are not included.</p>
+      <p>One player hosts the game, chooses the settings and shares the room code. Choose the mushaf you all know. The 1421 and 1441 Madinah prints have the same pages, and the 1405 is slightly different. The Indopak mushafs have 13, 15 or 16 lines on a page, and each one has its own pages. To make the phrases longer from the start, use Extra words at the start in More settings.</p>
       <p>If a player loses the connection, a normal game waits for them. In a rapid game the others play on, and that player can come back with the same code.</p>
       </div>
     </div>
@@ -316,7 +316,7 @@
       <input type="number" id="player-count" min="2" max="10" step="1" value="4" required>
     </div>
 
-    <div class="field"><strong>Mushaf</strong><div class="option-row"><input type="radio" id="mushaf-1405" name="mushaf" value="1405" checked> <label for="mushaf-1405">Madinah 1405 (default)</label></div><div class="option-row"><input type="radio" id="mushaf-1421" name="mushaf" value="1421"> <label for="mushaf-1421">Madinah 1421 / 1441</label></div><p class="field-help">Only 25 pages begin at a different ayah. Page numbers in Select Portion are always those of the 1405.</p></div>
+    <div class="field"><strong>Mushaf</strong><div class="option-row"><input type="radio" id="mushaf-1405" name="mushaf" value="1405" checked> <label for="mushaf-1405">Madinah 1405 (default)</label></div><div class="option-row"><input type="radio" id="mushaf-1421" name="mushaf" value="1421"> <label for="mushaf-1421">Madinah 1421 / 1441</label></div><div class="option-row"><input type="radio" id="mushaf-indopak-15" name="mushaf" value="indopak-15"> <label for="mushaf-indopak-15">Indopak 15 line (Qudratullah)</label></div><div class="option-row"><input type="radio" id="mushaf-indopak-16" name="mushaf" value="indopak-16"> <label for="mushaf-indopak-16">Indopak 16 line (Taj)</label></div><div class="option-row"><input type="radio" id="mushaf-indopak-13-qudratullah" name="mushaf" value="indopak-13-qudratullah"> <label for="mushaf-indopak-13-qudratullah">Indopak 13 line (Qudratullah)</label></div><div class="option-row"><input type="radio" id="mushaf-indopak-13-taj" name="mushaf" value="indopak-13-taj"> <label for="mushaf-indopak-13-taj">Indopak 13 line (Taj)</label></div><p class="field-help">The two Madinah choices differ on only 25 pages. The phrases are written the same way for every mushaf. Page numbers in Select Portion are always those of the Madinah 1405.</p></div>
 
     <div class="field">
       <label class="field-label" for="host-name">Your Name</label>
@@ -341,7 +341,7 @@
         <p class="field-error" id="add-every-error"></p>
         <div class="row"><label for="add-most">Stop at (words in total)</label><input id="add-most" type="number" min="2" max="30" step="1" value="30"></div>
         <p class="field-error" id="add-most-error"></p>
-        <p class="field-help">Words are added one at a time to the end of the phrase, and never past the end of the ayah.</p>
+        <p class="field-help">Words are added one at a time to the end of the phrase, and never past the end of the ayah or the page.</p>
       </div>
     </div>
     <div class="field"><strong>Wrong answer</strong><div class="option-row"><input type="radio" id="wrong-opponent" name="wrong-answer" value="opponent" checked> <label for="wrong-opponent">Point to opponent (default)</label></div><div class="option-row"><input type="radio" id="wrong-none" name="wrong-answer" value="none"> <label for="wrong-none">No points</label></div></div>
@@ -359,6 +359,9 @@
   </div>
   <div class="field">
     <div class="option-row" style="margin-bottom:.9rem"><input type="checkbox" id="show-ayah-marker" checked> <label for="show-ayah-marker">Show ayah marker</label></div>
+    <div class="row"><label for="start-extra">Extra words at the start</label><input id="start-extra" type="number" min="0" max="29" step="1" value="0"></div>
+    <p class="field-error" id="start-extra-error"></p>
+    <p style="margin-bottom:.9rem" class="field-help">These follow the smallest phrase from the beginning of each round. They stop at the end of the ayah or the page, or at 30 words in all.</p>
     <div class="row"><label for="countdown">Countdown before the start (seconds)</label><input id="countdown" type="number" min="2" max="10" step="1" value="3"></div>
     <p class="field-error" id="countdown-error"></p>
     <div class="row"><label for="ready-wait">Host can continue without waiting after (seconds)</label><input id="ready-wait" type="number" min="1" max="300" step="1" value="10"></div>
@@ -546,6 +549,24 @@
     600: '100:6'
   };
 
+  // The Indopak prints, from the page beginnings of the Quranic Universal Library.
+  // Some of their pages begin in the middle of an ayah, so each list says how many
+  // words of quran_words.csv are on each page: two base-36 digits per page. If words
+  // are ever added to or removed from that file, run make_indopak_pages.py to make
+  // these lists again.
+  // Al-Fatihah is page 2 in these prints, and even pages are on the right.
+  const INDOPAK = {
+    'indopak-15': '0t0w3g3p3u3w3n3e3i3q3x3b373d3f3g3v3o433p3q423z3u453m3w3i2v3v313b3d3g3e3c303s3f463x443q3t3d323r3l3s3i3l3841423q3s3m3f3w3g3j403m3a3o3j363e35433y3p3z3a353p2z2p4f333q3r3r3l3g3o3r3h3g3q3z3a45333b3o3c3i3m3w3l3n3u3h3h3n3r3a30313s3o3h3i353s3k3i3v463j3p443v403l4f3j3o3x3t443q3m46473p3b403r3p3m3m3b36373m3j3i4b35443s453u3t3o3t3g39313y3e3q3c3d3h3g3r352z3n3j403r3h313h3i3g373c3f3q3r3s3d353j3437353q2o393d312y3h3t3f3d3g3i3c3o353l3e3p3z3r43404f3i3w3r3n3x3p3m3t3q423z434b413v3m3n3s3o393r3h3r3y3n403q3x3q3r3i3q3s3d3o3h3y4p3s3f3c3x3r3l333a3h3l393i312y333g3j3s3x3s443p393e3g3j323n323r4b4444453r3x434046383o383k3i3l3c3m3t3u4a3t3v3m3w463k3x3u3c3z43403x3f4247403n3a3k3j3j373b35343b363k3t3l383f3s3m3c3r3737403x3l3x3l3n3i35403v473w4a423m3a3c3i3d3j3p3u3o393x3r3o3o3x3q3y3t3p35433u3y3m3k3n363g383h3u403m3d3n3n3n3p3w3938373d3b353y3m353g3a3j3v3f3t3g4841473g3t373d3r423i2v443j3x3l3n3g3z3t433n3u3t483m3b3i3n303a4346403o403s3e3s333e343s403o3p3s3i43473t3g3l3v3c3h353g3g3l423i313a3m3k3a3q3a3u42403l3q3k413j4f3g3v3l3q3v3f363w3o3847403v3d463s3e3o3o3u3s3k303s3t3l3f413z3g433g3s3o3l3n3q3g45343t3j303n3h2z3j393a3w3t403h3h493x3m3s3m373n413g463o3l3x343q3v4a3c3u3d3l353g3f2u372y342z35323p3j322z2s3f2s2x353g2h2y2p2v3a312o2w30362z2u2o302u2x2w2u2g2z312q2g2a242g1f',
+    'indopak-16': '0t0w483w47493v3y40453s3r48444e43413y3z423v3v483y3x3y3p47473z3v3i423s3y4k4b494d3z3v4141403w3v3w4e48423y4h3y3z3t3z3m3v3v3r3v3v404940433w3u3l3q4340493q3v3u3x42433u3v4145423x414e3w4344453w3s3z3x3s3r3q3y3y3y493y3o41463w464b3y494m494f454b4e4e4f444e454h444b44433y3y3z3x4846423m3o3w424b423y4340413z4645403p3u3w3u3x423w3q443r3e3u3x3s3n3u3t3z3x3g3n3p3k3v3v423q3v3i363m3u3t3u3w3y4i3x3q3x4h474c46464k46423x3x4249494a454l4h4h4c4e484a403x454747403u424e4q4a4d3v3r40443w4c403n3z40424b3o3v413t3l3g3v3v3x403w403t3x3n3z3v403z3q3s3w42404344414i483w4a404g4j4c4a4r454e424b4e4g434f4a414d4k4c454j4d4d47363u3k3p3l3s3i423k3u463w3y413t42493o3q48443y3y44423q414147454j4b3x4l42483y454d443y3v3u3p4441464641414b4j4p4a443z41393u42493t3u3z3w423x3i3u463m3n3y3k3c3s404542493h4i4m4p4d464240463y3i4844483w3e453y4f424d434a4a3z4d3s3s474d463r443v3x3t3n3s494h444j4b4p4n4d3m3y423r3p3s46484f463t423u3n403n3o424d46474541423w3y48424c4043493q4k4i48414148473y4b4a473s4d473r474b3o493v3z4b3y4a464i3w42403j3y3m383i3r464240413c3z3s3e3o3q3z3c3u3q3w3d3j3t3f3x3u3x3z423n4d3o3r3g3o3g3f3q3u3x4g3s3m4c3q3r3w3l3d3a3m3i3g3c3u3k3u3o3h3q3l3530363o332s2j2s1f',
+    'indopak-13-qudratullah': '0t0w2t2r2w302v2o2l2o2s2p302u2n2j2s2l2o2v2z2r2t2m2n2r2o2j2l2h2k2o2v2o2c2n2j2i2e2o2n2k2h2m2l2e2d2l2n2h2l2i2t2r2j2x2p2t2q2p2o2m2t2o2l2c2m2n2b2f2o2p2m2l2i2j2l2m2i2o2m2f2i2s2k2b2j2h2i2m2b2g2n2l2p2n2n2j2g2r2i2g2i2l2a2d2e2s2g2e2e2e2n2h2f2s2n2q2g2k2q2k2k2n2p2k2j2k2i2f2o2l2j2h2g2o2r2l2h2n2h2e2g2t2h2e2i2h2l2f2k2m2o2j2m2m2m2f2k2j2f2n2j2l2k2q2c2r2h2s2y2t2w2q2x2c2q2t2s2y2r2y2m2o2p2u2p2t2u2o2n2o2o2s2q2g2q2k2l2q2j2f2w2n2k2n2n282k2e2l2k2p2n2n2f2l2o2n2f2m2h2f2o2l2l2o2h2j2g2j2l2h2i2e2i2g2g2g2h2g2r2g2f232i2g2i2e2h2e2h2m2g2i2k2l2a272d2a2d2e2b2k2i2k2k2a2i2j2d2822292a2h2b2e2j2d2g2o2g2r2o2l2j2k2q2t2r2i2n2x2l2r2p2w2u2n2p2k2m2n2t262m2t2r2u2y2p2w302v2w2r2t2z2x2q2k2p2m232l2r2p2o2j2k2n2h2o2o2p2q2r2v2u2x2t2m242l2t2o2p2h2q2t2n2d2j2k2i2n2k2n2q2f242k2f2j2g2m2a28272c2h2e2e2n2l2o2h2l2m2k2p2h2f2o2i2g2k2d2d2c2g2n2o2q2u2p2r2o2q2r2s2y2y2r2r2d2p2n2k2v2i2t2o2h2k2p2p2m2w2z2l2i2z2u2x2y2r2k2s2o2n2h2y2s332s2t2s2r2m2y2r2w2p2h2b2i2k2g2e2l2g2j292b2c2f2f262k2t2n2h2a2j2e2a2a2f2k2n2k2c272q2x2v2g2p2m2r2w2k2p2e2r2v2n2o2o2o2t2y2n2k2l2r252h2m2d2l2j2v2p2u2t2b2q2r2o2g2j2k2s2l2q2p2j2l2i27302p2q2r2y2q2j2s2w2x2x2a2u2q302r2s2q2m2n2o2j2n2o2l2q2h2j2n2u2o2k2e2r2i2m272n2d2k2q2l2o2i2r2c2t312y2u302c2k2i2j2a2g2m2s2q2i2e2t2n2r2y2u2t2h2r2z2w30322t2w372o2w2u2x2r2n2u2x2d2s302w2z2q2t2c2n2n2i2g2k2j2b2j2i2a2u302s2k2s2y2b2z2y2q2v2m2w2v2x302j2m2d2l2w2r2z302y2u2l2n2p2q2k292o2k2o2o2o2p2q2b2t2q2i2x2l2n2p2t2e2i2m2d2e2k2n2g2d2c262f2d2f232j2e2f2d2b2a2v2i2i2m2l2p282h2o2d2b2f23292l2n2h2h292o2j2j252i2j2n2i202a2h2l262f2j2g2b2p2p2f242l2d2k1y2j2d291u27272b2a262j2k2g2b2e2c2c2v2m2n2p2f2m2j2n2i272o2i2j2k2k262p2c2j2b2f2j1z2j2k2e2e2i2a2b2u2l2b2f2l2d202d2i1x282a282d2h2f2p2s2a2f242j2i242e2b2f2f212820212j222d2d2c242b2e2n292g2g24232e2f2c2a25241x2424291y201q1n1s1q13',
+    'indopak-13-taj': '0t0w2r2o2v30302p2l2p2u2n302u2s2g2p2p2m2t332u2o2i2l2s2r2m2q2h2m2o2s2r2e2n2l2k2h2r2l2p2i2n2f2e2g2m2e2e2o2d2o2o2g2v2k2t2n2i2h2i2r2n2k2s2c2n2d2h2l2s2j2q2h2f2h2s2j2t2t2j2o2o2m2c2j2g2f2j252f2j2f2o2o2o2k2j2m2m2h2h2l272k2g302m2e2f2e2o2g2d2s2i2o2h2i2q2m2k2n2v2l2e2g292d2j2r2r2g2k2r2u2n2i2n2l2j2f2s2p2e2l2l2l2g2p2q2n2l2i2q2d2d2i2j2a2f2i2l2i2j2f2p2e2u2p2u2w2o2y2g2m2t2r2u2w2z2q2n2p2o2n2s2h2l2n332t2y2x2i2r2p2k2q2i2j302p2h2r2o2c2j2j2o2l2q2h2g2g2j2j2g2a2i2j2h2t2m2r2o2f2f2l2g2m2m2k2d2h2j2d2h2b2g2o2g2e252d2b2i2e2k2e2i2l2f2i2i2p272a2c2a2d2e2b2k2i2l2j292j2j282723282a2g2g2g2l2i2g2r2n2v2q2i2r2p2u2p2p2k2s2t2n2r2m2o2s2k2n2a2f2l2q2a2n2q2o2o2s2l2w2y2u2s2k2m2r2n302h2q2n2g2a2n2r2q2t2u2z2p2x2m2o2r2r2r2s2t2s2m252l2j2q2o2i2q2w2r2a2n2l2l2o2j2q2r2j242n2d2q2m2l262a262h2e2i2e2p2l2v2f2g2j2h2j2j2e2o2f2f2g2c2f2f2j2o2t2v2u2s2n2v2w2q2s2w2v2z2g2p2n2l2n2m2m2p2j2b2h2k2m2m2x332l2j312u312z2s2n2w2p2u2q2z2u362e2p2n2i2r2v2o2p2m2g2b2g2l2d2e2n2e2m292c2c2j2h272o2q2m2k2c2j2c24292f2k2m2i2c272t302u2j2w2n2r302h2j2o2s2w2l2m2o2u2u2v2m2l2n2j292d2c262q2i2y302s2v2k2m2o2o2f2k2r2s2k2m2t2m2h2n282p2m2t2m2w2g2g2v352z2y2d2s2s2z2u2q2p2m2t2o2j2n2r2j2l292n2q2r2h2f2b2u2h2o2a2m2f2n2q2q2q2o2r262q2x2n2v2s2d2l2m2j2a2f2m2t2p2k2e2t2m2w2x2v2u2c2r2w2w31322r2y392o2v2q2q2r2n2u302j2v2y2s2t2k2j2h2s2m2j2g2o2m2e2h2o2e2t322v2n2v302f2z2p2i2y2k312y34352x2p2b2o2u2u312z2t2q2k2w2p2f282e2i2e2j2k2n2q2p2a2m2h2e2o2m2q2n2q2h2l2r2l2l2q2s2m2l262f2b2e26232g2b2b2c2c2c2t2g2i2r2o2j2c2k2q2d2f2j22232i2h2h2g292i2e2g28282m2o2m232k2l2t212k2p2a2v2u2t252j2k2g262c2f281z1t24212728282h2e2d272a2g2g342p2r2o2w2j2l2n282l2p2l2l2r2e2f2m282l272d2e1v2h2g1y2a2b282b2t2m2b2f2i2f212d2i1x2a2b282f2c2f2r2q2b2g242k2k262h2g2b2d1u26202f2s2m2k2v252i2g2u2g2g2j2h2c2b2t2e1y2323232e2n22201w1s1r1r13'
+  };
+  const MUSHAF_NAMES = { 1405: "Madinah 1405", 1421: "Madinah 1421 / 1441",
+    "indopak-15": "Indopak 15 line (Qudratullah)",
+    "indopak-16": "Indopak 16 line (Taj)",
+    "indopak-13-qudratullah": "Indopak 13 line (Qudratullah)",
+    "indopak-13-taj": "Indopak 13 line (Taj)" };
+
   // ---------- Local identity (persists across reloads on this device) ----------
   function getOrCreateDeviceId(){
     let id = null;
@@ -729,6 +750,7 @@
     { key: 'mushaf', type: 'radioGroup', name: 'mushaf' },
     { key: 'pointsToWin', type: 'text', id: 'points-to-win' },
     { key: 'roundTime', type: 'text', id: 'round-time' },
+    { key: 'startExtra', type: 'text', id: 'start-extra' },
     { key: 'addWords', type: 'checkbox', id: 'add-words' },
     { key: 'addFirst', type: 'text', id: 'add-first' },
     { key: 'addEvery', type: 'text', id: 'add-every' },
@@ -800,9 +822,19 @@
     }
     return { start: start, end: start + length - 1 };
   }
-  // Every phrase wholly inside the portion and on one page, or null if they are
-  // all on the same side.
-  function buildPool(print){
+  // The page of every word in an Indopak print.
+  function indopakPages(print){
+    const pages = [], code = INDOPAK[print];
+    for(let i = 0; i < code.length; i += 2){
+      for(let n = parseInt(code.slice(i, i + 2), 36); n > 0; n--) pages.push(i / 2 + 2);
+    }
+    return pages;
+  }
+  // Every phrase wholly inside the portion and on one page, with the extra words
+  // shown from the start, or null if they are all on the same side.
+  function buildPool(print, extraAtStart){
+    const indopak = INDOPAK[print] ? indopakPages(print) : null;
+    const pageOf = function(i){ return indopak ? indopak[i] : quranWords[i].pages[print]; };
     const isChosen = portionSelector.chosen();
     const allowed = quranWords.map(function(w){ return isChosen(w.sura, w.aya); });
     const pool = [];
@@ -810,13 +842,19 @@
       if(!allowed[i]) continue;
       const p = shortestPhrase(i);
       if(!p) continue;
-      p.page = quranWords[p.start].pages[print];
-      if(p.page !== quranWords[p.end].pages[print]) continue;
+      p.page = pageOf(p.start);
+      if(p.page !== pageOf(p.end)) continue;
       let inside = true;
       for(let n = p.start; n <= p.end; n++) if(!allowed[n]) inside = false;
-      // In an open mushaf, even pages are on the left and odd pages on the right.
-      p.side = p.page % 2 === 0 ? LEFT : RIGHT;
-      if(inside) pool.push(p);
+      // In an open Madinah mushaf, even pages are on the left and odd pages on the
+      // right. In the Indopak ones it is the other way round.
+      p.side = (p.page % 2 === 0) === !indopak ? LEFT : RIGHT;
+      if(!inside) continue;
+      // The last word that can be added: the end of the ayah or the page.
+      p.last = p.end;
+      while(quranWords[p.last + 1] && sameAyah(quranWords[p.last + 1], quranWords[p.end]) && pageOf(p.last + 1) === p.page) p.last++;
+      p.end += extraWords(p, extraAtStart, 30).length;
+      pool.push(p);
     }
     return pool.some(function(p){ return p.side === LEFT; }) && pool.some(function(p){ return p.side === RIGHT; }) ? pool : null;
   }
@@ -846,11 +884,10 @@
     return text;
   }
   // The words that can be added before the time runs out: up to the end of the
-  // ayah (a page always ends with one), and no more than `most` words in all.
+  // ayah or the page, and no more than `most` words in all.
   function extraWords(p, steps, most){
     const extra = [];
-    for(let i = p.end + 1; extra.length < steps && i - p.start < most; i++){
-      if(!quranWords[i] || !sameAyah(quranWords[i], quranWords[p.end])) break;
+    for(let i = p.end + 1; i <= p.last && extra.length < steps && i - p.start < most; i++){
       extra.push(quranWords[i].text);
     }
     return extra;
@@ -1162,7 +1199,7 @@
 
     // Only the numbers this mode uses are checked.
     const growing = !rapid && el("add-words").checked;
-    const wanted = (rapid ? ["phrase-count", "phrase-seconds"] : ["points-to-win", "round-time"]).concat(growing ? ["add-first", "add-every", "add-most"] : [], ["countdown", "ready-wait"]);
+    const wanted = (rapid ? ["phrase-count", "phrase-seconds"] : ["points-to-win", "round-time"]).concat(growing ? ["add-first", "add-every", "add-most"] : [], ["start-extra", "countdown", "ready-wait"]);
     const numbers = {};
     for(const id of wanted){
       numbers[id] = readNumber(id);
@@ -1171,7 +1208,7 @@
     if(growing && numbers["add-first"] >= numbers["round-time"]){ showFieldError("add-first", "Must be less than the round time."); return; }
     if(!quranDataReady){ setSettingsStatus("Still loading Qur'an data - try again in a moment.", true); return; }
 
-    const pool = buildPool(print);
+    const pool = buildPool(print, numbers["start-extra"]);
     if(!pool){ setSettingsStatus(T.empty, true); return; }
     const phraseCount = rapid ? Math.min(numbers["phrase-count"], pool.length) : null;
     const limitSeconds = rapid ? rapidSeconds(phraseCount, numbers["phrase-seconds"], el("show-each").checked) : null;
@@ -1184,7 +1221,7 @@
       phraseCount: phraseCount, limitSeconds: limitSeconds,
       limitMinutes: rapid ? Math.round(limitSeconds / 6) / 10 : null, // shown in the waiting room by pages that haven't been refreshed yet
       showEach: rapid ? el("show-each").checked : null,
-      showMarker: el("show-ayah-marker").checked, countdown: numbers["countdown"], readyWait: numbers["ready-wait"]
+      startExtra: numbers["start-extra"], showMarker: el("show-ayah-marker").checked, countdown: numbers["countdown"], readyWait: numbers["ready-wait"]
     };
     hostState = Object.assign({ rapid: rapid, pool: pool }, publicSettings);
 
@@ -1377,13 +1414,13 @@
     const row = function(label, value){ return '<p><strong>' + label + ':</strong> ' + escapeHTML(String(value)) + '</p>'; };
     const rapid = settings.mode === "rapid";
     box.innerHTML = '<h3>Game Setup</h3>' + row("Game mode", rapid ? "Rapid" : "Normal") + row("Portion", settings.portion) +
-      row("Mushaf", settings.mushaf === "1421" ? "Madinah 1421 / 1441" : "Madinah 1405") +
+      row("Mushaf", MUSHAF_NAMES[settings.mushaf] || MUSHAF_NAMES[1405]) +
       (rapid ? row("Number of Players", "Up to " + settings.maxPlayers) + row("Number of phrases", settings.phraseCount) + row("Time limit for the whole game", minutesText(settings.limitSeconds || settings.limitMinutes * 60)) +
         row("Show right or wrong after each tap", settings.showEach ? "Yes" : "No")
       : row("Points to win", settings.pointsToWin) + row("Round time (seconds)", settings.roundSeconds) +
         row("Add words slowly", settings.addFirst ? "First after " + settings.addFirst + " s, then every " + settings.addEvery + " s, up to " + settings.addMost + " words" : "Off") +
         row("Wrong answer", settings.noPenalty ? "No points" : "Point to opponent")) +
-      row("Show ayah marker", settings.showMarker ? "Yes" : "No") + row("Countdown (seconds)", settings.countdown) +
+      row("Extra words at the start", settings.startExtra || 0) + row("Show ayah marker", settings.showMarker ? "Yes" : "No") + row("Countdown (seconds)", settings.countdown) +
       row("Host can continue without waiting after (seconds)", settings.readyWait);
   }
 

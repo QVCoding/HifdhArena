@@ -151,7 +151,7 @@
   .crowd .tap.player .badge{ inset:auto; min-width:16px; width:auto; height:16px; padding:0 2px; border-radius:8px; font-size:9px; letter-spacing:-.3px; }
   .picked .tap.player:not(.chosen){ opacity:.15; }
   .tap.player.chosen{ z-index:2; box-shadow:0 0 0 3px var(--panel), 0 0 0 6px var(--seat); }
-  .spot{ background:rgba(76,175,110,.34); box-shadow:0 0 0 2px var(--success); border-radius:6px; }
+  .spot{ background:rgba(76,175,110,.34); box-shadow:inset 0 0 0 2px var(--success); border-radius:6px; }
   .plain{ font-family:var(--quran-font); direction:rtl; display:flex; align-items:center; justify-content:center; white-space:nowrap; line-height:1; }
   #lines{ position:absolute; inset:0; direction:rtl; pointer-events:none; }
   .line{ display:flex; justify-content:space-between; white-space:nowrap; position:relative; }
@@ -260,7 +260,7 @@
       <table class="points-table" id="help-table"></table>
       <p>يمكن للمضيف تغيير هذه النقاط في الإعدادات الإضافية. يفوز صاحب أكثر النقاط في النهاية. وإذا تساوت النقاط، فاز صاحب الوقت الإجمالي الأقصر. ويقيس كل جهاز وقت لاعبه منذ ظهور العبارة، فلا يؤثر بطء الاتصال.</p>
       <p>مع مرور الوقت تُضاف كلمات قبل العبارة وبعدها تلميحًا، بالسرعة نفسها للجميع. وتبقى العبارة الأصلية مظلّلة، وموضعها هو المطلوب. ويمكن للمضيف تغيير ذلك في الإعدادات الإضافية.</p>
-      <p>الضغط قبل العبارة أو بعدها بنحو كلمة يُحتسب عليها. وإذا كانت العبارة في سطرين، فالضغط على أيٍّ منهما صحيح. والأسطر التي فيها اسم السورة أو البسملة محسوبة أيضًا. أما الصفحتان 1 و2 فمستثناتان لاختلاف تنسيقهما.</p>
+      <p>إذا لامس أيُّ جزء من إطارك العبارةَ فأنت عليها. وإلا فالبُعد هو المسافة المستقيمة بين إطارك والعبارة. والسطر الواحد إلى أعلى أو أسفل يساوي نحو كلمة واحدة إلى الجانب. وإذا كانت العبارة في سطرين، فالمعتبر أقرب جزء منها. وكل ضغط على السطر الصحيح ينال على الأقل النقاط المذكورة في الصف الأخير. والأسطر التي فيها اسم السورة أو البسملة محسوبة أيضًا. أما الصفحتان 1 و2 فمستثناتان لاختلاف تنسيقهما.</p>
       <p>يستضيف أحد اللاعبين اللعبة، فيختار الإعدادات ويشارك رمز الغرفة. بعد كل إجابة يضغط الجميع زر «جاهز»، وتبدأ الجولة التالية عندما يصبح جميع اللاعبين جاهزين. وإذا لم يضغطه أحدهم، يمكن للمضيف المتابعة بعد ثوانٍ قليلة.</p>
       </div>
     </div>
@@ -391,10 +391,11 @@
         </div>
       </div>
       <div class="field"><strong>النقاط</strong>
-        <div class="number-row"><label for="close">قريب جدًا (أقصى بُعد بالأسطر)</label><input type="number" id="close" min="1" max="13" step="1" value="1" required><span id="close-unit"></span></div>
-        <div class="number-row"><label for="near">قريب (أقصى بُعد بالأسطر)</label><input type="number" id="near" min="2" max="14" step="1" value="3" required><span></span></div>
+        <div class="number-row"><label for="close">قريب جدًا (أقصى بُعد بالأسطر)</label><input type="number" id="close" min="0.5" max="20" step="0.5" value="1" required><span id="close-unit"></span></div>
+        <div class="number-row"><label for="near">قريب (أقصى بُعد بالأسطر)</label><input type="number" id="near" min="0.5" max="20" step="0.5" value="2" required><span></span></div>
+        <div class="number-row"><label for="far">بعيد (أقصى بُعد بالأسطر)</label><input type="number" id="far" min="0.5" max="20" step="0.5" value="4" required><span></span></div>
         <table class="points-table" id="points-table"></table>
-        <p class="field-help">النقاط أعداد صحيحة من 0 إلى 10. والضغط قبل العبارة أو بعدها بنحو كلمة يُحتسب عليها.</p>
+        <p class="field-help">النقاط أعداد صحيحة من 0 إلى 10. والمسافات مستقيمة من حافة إطار اللاعب إلى العبارة. والسطر الواحد إلى أعلى أو أسفل يساوي نحو كلمة واحدة إلى الجانب.</p>
       </div>
       <button type="button" class="btn-secondary" id="reset-settings">استعادة الإعدادات الافتراضية</button>
     </div>
@@ -580,7 +581,8 @@
   // phrase, and after each round where it is.
   // =====================================================================
   const LEFT = 0, RIGHT = 1, LINES = 15;
-  const NEAR = 0.1;          // how far from the phrase still counts as on it: about a word, as part of the line
+  const HALF = 0.055;         // half the width of the player's box, as part of the line
+  const WIDE = 10;            // how many times longer than high a line of the mushaf is, so one line's height is about a word
   const MOST_WORDS = 30;     // hints stop here, so that the phrase stays readable
   const Files = Mushaf.Files;
 
@@ -679,12 +681,26 @@
     return spans;
   }
 
-  // What a tap is worth. x is measured from the right, as part of the line.
+  // The player's box stays inside the page. This is the box that is drawn, and the one that is judged.
+  function tapEdges(x){
+    const middle = Math.min(1 - HALF, Math.max(HALF, x));
+    return { right: middle - HALF, left: middle + HALF };
+  }
+  // What a tap is worth: how far its box is from the nearest part of the phrase, in a straight line, from edge
+  // to edge. Up and down it counts whole lines. x is measured from the right, as part of the line.
   function mark(spans, x, line, correctSide, rules){
-    const off = spans.map(s => line - s.line).sort((a, b) => Math.abs(a) - Math.abs(b))[0];
-    const on = spans.some(s => s.line === line && x >= s.right - NEAR && x <= s.left + NEAR);
-    const away = Math.abs(off), row = on ? 'on' : away === 0 ? 'line' : away <= rules.close ? 'close' : away <= rules.near ? 'near' : 'else';
-    return { off, on, points: rules.points[row][correctSide ? 0 : 1] };
+    const tap = tapEdges(x);
+    const gaps = spans.map(s => {
+      const across = Math.max(0, tap.right - s.left, s.right - tap.left) * WIDE, off = line - s.line;
+      const on = !off && tap.right < s.left && tap.left > s.right;
+      // Rounded to tenths, so that the distance shown is the one judged.
+      return { on, off, away: on ? 0 : Math.max(.1, Math.round(Math.hypot(across, off) * 10) / 10) };
+    });
+    const nearest = gaps.reduce((a, b) => b.away < a.away ? b : a), { on, off, away } = nearest;
+    const row = on ? 'on' : away <= rules.close ? 'close' : away <= rules.near ? 'near' : away <= rules.far ? 'far' : 'else';
+    const which = correctSide ? 0 : 1, points = rules.points[row][which], least = rules.points.least[which];
+    const raised = gaps.some(g => !g.off) && least > points;
+    return { on, off, away, raised, points: raised ? least : points };
   }
 
   // ---------- Phrases ----------
@@ -782,13 +798,15 @@
   const FEW = 4;             // with more players than this, names and marks are shown in less space
 
   // The points for each place, for the correct side and the wrong side.
-  const ROWS = ['on', 'line', 'close', 'near', 'else'];
-  const DEFAULT_POINTS = { on: [4, 3], line: [3, 2], close: [2, 1], near: [1, 0], else: [0, 0] };
+  // The last row is the least that the right line is worth, however far along it.
+  const ROWS = ['on', 'close', 'near', 'far', 'else', 'least'];
+  const DEFAULT_POINTS = { on: [4, 3], close: [3, 2], near: [2, 1], far: [1, 0], else: [0, 0], least: [1, 0] };
   const HEADINGS = ['موضع الضغط', 'الصفحة الصحيحة', 'الصفحة الخاطئة'];
-  const linesOf = n => n === 1 ? 'سطر واحد' : n === 2 ? 'سطرين' : n + (n <= 10 ? ' أسطر' : ' سطرًا');
-  function rowNames(close, near){
-    const lines = (a, b) => 'على بُعد ' + (a === b ? linesOf(a) : b === a + 1 ? (a === 1 ? 'سطر' : a === 2 ? 'سطرين' : a) + ' أو ' + linesOf(b) : 'من ' + a + ' إلى ' + linesOf(b));
-    return { on: 'على العبارة', line: 'السطر الصحيح، لكن في موضع آخر منه', close: lines(1, close), near: lines(close + 1, near), else: 'أي موضع آخر' };
+  const linesOf = n => n === 1 ? 'سطر واحد' : n === 2 ? 'سطرين' : n + (n % 1 || n > 10 ? ' سطرًا' : ' أسطر');
+  const wordsOf = n => n === 1 ? 'كلمة واحدة' : n === 2 ? 'كلمتين' : n + (n % 1 || n > 10 ? ' كلمة' : ' كلمات');
+  function rowNames(close, near, far){
+    const within = n => 'في حدود ' + linesOf(n);
+    return { on: 'على العبارة', close: within(close), near: within(near), far: within(far), else: 'أبعد من ذلك', least: 'السطر الصحيح، على الأقل' };
   }
   function fillTable(table, names, cell){
     const head = make('thead'), body = make('tbody'), top = make('tr');
@@ -804,23 +822,26 @@
   }
 
   const field = function(id){ return document.getElementById(id); };
+  const DISTANCES = ['close', 'near', 'far'];      // in lines
   const pointBoxes = ROWS.flatMap(row => [0, 1].map(i => 'points-' + row + '-' + i));
-  const numberBoxes = ['rounds', 'seconds', 'ready-wait', 'hint-every', 'close', 'near'];
-  const usualNames = rowNames(1, 3);
+  const numberBoxes = ['rounds', 'seconds', 'ready-wait', 'hint-every', ...DISTANCES];
+  const usualNames = rowNames(1, 2, 4);
   fillTable(field('help-table'), usualNames, (row, i) => String(DEFAULT_POINTS[row][i]));
   fillTable(field('points-table'), usualNames, (row, i) => Object.assign(make('input'), { type: 'number', id: 'points-' + row + '-' + i, min: 0, max: 10, step: 1, required: true, value: DEFAULT_POINTS[row][i] }));
+  const scoring = [...DISTANCES, ...pointBoxes];
   const DEFAULTS = {};
   numberBoxes.concat(pointBoxes).forEach(function(id){ DEFAULTS[id] = field(id).value; });
 
   // Keeps the names in the table and the messages up to date while typing.
   function settingsChanged(){
-    const close = Number(field('close').value), near = Number(field('near').value), hints = field('hints').checked;
+    const [close, near, far] = DISTANCES.map(id => Number(field(id).value)), hints = field('hints').checked;
     field('close-unit').textContent = '';
     field('near').setCustomValidity(near <= close && field('near').value !== '' ? 'يجب أن تكون مسافة «قريب» أكبر من مسافة «قريب جدًا».' : '');
+    field('far').setCustomValidity(far <= near && field('far').value !== '' ? 'يجب أن تكون مسافة «بعيد» أكبر من مسافة «قريب».' : '');
     field('hint-options').hidden = !hints;
     field('hint-every').setCustomValidity(hints && Number(field('hint-every').value) >= Number(field('seconds').value) ? 'يجب أن تكون أقل من مدة كل جولة.' : '');
-    if(Number.isInteger(close) && Number.isInteger(near) && close >= 1 && near > close){
-      const names = rowNames(close, near);
+    if(DISTANCES.every(id => field(id).checkValidity())){
+      const names = rowNames(close, near, far);
       document.querySelectorAll('#points-table [data-row]').forEach(function(e){ e.textContent = names[e.dataset.row]; });
       ROWS.forEach(row => [0, 1].forEach(i => field('points-' + row + '-' + i).setAttribute('aria-label', names[row] + ', ' + HEADINGS[i + 1].toLowerCase())));
     }
@@ -841,7 +862,7 @@
     const points = {}, value = function(id){ return Number(field(id).value); };
     ROWS.forEach(row => { points[row] = [0, 1].map(i => value('points-' + row + '-' + i)); });
     if(!ROWS.some(row => points[row].some(n => n > 0))){ openMoreSettings(true); setSettingsStatus('امنح نقاطًا لموضع واحد على الأقل في جدول النقاط.', true); return null; }
-    return { points: points, close: value('close'), near: value('near'), rounds: value('rounds'), seconds: value('seconds'), readyWait: value('ready-wait'), hintEvery: hints ? value('hint-every') : 0, hintWords: document.querySelector('input[name="hint-words"]:checked').value, showMarker: field('show-ayah-marker').checked };
+    return { points: points, close: value('close'), near: value('near'), far: value('far'), rounds: value('rounds'), seconds: value('seconds'), readyWait: value('ready-wait'), hintEvery: hints ? value('hint-every') : 0, hintWords: document.querySelector('input[name="hint-words"]:checked').value, showMarker: field('show-ayah-marker').checked };
   }
 
   // On a first visit, the mushaf in use in the planner is chosen.
@@ -855,7 +876,9 @@
     // A new name, so that hints being off by default, as they were at first, isn't remembered.
     { key: 'addHints', type: 'checkbox', id: 'hints' },
     { key: 'hintWords', type: 'radioGroup', name: 'hint-words' }
-  ], numberBoxes.concat(pointBoxes).map(function(id){ return { key: id, type: 'text', id: id }; })));
+  ], numberBoxes.filter(function(id){ return !DISTANCES.includes(id); }).map(function(id){ return { key: id, type: 'text', id: id }; }),
+  // New names, so that points and distances from before they went by the real distance aren't remembered.
+  scoring.map(function(id){ return { key: 'gap-' + id, type: 'text', id: id }; })));
   const joinStore = QuranPicker.createSettingsStore('quranTester:tapthespot-online-ar-join', [{ key: 'name', type: 'text', id: 'join-name' }]);
   settingsStore.restore();
   joinStore.restore();
@@ -1125,7 +1148,7 @@
       answers: state.players.map(function(p, i){
         const a = (r.answers || {})[i];
         if(!a) return null;
-        return { none: !!a.none, side: num(a.side), line: num(a.line), x: num(a.x), off: num(a.off), on: !!a.on, points: num(a.points), tenths: num(a.tenths) };
+        return { none: !!a.none, side: num(a.side), line: num(a.line), x: num(a.x), off: num(a.off), on: !!a.on, away: a.away === undefined ? Math.abs(num(a.off)) : num(a.away), raised: !!a.raised, points: num(a.points), tenths: num(a.tenths) };
       })
     };
     return state.phase !== "playing" && !state.result ? null : state;
@@ -1179,7 +1202,7 @@
     hostState = Object.assign(chosen, { print: print, pool: pool, maxPlayers: maxPlayers });
     const publicSettings = {
       portion: portionSelector.describe(), mushaf: print.id, maxPlayers: maxPlayers, rounds: chosen.rounds, seconds: chosen.seconds, readyWait: chosen.readyWait,
-      hintEvery: chosen.hintEvery, hintWords: chosen.hintWords, showMarker: chosen.showMarker, close: chosen.close, near: chosen.near,
+      hintEvery: chosen.hintEvery, hintWords: chosen.hintWords, showMarker: chosen.showMarker, close: chosen.close, near: chosen.near, far: chosen.far,
       points: ROWS.map(function(row){ return chosen.points[row].join(","); }).join(";")
     };
 
@@ -1378,7 +1401,9 @@
       row("كلمات تُضاف تلميحًا", settings.hintEvery ? ({ both: "بعد العبارة وقبلها بالتناوب", before: "قبلها فقط" }[settings.hintWords] || "بعدها فقط") : "لا") +
       (settings.hintEvery ? row("تُضاف كلمة كل (بالثواني)", settings.hintEvery) : "") + '<table class="points-table"></table>';
     const points = String(settings.points).split(";").map(function(p){ return p.split(","); });
-    fillTable(el.querySelector("table"), rowNames(Number(settings.close), Number(settings.near)), function(name, i){ return (points[ROWS.indexOf(name)] || [])[i] || "0"; });
+    // A host whose page hasn't been refreshed yet still uses other distances.
+    if(settings.far === undefined) el.querySelector("table").remove();
+    else fillTable(el.querySelector("table"), rowNames(Number(settings.close), Number(settings.near), Number(settings.far)), function(name, i){ return (points[ROWS.indexOf(name)] || [])[i] || "0"; });
     // Fetched now, so that the first answer can appear at once.
     if(print) getPrintReady(print);
   }
@@ -1604,7 +1629,7 @@
   }
 
   // The most points one round can give.
-  function mostPoints(){ return Math.max.apply(null, ROWS.flatMap(function(row){ return hostState.points[row]; })); }
+  function mostPoints(){ return Math.max(...ROWS.flatMap(function(row){ return hostState.points[row]; })); }
 
   // Where the phrase is, and where anyone tapped, are only sent once the round is over.
   function syncState(newRound){
@@ -1818,8 +1843,10 @@
   // ---------- The answer ----------
 
   function placeText(a){
-    const lines = Math.abs(a.off);
-    return a.on ? "على العبارة" : !lines ? "السطر صحيح" : (a.off > 0 ? "أسفل " : "أعلى ") + (lines < 3 ? "ب" : "بـ") + linesOf(lines);
+    // Points for the right line, not for the distance.
+    if(a.on) return "على العبارة";
+    if(!a.off) return a.raised || !a.away ? "السطر صحيح" : "على بُعد " + wordsOf(a.away);
+    return "على بُعد " + linesOf(a.away);
   }
   // Best first: points, then the faster time.
   function better(a, b){ return b.points - a.points || a.tenths - b.tenths; }
@@ -2061,8 +2088,7 @@
     page.className = answer ? "answered" + (picked === null ? "" : " picked") : "asking" + (turn && turn.sent ? " sent" : "");
     page.replaceChildren();
     const rules = function(){ for(let n = 1; n <= LINES; n++) page.append(Object.assign(make("div", "rule"), { style: "top:" + (n * pitch - 1) + "px" })); };
-    // Kept inside the page, so near an edge the mark is not cut off.
-    const half = .055, tapBox = function(className, tap){ const x = Math.min(1 - half, Math.max(half, tap.x)); return box(className, tap.line, x - half, x + half); };
+    const tapBox = function(className, tap){ const edges = tapEdges(tap.x); return box(className, tap.line, edges.right, edges.left); };
     if(!answer){
       const tap = turn && turn.tap;
       if(tap) page.append(Object.assign(make("div", "tap-line"), { style: "top:" + tap.line * pitch + "px;height:" + pitch + "px" }));

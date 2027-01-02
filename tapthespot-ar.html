@@ -81,7 +81,7 @@ body.game-active .side-menu-toggle,body.game-active .side-menu-overlay,body.game
 .tap-line{inset-inline:0;background:var(--accent-soft)}
 .tap{border:2px solid var(--accent);border-radius:8px;background:var(--accent-soft);pointer-events:none}
 .answered .tap{background:none;border-style:dashed}
-.spot{background:rgba(76,175,110,.34);box-shadow:0 0 0 2px var(--success);border-radius:6px}
+.spot{background:rgba(76,175,110,.34);box-shadow:inset 0 0 0 2px var(--success);border-radius:6px}
 .plain{font-family:var(--quran-font);direction:rtl;display:flex;align-items:center;justify-content:center;white-space:nowrap;line-height:1}
 #lines{position:absolute;inset:0;direction:rtl;pointer-events:none}
 .line{display:flex;justify-content:space-between;white-space:nowrap;position:relative}
@@ -157,10 +157,11 @@ body.game-active .side-menu-toggle,body.game-active .side-menu-overlay,body.game
 <div class="field"><div class="option-row"><input type="checkbox" id="show-ayah-marker" checked> <label for="show-ayah-marker">إظهار علامة نهاية الآية</label></div></div>
 <button type="button" class="more-settings-toggle" id="more-settings-toggle" aria-expanded="false" aria-controls="more-settings"><span class="chevron">&rsaquo;</span> إعدادات إضافية</button>
 <div id="more-settings" hidden><div class="field"><strong>النقاط</strong>
-<div class="distance"><label for="close">قريب جدًا (أقصى بُعد بالأسطر)</label><input type="number" id="close" min="1" max="13" step="1" value="1" required><span id="close-unit"></span></div>
-<div class="distance"><label for="near">قريب (أقصى بُعد بالأسطر)</label><input type="number" id="near" min="2" max="14" step="1" value="3" required><span></span></div>
+<div class="distance"><label for="close">قريب جدًا (أقصى بُعد بالأسطر)</label><input type="number" id="close" min="0.5" max="20" step="0.5" value="1" required><span id="close-unit"></span></div>
+<div class="distance"><label for="near">قريب (أقصى بُعد بالأسطر)</label><input type="number" id="near" min="0.5" max="20" step="0.5" value="2" required><span></span></div>
+<div class="distance"><label for="far">بعيد (أقصى بُعد بالأسطر)</label><input type="number" id="far" min="0.5" max="20" step="0.5" value="4" required><span></span></div>
 <table id="points-table"></table>
-<p class="field-help">النقاط أعداد صحيحة من 0 إلى 10. والضغط قبل العبارة أو بعدها بنحو كلمة يُحتسب عليها.</p>
+<p class="field-help">النقاط أعداد صحيحة من 0 إلى 10. والمسافات مستقيمة من حافة إطار اللاعب إلى العبارة. والسطر الواحد إلى أعلى أو أسفل يساوي نحو كلمة واحدة إلى الجانب.</p>
 <button type="button" class="btn-secondary" id="reset-points">استعادة الإعدادات الافتراضية</button></div></div>
 <p id="last-score" hidden></p>
 <p id="status" role="status">جارٍ تحميل البيانات…</p><button type="button" class="btn-primary" id="start" disabled>ابدأ</button></section></main>
@@ -170,7 +171,7 @@ body.game-active .side-menu-toggle,body.game-active .side-menu-overlay,body.game
 <p>ثم تظهر صفحة فارغة من 15 سطرًا. اضغط على موضع العبارة. ويمكنك الضغط مرة أخرى أو تحريك إصبعك لنقل العلامة. واضغط «تحقّق» لترى الصفحة مكتوبة والعبارة باللون الأخضر.</p>
 <table id="help-table"></table>
 <p>يمكنك تغيير هذه النقاط في الإعدادات الإضافية.</p>
-<p>الضغط قبل العبارة أو بعدها بنحو كلمة يُحتسب عليها. وإذا كانت العبارة في سطرين، فالضغط على أيٍّ منهما صحيح.</p>
+<p>إذا لامس أيُّ جزء من إطارك العبارةَ فأنت عليها. وإلا فالبُعد هو المسافة المستقيمة بين إطارك والعبارة. والسطر الواحد إلى أعلى أو أسفل يساوي نحو كلمة واحدة إلى الجانب. وإذا كانت العبارة في سطرين، فالمعتبر أقرب جزء منها. وكل ضغط على السطر الصحيح ينال على الأقل النقاط المذكورة في الصف الأخير.</p>
 <p>زرّا «الكلمة السابقة» و«الكلمة التالية» يضيفان كلمة قبل العبارة أو بعدها، ولا يغيّران نقاطك. وتبقى العبارة الأصلية مظلّلة، وموضعها هو المطلوب. ولا تتجاوز الكلمات السابقة بداية الصفحة.</p>
 <p>الأسطر التي فيها اسم السورة أو البسملة محسوبة أيضًا. أما الصفحتان 1 و2 فمستثناتان لاختلاف تنسيقهما.</p>
 <p>عرض الصفحة المكتوبة يحتاج إلى الإنترنت، إلا إذا كنت قد نزّلت ذلك المصحف في مخطّط الحفظ.</p></div></div>
@@ -196,13 +197,15 @@ body.game-active .side-menu-toggle,body.game-active .side-menu-overlay,body.game
 'use strict';
 const $ = id => document.getElementById(id), all = s => document.querySelectorAll(s);
 const LEFT = 0, RIGHT = 1, LINES = 15;
-const NEAR = 0.1;           // how far from the phrase still counts as on it: about a word, as part of the line
+const HALF = 0.055;         // half the width of the player's box, as part of the line
+const WIDE = 10;            // how many times longer than high a line of the mushaf is, so one line's height is about a word
 // The points for each place, for the correct side and the wrong side. These, and the
 // distances in lines, can be changed in More settings.
-const ROWS = ['on', 'line', 'close', 'near', 'else'];
-const DEFAULT_POINTS = { on: [4, 3], line: [3, 2], close: [2, 1], near: [1, 0], else: [0, 0] };
-const DEFAULT_DISTANCES = { close: 1, near: 3 };
-let rules = { points: DEFAULT_POINTS, close: 1, near: 3 };     // of the game being played
+// The last row is the least that the right line is worth, however far along it.
+const ROWS = ['on', 'close', 'near', 'far', 'else', 'least'];
+const DEFAULT_POINTS = { on: [4, 3], close: [3, 2], near: [2, 1], far: [1, 0], else: [0, 0], least: [1, 0] };
+const DEFAULT_DISTANCES = { close: 1, near: 2, far: 4 };     // in lines
+let rules = { points: DEFAULT_POINTS, ...DEFAULT_DISTANCES };     // of the game being played
 const MOST_WORDS = 30;      // a phrase stops growing here, so that it stays readable
 
 let words = [], keys = [], index = new Map(), metadata = null, lineData = null;
@@ -254,12 +257,26 @@ function spansOf(p){
   return spans;
 }
 
-// What a tap is worth. x is measured from the right, as part of the line.
+// The player's box stays inside the page. This is the box that is drawn, and the one that is judged.
+function tapEdges(x){
+  const middle = Math.min(1 - HALF, Math.max(HALF, x));
+  return { right: middle - HALF, left: middle + HALF };
+}
+// What a tap is worth: how far its box is from the nearest part of the phrase, in a straight line, from edge
+// to edge. Up and down it counts whole lines. x is measured from the right, as part of the line.
 function mark(spans, x, line, correctSide){
-  const off = spans.map(s => line - s.line).sort((a, b) => Math.abs(a) - Math.abs(b))[0];
-  const on = spans.some(s => s.line === line && x >= s.right - NEAR && x <= s.left + NEAR);
-  const away = Math.abs(off), row = on ? 'on' : away === 0 ? 'line' : away <= rules.close ? 'close' : away <= rules.near ? 'near' : 'else';
-  return { off, on, points: rules.points[row][correctSide ? 0 : 1] };
+  const tap = tapEdges(x);
+  const gaps = spans.map(s => {
+    const across = Math.max(0, tap.right - s.left, s.right - tap.left) * WIDE, off = line - s.line;
+    const on = !off && tap.right < s.left && tap.left > s.right;
+    // Rounded to tenths, so that the distance shown is the one judged.
+    return { on, off, away: on ? 0 : Math.max(.1, Math.round(Math.hypot(across, off) * 10) / 10) };
+  });
+  const nearest = gaps.reduce((a, b) => b.away < a.away ? b : a), { on, off, away } = nearest;
+  const row = on ? 'on' : away <= rules.close ? 'close' : away <= rules.near ? 'near' : away <= rules.far ? 'far' : 'else';
+  const which = correctSide ? 0 : 1, points = rules.points[row][which], least = rules.points.least[which];
+  const raised = gaps.some(g => !g.off) && least > points;
+  return { on, off, away, raised, points: raised ? least : points };
 }
 
 // ---------- Phrases (as in Left or Right) ----------
@@ -421,9 +438,8 @@ function drawPage(){
     else for(let n = 1; n <= LINES; n++) page.append(Object.assign(make('div', 'rule'), { style: 'top:' + (n * pitch - 1) + 'px' }));
   }
   if(tap){
-    // Kept inside the page, so near an edge the mark is not cut off.
-    const half = .055, x = Math.min(1 - half, Math.max(half, tap.x));
-    page.append(box('tap', tap.line, x - half, x + half));
+    const edges = tapEdges(tap.x);
+    page.append(box('tap', tap.line, edges.right, edges.left));
   }
 }
 
@@ -560,9 +576,9 @@ function check(){
   const spans = spansOf(phrase), correct = sideOf(phrase), result = mark(spans, tap.x, tap.line, side === correct);
   total += result.points;
   asked++;
-  const lines = Math.abs(result.off);
+  const lines = Math.abs(result.off), high = (result.off > 0 ? 'أسفل ' : 'أعلى ') + 'من موضعها ' + (lines < 3 ? 'ب' : 'بـ') + linesOf(lines);
   $('points').replaceChildren(String(result.points), make('small', '', 'النقاط'));
-  $('verdict').textContent = (result.on ? 'على العبارة' : lines === 0 ? 'السطر صحيح، لكن في موضع آخر منه' : (result.off > 0 ? 'أسفل ' : 'أعلى ') + 'من موضعها ' + (lines < 3 ? 'ب' : 'بـ') + linesOf(lines))
+  $('verdict').textContent = (result.on ? 'على العبارة' : !lines ? 'السطر صحيح، على بُعد نحو ' + wordsOf(result.away) : result.away === lines ? high : 'على بُعد ' + linesOf(result.away) + ' (' + high + ')')
     + (side === correct ? '، والصفحة صحيحة' : '، والصفحة خاطئة');
   const first = words[phrase.start], last = words[phrase.end], name = document.createElement('bdi');
   name.lang = 'ar';
@@ -649,11 +665,12 @@ function openMoreSettings(open){
 }
 $('more-settings-toggle').onclick = () => openMoreSettings($('more-settings').hidden);
 
-// The names of the rows of the points table, which follow the two distances.
-const linesOf = n => n === 1 ? 'سطر واحد' : n === 2 ? 'سطرين' : n + (n <= 10 ? ' أسطر' : ' سطرًا');
-function rowNames(close, near){
-  const lines = (a, b) => 'على بُعد ' + (a === b ? linesOf(a) : b === a + 1 ? (a === 1 ? 'سطر' : a === 2 ? 'سطرين' : a) + ' أو ' + linesOf(b) : 'من ' + a + ' إلى ' + linesOf(b));
-  return { on: 'على العبارة', line: 'السطر الصحيح، لكن في موضع آخر منه', close: lines(1, close), near: lines(close + 1, near), else: 'أي موضع آخر' };
+// The names of the rows of the points table, which follow the distances.
+const linesOf = n => n === 1 ? 'سطر واحد' : n === 2 ? 'سطرين' : n + (n % 1 || n > 10 ? ' سطرًا' : ' أسطر');
+const wordsOf = n => n === 1 ? 'كلمة واحدة' : n === 2 ? 'كلمتين' : n + (n % 1 || n > 10 ? ' كلمة' : ' كلمات');
+function rowNames(close, near, far){
+  const within = n => 'في حدود ' + linesOf(n);
+  return { on: 'على العبارة', close: within(close), near: within(near), far: within(far), else: 'أبعد من ذلك', least: 'السطر الصحيح، على الأقل' };
 }
 const HEADINGS = ['موضع الضغط', 'الصفحة الصحيحة', 'الصفحة الخاطئة'];
 function fillTable(table, cell){
@@ -668,41 +685,46 @@ function fillTable(table, cell){
   });
   table.replaceChildren(head, body);
 }
+const DISTANCES = ['close', 'near', 'far'];
 const pointBoxes = ROWS.flatMap(row => [0, 1].map(i => 'points-' + row + '-' + i));
 fillTable($('points-table'), (row, i) => Object.assign(make('input'), { type: 'number', id: 'points-' + row + '-' + i, min: 0, max: 10, step: 1, required: true, value: DEFAULT_POINTS[row][i] }));
 // Names the rows in both tables, and copies the points into How To Play.
-function showRules(){
-  const close = Number($('close').value), near = Number($('near').value);
-  $('close-unit').textContent = '';
-  const good = Number.isInteger(close) && Number.isInteger(near) && close >= 1 && near > close;
-  // While a distance is being changed, the last names stay.
+const distancesGood = () => {
+  const [close, near, far] = DISTANCES.map(id => Number($(id).value));
   $('near').setCustomValidity(near <= close && $('near').value !== '' ? 'يجب أن تكون مسافة «قريب» أكبر من مسافة «قريب جدًا».' : '');
+  $('far').setCustomValidity(far <= near && $('far').value !== '' ? 'يجب أن تكون مسافة «بعيد» أكبر من مسافة «قريب».' : '');
+  return DISTANCES.every(id => $(id).checkValidity());
+};
+function showRules(){
+  const close = Number($('close').value);
+  $('close-unit').textContent = '';
   fillTable($('help-table'), (row, i) => $('points-' + row + '-' + i).value);
-  if(good) names = rowNames(close, near);
+  // While a distance is being changed, the last names stay.
+  if(distancesGood()) names = rowNames(...DISTANCES.map(id => Number($(id).value)));
   all('[data-row]').forEach(e => { e.textContent = names[e.dataset.row]; });
   ROWS.forEach(row => [0, 1].forEach(i => $('points-' + row + '-' + i).setAttribute('aria-label', names[row] + ', ' + HEADINGS[i + 1].toLowerCase())));
 }
-let names = rowNames(DEFAULT_DISTANCES.close, DEFAULT_DISTANCES.near);
+let names = rowNames(1, 2, 4);
 $('more-settings').addEventListener('input', showRules);
 $('reset-points').onclick = () => {
   ROWS.forEach(row => [0, 1].forEach(i => { $('points-' + row + '-' + i).value = DEFAULT_POINTS[row][i]; }));
-  $('close').value = DEFAULT_DISTANCES.close;
-  $('near').value = DEFAULT_DISTANCES.near;
+  DISTANCES.forEach(id => { $(id).value = DEFAULT_DISTANCES[id]; });
   showRules();
 };
 // Reads the points and distances, or shows which box needs changing.
 function readRules(){
   showRules();
-  const wrong = ['close', 'near', ...pointBoxes].map($).find(e => !e.checkValidity());
+  const wrong = [...DISTANCES, ...pointBoxes].map($).find(e => !e.checkValidity());
   if(wrong){ openMoreSettings(true); wrong.reportValidity(); return null; }
   const points = {};
   ROWS.forEach(row => { points[row] = [0, 1].map(i => Number($('points-' + row + '-' + i).value)); });
+  const [close, near, far] = DISTANCES.map(id => Number($(id).value));
   if(!ROWS.some(row => points[row].some(n => n > 0))){
     openMoreSettings(true);
     $('status').textContent = 'امنح نقاطًا لموضع واحد على الأقل في جدول النقاط.';
     return null;
   }
-  return { points, close: Number($('close').value), near: Number($('near').value) };
+  return { points, close, near, far };
 }
 
 $('start').onclick = () => {
@@ -740,7 +762,8 @@ if(Files.print()) $('mushaf-' + Files.print().id).checked = true;
 const settingsStore = QuranPicker.createSettingsStore('quranTester:tapthespot-ar', QuranPicker.PORTION_FIELDS.concat(
   { key: 'mushaf', type: 'radioGroup', name: 'mushaf' },
   { key: 'show-ayah-marker', type: 'checkbox', id: 'show-ayah-marker' },
-  ['close', 'near', ...pointBoxes].map(id => ({ key: id, type: 'text', id }))
+  // New names, so that points and distances from before they went by the real distance aren't remembered.
+  [...DISTANCES, ...pointBoxes].map(id => ({ key: 'gap-' + id, type: 'text', id }))
 ));
 settingsStore.restore();
 showRules();
