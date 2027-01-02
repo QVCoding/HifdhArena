@@ -6,7 +6,12 @@
          theme choice doesn't flash the default gold theme first. -->
     <script>(function(){try{var t=localStorage.getItem('quranTester:theme');if(t&&t!=='gold')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ميدان الحفظ</title>
+    <title>ميدان الحفظ: اختبارات وألعاب لحفظ القرآن الكريم</title>
+    <meta name="description" content="تطبيقات مجانية لحفظ القرآن: اختبر حفظك بأقصر عبارة، وتحدَّ صديقك في ألعاب ثنائية، واختبر ذاكرتك لصفحات المصحف، وخطّط لحفظك ومراجعتك.">
+    <link rel="canonical" href="https://hifdharena.com/index-ar">
+    <link rel="alternate" hreflang="en" href="https://hifdharena.com/">
+    <link rel="alternate" hreflang="ar" href="https://hifdharena.com/index-ar">
+    <link rel="alternate" hreflang="x-default" href="https://hifdharena.com/">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Spectral:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -55,6 +60,23 @@
             max-width: 46em;
             margin-left: auto;
             margin-right: auto;
+        }
+
+        .about-link {
+            display: inline-block;
+            margin-top: 18px;
+            padding: 8px 16px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--panel-alt);
+            color: var(--text);
+            font-size: 0.88rem;
+            text-decoration: none;
+        }
+
+        .about-link:hover {
+            border-color: var(--accent);
+            color: var(--accent);
         }
 
         /* ---------------------------------------------------------------
@@ -300,7 +322,8 @@
     <div class="home-wrap">
         <div class="hero">
             <h1 class="hero-lede">ميدان الحفظ</h1>
-            <p class="hero-sub">مجموعة صغيرة من الأدوات لاختبار حفظ القرآن الكريم وإتقانه. لكل تطبيق هنا فكرته الخاصة، وليس مجرد نسخة أخرى من التطبيقات القرآنية المعتادة.</p>
+            <p class="hero-sub">مجموعة مجانية من التطبيقات لاختبار حفظ القرآن الكريم وإتقانه والتخطيط له، بمفردك أو في ألعاب ثنائية مع أصدقائك. لكل تطبيق هنا فكرته الخاصة، وليس مجرد نسخة أخرى من التطبيقات القرآنية المعتادة.</p>
+            <a class="about-link" href="about-ar.html">عن التطبيقات</a>
         </div>
 
         <nav class="quick-access" id="quick-access" aria-labelledby="quick-title" hidden>

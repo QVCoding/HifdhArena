@@ -2,8 +2,13 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Hifdh Arena</title>
-    <meta name="description" content="A small suite of tools for testing and sharpening Qur'an memorisation. The apps here are all unique, not just another version of typical Qur'an apps.">
+    <title>Hifdh Arena: Qur'an Memorisation Tests and 1v1 Games</title>
+    <meta name="description" content="Free hifdh (hifz) apps: test your Qur'an memorisation from a tiny phrase, play 1v1 with a friend, test your mushaf page memory and plan your revision.">
+    <link rel="canonical" href="https://hifdharena.com/">
+    <link rel="alternate" hreflang="en" href="https://hifdharena.com/">
+    <link rel="alternate" hreflang="ar" href="https://hifdharena.com/index-ar">
+    <link rel="alternate" hreflang="x-default" href="https://hifdharena.com/">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Hifdh Arena", "alternateName": ["Hifz Arena", "Hifth Arena", "ميدان الحفظ"], "url": "https://hifdharena.com/"}</script>
     <!-- What WhatsApp and other apps show when a link to this page is shared. -->
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Hifdh Arena">
@@ -67,6 +72,23 @@
             max-width: 46em;
             margin-left: auto;
             margin-right: auto;
+        }
+
+        .about-link {
+            display: inline-block;
+            margin-top: 18px;
+            padding: 8px 16px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--panel-alt);
+            color: var(--text);
+            font-size: 0.88rem;
+            text-decoration: none;
+        }
+
+        .about-link:hover {
+            border-color: var(--accent);
+            color: var(--accent);
         }
 
         /* ---------------------------------------------------------------
@@ -312,7 +334,8 @@
     <div class="home-wrap">
         <div class="hero">
             <h1 class="hero-lede">Hifdh Arena</h1>
-            <p class="hero-sub">A small suite of tools for testing and sharpening Qur'an memorisation. The apps here are all unique, not just another version of typical Qur'an apps.</p>
+            <p class="hero-sub">A free suite of apps for testing, sharpening and planning Qur'an memorisation (hifdh), by yourself or in 1v1 games with friends. The apps here are all unique, not just another version of typical Qur'an apps.</p>
+            <a class="about-link" href="about.html">About the apps</a>
         </div>
 
         <nav class="quick-access" id="quick-access" aria-labelledby="quick-title" hidden>

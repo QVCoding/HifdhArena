@@ -50,6 +50,7 @@ Each app is a single HTML page, with its Arabic version, if it has one, in a sec
 | File | What it is |
 | --- | --- |
 | `index.html`, `index-ar.html` | Home pages |
+| `about.html`, `about-ar.html` | About pages, with a description of every app |
 | `minimaltest.html` | Smallest Phrase Hifdh-Tester |
 | `minimaltest-competitive.html`, `minimaltest-online.html` | Smallest Phrase, one device and online |
 | `commonphrase.html` | Common Phrase Finder |
@@ -68,6 +69,7 @@ Each app is a single HTML page, with its Arabic version, if it has one, in a sec
 | `mushaf-1405/`, `mushaf-1421/`, `mushaf-1441/` | Page data and fonts of each mushaf print, with its credits in `credits.txt` |
 | `khatmahclock.html` | Khatmah Clock |
 | `quran-picker.js`, `styles.css` | Shared by all the apps: choosing a portion, saved settings, the side menu, themes and colours |
+| `sitemap.xml` | The list of pages for search engines. Add new pages to it. |
 | `quran_words.csv` | Every word of the Qur'an, in order |
 | `quran-simple-plain.sql` | The Qur'an text, one ayah per row |
 | `quran-simple-plain_nobasmalah.sql` | The same text without the basmalah at the start of each surah (except al-Fatihah), so that it isn't found as a phrase common to every surah |

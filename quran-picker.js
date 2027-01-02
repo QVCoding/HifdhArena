@@ -1123,6 +1123,9 @@ const QuranPicker = (function () {
     // any page) and, when currentAppId is 'home', for the language switch.
     const HOME_FILES = { en: 'index.html', ar: 'index-ar.html' };
 
+    // The About page, linked at the bottom of the menu. Its currentAppId is 'about'.
+    const ABOUT_FILES = { en: 'about.html', ar: 'about-ar.html' };
+
     // One entry per app, in the order the menu shows them. An app with more
     // than one version opens up in the menu to show them; one with a single
     // version is a plain link. Each version's id is what its page passes to
@@ -1185,8 +1188,8 @@ const QuranPicker = (function () {
     const LANGUAGE_NAMES = { en: 'English', ar: 'العربية' };
 
     const SIDE_MENU_STRINGS = {
-        en: { menuLabel: 'Menu', close: 'Close', theme: 'Theme', apps: 'Apps', home: 'Home', solo: 'Solo', oneDevice: 'One Device', online: 'Online' },
-        ar: { menuLabel: 'القائمة', close: 'إغلاق', theme: 'المظهر', apps: 'التطبيقات', home: 'الرئيسية', solo: 'فردي', oneDevice: 'جهاز واحد', online: 'عبر الإنترنت' }
+        en: { menuLabel: 'Menu', close: 'Close', theme: 'Theme', apps: 'Apps', home: 'Home', solo: 'Solo', oneDevice: 'One Device', online: 'Online', about: 'About' },
+        ar: { menuLabel: 'القائمة', close: 'إغلاق', theme: 'المظهر', apps: 'التطبيقات', home: 'الرئيسية', solo: 'فردي', oneDevice: 'جهاز واحد', online: 'عبر الإنترنت', about: 'عن التطبيقات' }
     };
 
     // currentAppId must match one of the version ids in APPS above. lang is 'en' or 'ar'.
@@ -1196,7 +1199,7 @@ const QuranPicker = (function () {
         const themeLabels = THEME_LABELS_BY_LANG[lang];
         const currentApp = APPS.flatMap(app => app.versions).find(v => v.id === currentAppId);
 
-        if (currentAppId !== 'home') noteAppOpened(currentAppId);
+        if (currentAppId !== 'home' && currentAppId !== 'about') noteAppOpened(currentAppId);
 
         const toggleBtn = document.createElement('button');
         toggleBtn.type = 'button';
@@ -1237,6 +1240,7 @@ const QuranPicker = (function () {
         // other as a link to switch.
         const langFiles = (currentAppId === 'home')
             ? HOME_FILES
+            : (currentAppId === 'about') ? ABOUT_FILES
             : (currentApp && currentApp.ar && currentApp.en !== currentApp.ar) ? currentApp : null;
 
         if (langFiles) {
@@ -1278,6 +1282,9 @@ const QuranPicker = (function () {
         });
         html += '</ul></div>';
 
+        if (currentAppId !== 'about') {
+            html += '<a class="side-menu-github" href="' + ABOUT_FILES[lang] + '">' + strings.about + '</a>';
+        }
         html += '<a class="side-menu-github" href="' + REPO_URL + '" target="_blank" rel="noopener">GitHub &#8599;</a>';
 
         panel.innerHTML = html;
